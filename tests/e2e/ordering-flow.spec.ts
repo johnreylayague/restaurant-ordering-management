@@ -8,8 +8,11 @@ test.describe("Customer QR Ordering & Admin Queue", () => {
     await page.goto("/menu?table=1");
     await expect(page.getByRole("heading", { name: "Menu" })).toBeVisible();
 
-    // 2. Add Iced Latte to cart and place order
-    await page.getByRole("button", { name: "Add Iced Latte to cart" }).click();
+    // 2. Add the first available item to cart and place order
+    await page
+      .getByRole("button", { name: /^Add .* to cart$/ })
+      .first()
+      .click();
     await page
       .getByRole("button", { name: "Place Order (Pay at Counter)" })
       .click();

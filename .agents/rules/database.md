@@ -4,8 +4,9 @@ trigger: always_on
 
 # Database & Prisma ORM (MySQL) Rules
 
-## Prisma First
-- Perform all database access through **Prisma ORM** using a shared singleton client (`src/lib/prisma.ts`).
+## Prisma First (Prisma 7)
+- Use **Prisma 7** (`prisma@7`, `@prisma/client@7`, `@prisma/adapter-mariadb`) with `prisma.config.ts` (`defineConfig` + `DATABASE_URL`) and **never** put `url = env("DATABASE_URL")` inside `prisma/schema.prisma`.
+- Perform all database access through **Prisma ORM** using a shared singleton client (`src/lib/prisma.ts`) initialized with `PrismaMariaDb`.
 - Do not use raw SQL (`$queryRawUnsafe`, `$executeRawUnsafe`) unless explicitly approved; if raw SQL is ever required, use parameterized `$queryRaw` tagged templates only.
 
 ## Schema & Migrations

@@ -10,7 +10,8 @@ trigger: always_on
 - Use strict TypeScript types; avoid `any` unless explicitly justified.
 
 ## Styling & UI
-- Use **Tailwind CSS** utility classes and **shadcn/ui** primitives (`src/components/ui/`) for all standard controls (buttons, dialogs, forms, tables, toasts).
+- Use **Tailwind CSS v4** with `@tailwindcss/postcss` configured in `postcss.config.mjs`, and verify `npm run build` has **zero** CSS/PostCSS warnings (such as `Unknown at rule: @theme`).
+- Always initialize **shadcn/ui** officially via `npx shadcn@latest init` (so `components.json` is present) and add components via `npx shadcn@latest add <component>` rather than hand-writing replacements.
 - Do not duplicate existing UI components; extend or compose shadcn/ui components instead.
 - Keep layouts responsive and accessible (semantic HTML, ARIA labels, keyboard navigation).
 

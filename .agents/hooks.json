@@ -1,0 +1,57 @@
+{
+  "safety-guard": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file|run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -ExecutionPolicy Bypass -NoProfile -File ./scripts/safety-guard.ps1",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "ts-lint-guard": {
+    "enabled": true,
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -ExecutionPolicy Bypass -NoProfile -File ./scripts/ts-lint-guard.ps1",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  },
+  "prisma-validate-guard": {
+    "enabled": true,
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -ExecutionPolicy Bypass -NoProfile -File ./scripts/prisma-validate-guard.ps1",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  },
+  "auto-commit-on-stop": {
+    "enabled": false,
+    "Stop": [
+      {
+        "type": "command",
+        "command": "powershell -ExecutionPolicy Bypass -NoProfile -Command \"Write-Output '{}'\"",
+        "timeout": 30
+      }
+    ]
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "name": "database",
+  "version": "1.0.0",
+  "description": "Project-scoped MySQL MCP server (dev inspection; Prisma owns DDL migrations)"
+}

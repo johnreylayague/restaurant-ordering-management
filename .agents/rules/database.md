@@ -1,0 +1,19 @@
+---
+trigger: always_on
+---
+
+# Database & Prisma ORM (MySQL) Rules
+
+## Prisma First
+- Perform all database access through **Prisma ORM** using a shared singleton client (`src/lib/prisma.ts`).
+- Do not use raw SQL (`$queryRawUnsafe`, `$executeRawUnsafe`) unless explicitly approved; if raw SQL is ever required, use parameterized `$queryRaw` tagged templates only.
+
+## Schema & Migrations
+- Manage all schema changes in `prisma/schema.prisma` and apply them via Prisma migrations (`npx prisma migrate dev`).
+- Run `npx prisma validate` after every schema edit.
+- Never run `prisma migrate reset --force`, `DROP DATABASE`, or `DROP TABLE` without explicit user approval.
+
+## Data Modeling
+- Store all timestamps in **UTC** (`DateTime @default(now())`, `@updatedAt`).
+- Define explicit foreign-key relations, unique constraints, and indexes for frequently queried columns.
+- Use transactions (`prisma.$transaction`) for multi-step mutations that must succeed or fail atomically.

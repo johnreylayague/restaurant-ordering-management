@@ -1,0 +1,17 @@
+# Environment files (dev-only locally, never committed)
+.env
+.env.*
+!.env.example
+
+# Dependencies & Next.js build output
+node_modules/
+.next/
+out/
+
+# Playwright artifacts
+playwright-report/
+test-results/
+
+# OS & editor files
+.DS_Store
+Thumbs.db

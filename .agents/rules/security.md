@@ -4,7 +4,7 @@ trigger: always_on
 
 # Security Rules (OWASP Top 10:2025)
 
-All code, Server Actions, Route Handlers, and Prisma queries must comply with **OWASP Top 10:2025**:
+All code, Server Actions, Route Handlers, and Prisma queries must comply with **OWASP Top 10:2025**. Treat the items below as a **minimum baseline, not an exhaustive list**—always apply broader OWASP 2025 best practices and search the web for current OWASP guidance whenever implementing security-sensitive flows or when unsure:
 
 1. **A01:2025 – Broken Access Control (incl. SSRF)**
    - Enforce server-side authentication and authorization on every Server Action, Route Handler, and protected Server Component—never trust client-side checks alone.
@@ -23,9 +23,10 @@ All code, Server Actions, Route Handlers, and Prisma queries must comply with **
    - Hash passwords with strong algorithms (Argon2 or bcrypt); never store plaintext passwords or sensitive tokens.
    - Enforce TLS/HTTPS in transit and use cryptographically secure random generators (`crypto.randomBytes`).
 
-5. **A05:2025 – Injection**
+5. **A05:2025 – Injection & Input Validation (XSS / SQLi)**
    - Use parameterized **Prisma ORM** queries; never concatenate user input into SQL or shell commands.
-   - Validate and sanitize all external inputs (e.g., with Zod) before processing.
+   - Use proper HTTP methods (`POST`/`PUT`/`PATCH`/`DELETE` for state changes—never `GET`) and validate all incoming request bodies, query params, and form inputs strictly on the server with Zod.
+   - Enforce strict allowlist validation for every field (e.g., valid email format and allowed domains where applicable, length limits, numeric bounds, enums) and reject or sanitize dangerous HTML/script payloads (e.g., `<script>`, inline event handlers, `javascript:` URLs).
    - Avoid `dangerouslySetInnerHTML` unless content is strictly sanitized.
 
 6. **A06:2025 – Insecure Design**

@@ -1,7 +1,8 @@
-# Environment files (dev-only locally, never committed)
+# Environment & local MCP credentials (dev-only locally, never committed)
 .env
 .env.*
 !.env.example
+.agents/plugins/database/mcp_config.json
 
 # Dependencies & Next.js build output
 node_modules/

@@ -33,9 +33,25 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatPHP } from "@/lib/currency";
+import { PaginationControls } from "@/components/shared/pagination-controls";
+import {
+  buildPaginatedResult,
+  parsePaginationParams,
+} from "@/lib/pagination";
 
-export default async function AdminDashboardPage() {
+interface AdminDashboardPageProps {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+export default async function AdminDashboardPage({
+  searchParams,
+}: AdminDashboardPageProps) {
   const actor = await requirePermissionOrRedirect(PERMISSIONS.ADMIN_ACCESS, "/");
+  const resolvedSearchParams = await searchParams;
+  const { page, pageSize, skip, take } = parsePaginationParams(
+    resolvedSearchParams,
+    { pageSize: 10 },
+  );
   const canAccessKds = hasPermission(actor.permissions, PERMISSIONS.KDS_ACCESS);
   const canAccessPos = hasPermission(actor.permissions, PERMISSIONS.POS_ACCESS);
   const canManageOrders = hasPermission(
@@ -43,7 +59,7 @@ export default async function AdminDashboardPage() {
     PERMISSIONS.ORDERS_MANAGE,
   );
 
-  const [report, activeOrderCount, kitchenQueueCount, recentOrders] =
+  const [report, activeOrderCount, kitchenQueueCount, [recentOrders, totalOrders]] =
     await Promise.all([
       getOperationsReport(),
       prisma.order.count({
@@ -56,12 +72,21 @@ export default async function AdminDashboardPage() {
       prisma.order.count({
         where: { status: { in: ["ACCEPTED", "PREPARING"] } },
       }),
-      prisma.order.findMany({
-        orderBy: { createdAt: "desc" },
-        take: 10,
-        include: { items: { select: { id: true } } },
-      }),
+      prisma.$transaction([
+        prisma.order.findMany({
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          skip,
+          take,
+          include: { items: { select: { id: true } } },
+        }),
+        prisma.order.count(),
+      ]),
     ]);
+
+  const { meta } = buildPaginatedResult(recentOrders, totalOrders, {
+    page,
+    pageSize,
+  });
 
   const metrics = [
     {
@@ -168,55 +193,64 @@ export default async function AdminDashboardPage() {
               description="New orders from the Customer Portal or POS will appear here."
             />
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Order #</TableHead>
-                  <TableHead>Channel</TableHead>
-                  <TableHead>Items</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Payment</TableHead>
-                  <TableHead className="text-right">Total</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {recentOrders.map((order) => (
-                  <TableRow key={order.id}>
-                    <TableCell className="font-mono text-xs font-medium">
-                      {order.orderNumber}
-                    </TableCell>
-                    <TableCell className="text-xs">
-                      {order.source} • {order.fulfillmentType}
-                    </TableCell>
-                    <TableCell>{order.items.length}</TableCell>
-                    <TableCell>
-                      <StatusBadge
-                        status={
-                          order.status === "COMPLETED"
-                            ? "success"
-                            : order.status === "CANCELLED" ||
-                                order.status === "REJECTED"
-                              ? "danger"
-                              : "pending"
-                        }
-                        label={order.status}
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <StatusBadge
-                        status={
-                          order.paymentStatus === "PAID" ? "success" : "warning"
-                        }
-                        label={order.paymentStatus}
-                      />
-                    </TableCell>
-                    <TableCell className="text-right font-mono tabular-nums">
-                      {formatPHP(Number(order.totalAmount))}
-                    </TableCell>
+            <>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Order #</TableHead>
+                    <TableHead>Channel</TableHead>
+                    <TableHead>Items</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Payment</TableHead>
+                    <TableHead className="text-right">Total</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {recentOrders.map((order) => (
+                    <TableRow key={order.id}>
+                      <TableCell className="font-mono text-xs font-medium">
+                        {order.orderNumber}
+                      </TableCell>
+                      <TableCell className="text-xs">
+                        {order.source} • {order.fulfillmentType}
+                      </TableCell>
+                      <TableCell>{order.items.length}</TableCell>
+                      <TableCell>
+                        <StatusBadge
+                          status={
+                            order.status === "COMPLETED"
+                              ? "success"
+                              : order.status === "CANCELLED" ||
+                                  order.status === "REJECTED"
+                                ? "danger"
+                                : "pending"
+                          }
+                          label={order.status}
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <StatusBadge
+                          status={
+                            order.paymentStatus === "PAID" ? "success" : "warning"
+                          }
+                          label={order.paymentStatus}
+                        />
+                      </TableCell>
+                      <TableCell className="text-right font-mono tabular-nums">
+                        {formatPHP(Number(order.totalAmount))}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+              <PaginationControls
+                meta={meta}
+                pathname="/staff"
+                searchParams={resolvedSearchParams}
+                itemLabel="orders"
+                className="mt-4"
+              />
+            </>
           )}
         </CardContent>
       </Card>

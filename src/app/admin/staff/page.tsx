@@ -12,19 +12,41 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { PaginationControls } from "@/components/shared/pagination-controls";
+import {
+  buildPaginatedResult,
+  parsePaginationParams,
+} from "@/lib/pagination";
 
-export default async function AdminStaffPage() {
+interface AdminStaffPageProps {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+export default async function AdminStaffPage({
+  searchParams,
+}: AdminStaffPageProps) {
   await requirePermissionOrRedirect(PERMISSIONS.STAFF_MANAGE, "/admin");
+  const resolvedSearchParams = await searchParams;
+  const { page, pageSize, skip, take } = parsePaginationParams(
+    resolvedSearchParams,
+    { pageSize: 10 },
+  );
 
-  const users = await prisma.user.findMany({
-    orderBy: { createdAt: "desc" },
-    take: 100,
-    include: {
-      userRoles: {
-        include: { role: { select: { name: true, slug: true } } },
+  const [users, total] = await prisma.$transaction([
+    prisma.user.findMany({
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      skip,
+      take,
+      include: {
+        userRoles: {
+          include: { role: { select: { name: true, slug: true } } },
+        },
       },
-    },
-  });
+    }),
+    prisma.user.count(),
+  ]);
+
+  const { meta } = buildPaginatedResult(users, total, { page, pageSize });
 
   return (
     <div className="space-y-6">
@@ -66,6 +88,13 @@ export default async function AdminStaffPage() {
               ))}
             </TableBody>
           </Table>
+          <PaginationControls
+            meta={meta}
+            pathname="/admin/staff"
+            searchParams={resolvedSearchParams}
+            itemLabel="staff members"
+            className="mt-4"
+          />
         </CardContent>
       </Card>
     </div>

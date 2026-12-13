@@ -9,12 +9,34 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { PaginationControls } from "@/components/shared/pagination-controls";
+import {
+  buildPaginatedResult,
+  parsePaginationParams,
+} from "@/lib/pagination";
 
-export default async function AdminMenuPage() {
+interface AdminMenuPageProps {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+export default async function AdminMenuPage({
+  searchParams,
+}: AdminMenuPageProps) {
   await requirePermissionOrRedirect(PERMISSIONS.MENU_MANAGE, "/staff");
+  const resolvedSearchParams = await searchParams;
+  const { page, pageSize, skip, take } = parsePaginationParams(
+    resolvedSearchParams,
+    { pageSize: 10 },
+  );
   const { categories, products, addonGroups } = await listAllCatalogForAdmin();
 
-  const serializedProducts = products.map((p) => ({
+  const pagedProducts = products.slice(skip, skip + take);
+  const { meta } = buildPaginatedResult(pagedProducts, products.length, {
+    page,
+    pageSize,
+  });
+
+  const serializedProducts = pagedProducts.map((p) => ({
     id: p.id,
     name: p.name,
     slug: p.slug,
@@ -83,6 +105,13 @@ export default async function AdminMenuPage() {
         categories={categories}
         products={serializedProducts}
         addonGroups={serializedAddonGroups}
+      />
+
+      <PaginationControls
+        meta={meta}
+        pathname="/staff/menu"
+        searchParams={resolvedSearchParams}
+        itemLabel="products"
       />
     </div>
   );

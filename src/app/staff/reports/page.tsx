@@ -18,10 +18,32 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatPHP } from "@/lib/currency";
+import { PaginationControls } from "@/components/shared/pagination-controls";
+import {
+  buildPaginatedResult,
+  parsePaginationParams,
+} from "@/lib/pagination";
 
-export default async function AdminReportsPage() {
+interface AdminReportsPageProps {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+export default async function AdminReportsPage({
+  searchParams,
+}: AdminReportsPageProps) {
   await requirePermissionOrRedirect(PERMISSIONS.REPORTS_VIEW, "/staff");
+  const resolvedSearchParams = await searchParams;
+  const { page, pageSize, skip, take } = parsePaginationParams(
+    resolvedSearchParams,
+    { pageSize: 10 },
+  );
   const report = await getOperationsReport();
+  const pagedBreakdown = report.paymentBreakdown.slice(skip, skip + take);
+  const { meta } = buildPaginatedResult(
+    pagedBreakdown,
+    report.paymentBreakdown.length,
+    { page, pageSize },
+  );
 
   return (
     <div className="space-y-6">
@@ -72,7 +94,7 @@ export default async function AdminReportsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {report.paymentBreakdown.map((row, idx) => (
+              {pagedBreakdown.map((row, idx) => (
                 <TableRow key={`${row.method}-${row.status}-${idx}`}>
                   <TableCell className="font-medium">{row.method}</TableCell>
                   <TableCell>{row.status}</TableCell>
@@ -84,6 +106,13 @@ export default async function AdminReportsPage() {
               ))}
             </TableBody>
           </Table>
+          <PaginationControls
+            meta={meta}
+            pathname="/staff/reports"
+            searchParams={resolvedSearchParams}
+            itemLabel="payment groups"
+            className="mt-4"
+          />
         </CardContent>
       </Card>
     </div>

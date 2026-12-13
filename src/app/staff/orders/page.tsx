@@ -7,6 +7,11 @@ import {
   type AdminOrderRow,
 } from "@/features/orders/components/admin-orders-board";
 import { Card, CardContent } from "@/components/ui/card";
+import { PaginationControls } from "@/components/shared/pagination-controls";
+import {
+  buildPaginatedResult,
+  parsePaginationParams,
+} from "@/lib/pagination";
 
 function formatDeliveryAddress(snapshot: unknown): string | null {
   if (!snapshot || typeof snapshot !== "object") return null;
@@ -16,28 +21,45 @@ function formatDeliveryAddress(snapshot: unknown): string | null {
   return parts.length > 0 ? parts.join(", ") : null;
 }
 
-export default async function StaffOrdersPage() {
-  await requirePermissionOrRedirect(PERMISSIONS.ORDERS_MANAGE, "/staff");
+interface StaffOrdersPageProps {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
 
-  const orders = await prisma.order.findMany({
-    orderBy: { createdAt: "desc" },
-    take: 100,
-    include: {
-      customerProfile: { select: { fullName: true } },
-      delivery: { select: { addressSnapshot: true } },
-      diningSession: {
-        include: { diningTable: { select: { tableNumber: true } } },
+export default async function StaffOrdersPage({
+  searchParams,
+}: StaffOrdersPageProps) {
+  await requirePermissionOrRedirect(PERMISSIONS.ORDERS_MANAGE, "/staff");
+  const resolvedSearchParams = await searchParams;
+  const { page, pageSize, skip, take } = parsePaginationParams(
+    resolvedSearchParams,
+    { pageSize: 10 },
+  );
+
+  const [orders, total] = await prisma.$transaction([
+    prisma.order.findMany({
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      skip,
+      take,
+      include: {
+        customerProfile: { select: { fullName: true } },
+        delivery: { select: { addressSnapshot: true } },
+        diningSession: {
+          include: { diningTable: { select: { tableNumber: true } } },
+        },
+        items: {
+          include: { addons: true },
+        },
+        payments: {
+          where: { status: "PAID" },
+          take: 1,
+          select: { id: true },
+        },
       },
-      items: {
-        include: { addons: true },
-      },
-      payments: {
-        where: { status: "PAID" },
-        take: 1,
-        select: { id: true },
-      },
-    },
-  });
+    }),
+    prisma.order.count(),
+  ]);
+
+  const { meta } = buildPaginatedResult(orders, total, { page, pageSize });
 
   const rows: AdminOrderRow[] = orders.map((o) => ({
     id: o.id,
@@ -77,6 +99,13 @@ export default async function StaffOrdersPage() {
       <Card>
         <CardContent className="pt-6">
           <AdminOrdersBoard orders={rows} />
+          <PaginationControls
+            meta={meta}
+            pathname="/staff/orders"
+            searchParams={resolvedSearchParams}
+            itemLabel="orders"
+            className="mt-4"
+          />
         </CardContent>
       </Card>
     </div>

@@ -1,0 +1,210 @@
+import Link from "next/link";
+import {
+  LuChefHat,
+  LuClipboardList,
+  LuMonitor,
+  LuPackage,
+  LuTrendingUp,
+} from "react-icons/lu";
+import { prisma } from "@/lib/prisma";
+import { PERMISSIONS } from "@/features/authentication/constants/permissions";
+import { requirePermissionOrRedirect } from "@/features/authentication/services/rbac";
+import { getOperationsReport } from "@/features/reports/services/reports.service";
+import { PageHeader } from "@/components/shared/page-header";
+import { StatusBadge } from "@/components/shared/status-badge";
+import { EmptyState } from "@/components/shared/empty-state";
+import { buttonVariants } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { formatPHP } from "@/lib/currency";
+
+export default async function AdminDashboardPage() {
+  await requirePermissionOrRedirect(PERMISSIONS.ADMIN_ACCESS, "/");
+
+  const [report, activeOrderCount, kitchenQueueCount, recentOrders] =
+    await Promise.all([
+      getOperationsReport(),
+      prisma.order.count({
+        where: {
+          status: {
+            in: ["PENDING", "ACCEPTED", "PREPARING", "READY", "OUT_FOR_DELIVERY"],
+          },
+        },
+      }),
+      prisma.order.count({
+        where: { status: { in: ["ACCEPTED", "PREPARING"] } },
+      }),
+      prisma.order.findMany({
+        orderBy: { createdAt: "desc" },
+        take: 10,
+        include: { items: { select: { id: true } } },
+      }),
+    ]);
+
+  const metrics = [
+    {
+      label: "Gross Sales",
+      value: formatPHP(report.grossSales),
+      hint: `${report.totalOrders} valid order(s) recorded`,
+      icon: LuTrendingUp,
+    },
+    {
+      label: "Active Orders",
+      value: String(activeOrderCount),
+      hint: "Website & POS unified queue",
+      icon: LuClipboardList,
+    },
+    {
+      label: "Kitchen Queue",
+      value: String(kitchenQueueCount),
+      hint: "Accepted & preparing in KDS",
+      icon: LuChefHat,
+    },
+    {
+      label: "Low Stock Alerts",
+      value: String(report.lowStockCount),
+      hint: "Ingredients at or below reorder level",
+      icon: LuPackage,
+    },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Operations Dashboard"
+        description="Centralized overview of restaurant orders, kitchen flow, and inventory."
+        actions={
+          <>
+            <Link
+              href="/staff/kds"
+              className={buttonVariants({ variant: "outline" })}
+            >
+              <LuChefHat className="mr-2 h-4 w-4" aria-hidden="true" />
+              Open KDS
+            </Link>
+            <Link href="/staff/pos" className={buttonVariants()}>
+              <LuMonitor className="mr-2 h-4 w-4" aria-hidden="true" />
+              Open POS
+            </Link>
+          </>
+        }
+      />
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {metrics.map((metric) => {
+          const Icon = metric.icon;
+          return (
+            <Card key={metric.label}>
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardDescription className="text-xs font-medium uppercase tracking-wider">
+                  {metric.label}
+                </CardDescription>
+                <Icon
+                  className="h-4 w-4 text-primary"
+                  aria-hidden="true"
+                />
+              </CardHeader>
+              <CardContent>
+                <div className="font-mono text-2xl font-bold tabular-nums">
+                  {metric.value}
+                </div>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {metric.hint}
+                </p>
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
+
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <div>
+            <CardTitle className="text-base">Recent Orders</CardTitle>
+            <CardDescription>
+              Latest orders from the Customer Portal and POS.
+            </CardDescription>
+          </div>
+          <Link
+            href="/staff/orders"
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+          >
+            View All Orders
+          </Link>
+        </CardHeader>
+        <CardContent>
+          {recentOrders.length === 0 ? (
+            <EmptyState
+              icon={<LuClipboardList className="h-6 w-6" />}
+              title="No orders yet"
+              description="New orders from the Customer Portal or POS will appear here."
+            />
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Order #</TableHead>
+                  <TableHead>Channel</TableHead>
+                  <TableHead>Items</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Payment</TableHead>
+                  <TableHead className="text-right">Total</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {recentOrders.map((order) => (
+                  <TableRow key={order.id}>
+                    <TableCell className="font-mono text-xs font-medium">
+                      {order.orderNumber}
+                    </TableCell>
+                    <TableCell className="text-xs">
+                      {order.source} • {order.fulfillmentType}
+                    </TableCell>
+                    <TableCell>{order.items.length}</TableCell>
+                    <TableCell>
+                      <StatusBadge
+                        status={
+                          order.status === "COMPLETED"
+                            ? "success"
+                            : order.status === "CANCELLED" ||
+                                order.status === "REJECTED"
+                              ? "danger"
+                              : "pending"
+                        }
+                        label={order.status}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <StatusBadge
+                        status={
+                          order.paymentStatus === "PAID" ? "success" : "warning"
+                        }
+                        label={order.paymentStatus}
+                      />
+                    </TableCell>
+                    <TableCell className="text-right font-mono tabular-nums">
+                      {formatPHP(Number(order.totalAmount))}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

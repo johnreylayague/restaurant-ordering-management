@@ -1,0 +1,68 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import {
+  PERMISSIONS,
+  hasAnyPermission,
+} from "@/features/authentication/constants/permissions";
+import { getCurrentActor } from "@/features/authentication/services/rbac";
+import { recordAuditLog } from "@/features/authentication/services/audit";
+import { transitionOrderStatus } from "@/features/orders/services/order-lifecycle.service";
+
+const transitionSchema = z.object({
+  orderId: z.string().trim().min(1),
+  toStatus: z.enum([
+    "ACCEPTED",
+    "PREPARING",
+    "READY",
+    "OUT_FOR_DELIVERY",
+    "COMPLETED",
+    "CANCELLED",
+    "REJECTED",
+  ]),
+  reason: z.string().trim().max(300).optional().nullable(),
+});
+
+export async function transitionOrderStatusAction(
+  input: z.infer<typeof transitionSchema>,
+) {
+  const actor = await getCurrentActor();
+  if (!actor) {
+    throw new Error("UNAUTHORIZED: Authentication required.");
+  }
+
+  const parsed = transitionSchema.parse(input);
+
+  const allowedPermissions =
+    parsed.toStatus === "PREPARING" || parsed.toStatus === "READY"
+      ? [PERMISSIONS.ORDERS_MANAGE, PERMISSIONS.KDS_ACCESS]
+      : [PERMISSIONS.ORDERS_MANAGE];
+
+  if (!hasAnyPermission(actor.permissions, allowedPermissions)) {
+    throw new Error("FORBIDDEN: Insufficient permissions to update order status.");
+  }
+
+  const updated = await transitionOrderStatus({
+    orderId: parsed.orderId,
+    toStatus: parsed.toStatus,
+    changedByUserId: actor.userId,
+    reason: parsed.reason ?? null,
+  });
+
+  await recordAuditLog({
+    actorId: actor.userId,
+    action: "ORDER_STATUS_UPDATED",
+    entityType: "Order",
+    entityId: updated.id,
+    metadata: { toStatus: parsed.toStatus, reason: parsed.reason ?? null },
+  });
+
+  revalidatePath("/staff/orders");
+  revalidatePath("/staff/kds");
+  revalidatePath("/staff/delivery");
+  revalidatePath("/orders");
+  revalidatePath(`/orders/${updated.id}`);
+
+  return { id: updated.id, status: updated.status };
+}

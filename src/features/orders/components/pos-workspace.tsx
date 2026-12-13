@@ -1,0 +1,383 @@
+"use client";
+
+import { useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { LuMinus, LuPlus, LuTrash2 } from "react-icons/lu";
+import { toast } from "sonner";
+import { placePosOrderAction } from "@/features/orders/actions/order.actions";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { formatPHP } from "@/lib/currency";
+
+interface PosProduct {
+  id: string;
+  name: string;
+  categoryName: string;
+  basePrice: number;
+}
+
+interface OpenSessionOption {
+  id: string;
+  tableNumber: string;
+  guestCount: number;
+}
+
+interface PosCartItem {
+  productId: string;
+  name: string;
+  unitPrice: number;
+  quantity: number;
+}
+
+export function PosWorkspace({
+  products,
+  openSessions,
+}: {
+  products: PosProduct[];
+  openSessions: OpenSessionOption[];
+}) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [search, setSearch] = useState("");
+  const [cart, setCart] = useState<PosCartItem[]>([]);
+  const [fulfillmentType, setFulfillmentType] = useState<
+    "PICKUP" | "DINE_IN" | "DELIVERY"
+  >("PICKUP");
+  const [diningSessionId, setDiningSessionId] = useState<string>(
+    openSessions[0]?.id ?? "",
+  );
+  const [deliveryAddressText, setDeliveryAddressText] = useState("");
+  const [discountAmount, setDiscountAmount] = useState("0");
+  const [cashTendered, setCashTendered] = useState("");
+  const [notes, setNotes] = useState("");
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return products;
+    return products.filter(
+      (p) =>
+        p.name.toLowerCase().includes(q) ||
+        p.categoryName.toLowerCase().includes(q),
+    );
+  }, [products, search]);
+
+  const subtotal = useMemo(
+    () => cart.reduce((s, i) => s + i.unitPrice * i.quantity, 0),
+    [cart],
+  );
+
+  function addItem(product: PosProduct) {
+    setCart((prev) => {
+      const existing = prev.find((i) => i.productId === product.id);
+      if (existing) {
+        return prev.map((i) =>
+          i.productId === product.id ? { ...i, quantity: i.quantity + 1 } : i,
+        );
+      }
+      return [
+        ...prev,
+        {
+          productId: product.id,
+          name: product.name,
+          unitPrice: product.basePrice,
+          quantity: 1,
+        },
+      ];
+    });
+  }
+
+  function updateQty(productId: string, delta: number) {
+    setCart((prev) =>
+      prev
+        .map((i) =>
+          i.productId === productId ? { ...i, quantity: i.quantity + delta } : i,
+        )
+        .filter((i) => i.quantity > 0),
+    );
+  }
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (cart.length === 0) {
+      toast.error("Add items to the POS ticket first");
+      return;
+    }
+
+    startTransition(async () => {
+      try {
+        const result = await placePosOrderAction({
+          fulfillmentType,
+          diningSessionId:
+            fulfillmentType === "DINE_IN" ? diningSessionId || null : null,
+          deliveryAddressText:
+            fulfillmentType === "DELIVERY" ? deliveryAddressText : null,
+          discountAmount: Number(discountAmount) || 0,
+          cashTendered: cashTendered ? Number(cashTendered) : null,
+          notes: notes || null,
+          items: cart.map((i) => ({
+            productId: i.productId,
+            addonIds: [],
+            quantity: i.quantity,
+          })),
+        });
+        toast.success(
+          `POS Order ${result.orderNumber} created (${formatPHP(result.totalAmount)})${
+            result.changeDue > 0
+              ? ` • Change: ${formatPHP(result.changeDue)}`
+              : ""
+          }`,
+        );
+        setCart([]);
+        setCashTendered("");
+        setDiscountAmount("0");
+        setNotes("");
+        router.refresh();
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : "POS order failed");
+      }
+    });
+  }
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+      <div className="space-y-4">
+        <Input
+          placeholder="Search menu items or categories..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          aria-label="Search POS menu items"
+        />
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {filtered.map((product) => (
+            <Card key={product.id} className="flex flex-col justify-between">
+              <CardHeader className="pb-2">
+                <CardDescription>{product.categoryName}</CardDescription>
+                <CardTitle className="text-sm">{product.name}</CardTitle>
+              </CardHeader>
+              <CardContent className="flex items-center justify-between pt-0">
+                <span className="font-mono text-sm font-semibold tabular-nums text-primary">
+                  {formatPHP(product.basePrice)}
+                </span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => addItem(product)}
+                >
+                  <LuPlus className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                  Add
+                </Button>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </div>
+
+      <Card className="h-fit">
+        <CardHeader>
+          <CardTitle className="text-base">Current POS Ticket</CardTitle>
+          <CardDescription>
+            Server-side pricing &amp; optional instant cash settlement.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {cart.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                Tap products on the left to add them to this ticket.
+              </p>
+            ) : (
+              <ul className="space-y-2">
+                {cart.map((item) => (
+                  <li
+                    key={item.productId}
+                    className="flex items-center justify-between gap-2 border-b pb-2 text-sm"
+                  >
+                    <div>
+                      <p className="font-medium">{item.name}</p>
+                      <p className="font-mono text-xs text-muted-foreground">
+                        {formatPHP(item.unitPrice * item.quantity)}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="outline"
+                        className="h-7 w-7"
+                        onClick={() => updateQty(item.productId, -1)}
+                        aria-label={`Decrease ${item.name}`}
+                      >
+                        <LuMinus className="h-3 w-3" aria-hidden="true" />
+                      </Button>
+                      <span className="w-6 text-center font-mono text-xs">
+                        {item.quantity}
+                      </span>
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="outline"
+                        className="h-7 w-7"
+                        onClick={() => updateQty(item.productId, 1)}
+                        aria-label={`Increase ${item.name}`}
+                      >
+                        <LuPlus className="h-3 w-3" aria-hidden="true" />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        className="h-7 w-7"
+                        onClick={() => updateQty(item.productId, -item.quantity)}
+                        aria-label={`Remove ${item.name}`}
+                      >
+                        <LuTrash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <div className="space-y-2 border-t pt-3">
+              <div className="flex justify-between text-sm font-semibold">
+                <span>Subtotal</span>
+                <span className="font-mono tabular-nums">
+                  {formatPHP(subtotal)}
+                </span>
+              </div>
+
+              <div className="space-y-1">
+                <Label htmlFor="pos-fulfillment">Order Type</Label>
+                <Select
+                  value={fulfillmentType}
+                  onValueChange={(val) =>
+                    val &&
+                    setFulfillmentType(val as "PICKUP" | "DINE_IN" | "DELIVERY")
+                  }
+                >
+                  <SelectTrigger id="pos-fulfillment" className="w-full">
+                    <SelectValue placeholder="Order Type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="PICKUP">Walk-in / Pickup</SelectItem>
+                    <SelectItem value="DINE_IN">Dine-in</SelectItem>
+                    <SelectItem value="DELIVERY">Delivery</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {fulfillmentType === "DINE_IN" && (
+                <div className="space-y-1">
+                  <Label htmlFor="pos-session">Open Table Session</Label>
+                  <Select
+                    value={diningSessionId}
+                    onValueChange={(val) => setDiningSessionId(val ?? "")}
+                  >
+                    <SelectTrigger id="pos-session" className="w-full">
+                      <SelectValue placeholder="Select open table session">
+                        {(() => {
+                          const s = openSessions.find(
+                            (item) => item.id === diningSessionId,
+                          );
+                          return s
+                            ? `Table ${s.tableNumber} (${s.guestCount} guests)`
+                            : "Select open table session";
+                        })()}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {openSessions.length === 0 ? (
+                        <SelectItem value="" disabled>
+                          No open table sessions
+                        </SelectItem>
+                      ) : (
+                        openSessions.map((s) => (
+                          <SelectItem key={s.id} value={s.id}>
+                            Table {s.tableNumber} ({s.guestCount} guests)
+                          </SelectItem>
+                        ))
+                      )}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+
+              {fulfillmentType === "DELIVERY" && (
+                <div className="space-y-1">
+                  <Label htmlFor="pos-address">Delivery Address</Label>
+                  <Input
+                    id="pos-address"
+                    required
+                    value={deliveryAddressText}
+                    onChange={(e) => setDeliveryAddressText(e.target.value)}
+                    placeholder="Street, Barangay, City"
+                  />
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <Label htmlFor="pos-discount">Discount (PHP)</Label>
+                  <Input
+                    id="pos-discount"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={discountAmount}
+                    onChange={(e) => setDiscountAmount(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="pos-cash">Cash Tendered</Label>
+                  <Input
+                    id="pos-cash"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={cashTendered}
+                    onChange={(e) => setCashTendered(e.target.value)}
+                    placeholder="Optional"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <Label htmlFor="pos-notes">Notes</Label>
+                <Input
+                  id="pos-notes"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Optional ticket note"
+                />
+              </div>
+
+              <Button
+                type="submit"
+                className="w-full"
+                disabled={isPending || cart.length === 0}
+              >
+                {isPending ? "Submitting..." : "Submit POS Order"}
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

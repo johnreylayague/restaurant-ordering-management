@@ -1,0 +1,49 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { PERMISSIONS } from "@/features/authentication/constants/permissions";
+import { assertPermission } from "@/features/authentication/services/rbac";
+import {
+  issueRefund,
+  recordCashPayment,
+} from "@/features/payments/services/payment.service";
+
+const cashPaymentSchema = z.object({
+  orderId: z.string().trim().min(1),
+  amount: z.coerce.number().positive(),
+});
+
+const refundSchema = z.object({
+  paymentId: z.string().trim().min(1),
+  amount: z.coerce.number().positive(),
+  reason: z.string().trim().min(3, "Reason is required").max(300),
+});
+
+export async function recordCashPaymentAction(
+  input: z.infer<typeof cashPaymentSchema>,
+) {
+  const actor = await assertPermission(PERMISSIONS.PAYMENTS_MANAGE);
+  const parsed = cashPaymentSchema.parse(input);
+  const result = await recordCashPayment({
+    orderId: parsed.orderId,
+    amount: parsed.amount,
+    recordedByUserId: actor.userId,
+  });
+  revalidatePath("/staff/orders");
+  revalidatePath("/staff/pos");
+  return { changeDue: result.changeDue };
+}
+
+export async function issueRefundAction(input: z.infer<typeof refundSchema>) {
+  const actor = await assertPermission(PERMISSIONS.PAYMENTS_MANAGE);
+  const parsed = refundSchema.parse(input);
+  const refund = await issueRefund({
+    paymentId: parsed.paymentId,
+    amount: parsed.amount,
+    reason: parsed.reason,
+    processedByUserId: actor.userId,
+  });
+  revalidatePath("/staff/orders");
+  return { refundId: refund.id };
+}

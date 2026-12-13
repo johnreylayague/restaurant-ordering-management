@@ -1,0 +1,93 @@
+import { z } from "zod";
+
+export const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+export const categorySchema = z.object({
+  name: z.string().trim().min(2, "Name is required").max(100),
+  slug: z
+    .string()
+    .trim()
+    .min(2)
+    .max(120)
+    .regex(slugPattern, "Use lowercase letters, numbers, and hyphens"),
+  description: z.string().trim().max(500).optional().nullable(),
+  sortOrder: z.coerce.number().int().min(0).max(9999).default(0),
+  isActive: z.boolean().default(true),
+});
+
+export const productSchema = z.object({
+  categoryId: z.string().min(1, "Category is required"),
+  name: z.string().trim().min(2, "Product name is required").max(140),
+  slug: z
+    .string()
+    .trim()
+    .min(2)
+    .max(160)
+    .regex(slugPattern, "Use lowercase letters, numbers, and hyphens"),
+  description: z.string().trim().max(1000).optional().nullable(),
+  imageUrl: z
+    .string()
+    .trim()
+    .max(500)
+    .refine(
+      (val) => {
+        if (val === "") return true;
+        try {
+          const parsed = new URL(val);
+          return parsed.protocol === "http:" || parsed.protocol === "https:";
+        } catch {
+          return false;
+        }
+      },
+      "Must be a valid http:// or https:// URL",
+    )
+    .optional()
+    .or(z.literal("")),
+  basePrice: z.coerce.number().min(0, "Price must be >= 0").max(999999.99),
+  isAvailable: z.boolean().default(true),
+  isFeatured: z.boolean().default(false),
+  prepTimeMinutes: z.coerce.number().int().min(1).max(240).default(15),
+});
+
+export const variantSchema = z.object({
+  productId: z.string().min(1),
+  name: z.string().trim().min(1).max(100),
+  sku: z.string().trim().max(64).optional().nullable(),
+  priceDelta: z.coerce.number().min(-99999).max(99999).default(0),
+  isAvailable: z.boolean().default(true),
+  sortOrder: z.coerce.number().int().min(0).default(0),
+});
+
+export const addonGroupSchema = z
+  .object({
+    name: z.string().trim().min(2).max(100),
+    minSelect: z.coerce.number().int().min(0).max(20).default(0),
+    maxSelect: z.coerce.number().int().min(1).max(20).default(5),
+    isRequired: z.boolean().default(false),
+  })
+  .refine((data) => data.maxSelect >= data.minSelect, {
+    message: "maxSelect must be greater than or equal to minSelect",
+    path: ["maxSelect"],
+  });
+
+export const addonSchema = z.object({
+  addonGroupId: z.string().min(1),
+  name: z.string().trim().min(1).max(100),
+  price: z.coerce.number().min(0).max(99999).default(0),
+  isAvailable: z.boolean().default(true),
+  sortOrder: z.coerce.number().int().min(0).default(0),
+});
+
+export const toggleProductAvailabilitySchema = z.object({
+  productId: z.string().trim().min(1, "Product ID is required").max(128),
+  isAvailable: z.boolean(),
+});
+
+export type CategoryInput = z.infer<typeof categorySchema>;
+export type ProductInput = z.infer<typeof productSchema>;
+export type VariantInput = z.infer<typeof variantSchema>;
+export type AddonGroupInput = z.infer<typeof addonGroupSchema>;
+export type AddonInput = z.infer<typeof addonSchema>;
+export type ToggleProductAvailabilityInput = z.infer<
+  typeof toggleProductAvailabilitySchema
+>;

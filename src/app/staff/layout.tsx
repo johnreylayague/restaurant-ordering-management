@@ -1,0 +1,116 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { redirect } from "next/navigation";
+import { LuClipboardList, LuShield, LuUtensilsCrossed } from "react-icons/lu";
+import { buttonVariants } from "@/components/ui/button";
+import {
+  PERMISSIONS,
+  hasAnyPermission,
+  hasPermission,
+} from "@/features/authentication/constants/permissions";
+import { requireAuthenticatedActor } from "@/features/authentication/services/rbac";
+import { SignOutButton } from "@/features/authentication/components/sign-out-button";
+import { ModeToggle } from "@/components/shared/mode-toggle";
+import { StaffSidebarNav } from "@/components/shared/staff-sidebar-nav";
+
+export default async function StaffLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const actor = await requireAuthenticatedActor("/staff/sign-in");
+  if (
+    !hasAnyPermission(actor.permissions, [
+      PERMISSIONS.ADMIN_ACCESS,
+      PERMISSIONS.POS_ACCESS,
+      PERMISSIONS.KDS_ACCESS,
+      PERMISSIONS.DELIVERY_MANAGE,
+    ])
+  ) {
+    redirect("/");
+  }
+
+  const isAdmin = hasPermission(actor.permissions, PERMISSIONS.STAFF_MANAGE);
+
+  return (
+    <div className="flex min-h-screen bg-muted/20">
+      <aside className="hidden w-64 shrink-0 border-r bg-sidebar text-sidebar-foreground md:flex md:flex-col">
+        <div className="flex h-16 items-center justify-between border-b px-5">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+              <LuUtensilsCrossed className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div className="leading-tight">
+              <p className="text-sm font-bold text-foreground">Kusina Central</p>
+              <p className="text-xs text-muted-foreground">Staff Operations</p>
+            </div>
+          </div>
+          <ModeToggle />
+        </div>
+
+        <StaffSidebarNav />
+
+        <div className="space-y-2 border-t p-3">
+          <div className="px-2 py-1">
+            <p className="truncate text-xs font-medium text-foreground">
+              {actor.name}
+            </p>
+            <p className="truncate text-xs text-muted-foreground">
+              {actor.email}
+            </p>
+          </div>
+          {isAdmin && (
+            <Link
+              href="/admin/staff"
+              className={buttonVariants({
+                variant: "outline",
+                size: "sm",
+                className: "w-full",
+              })}
+            >
+              <LuShield className="mr-2 h-4 w-4" aria-hidden="true" />
+              Admin (Staff &amp; RBAC)
+            </Link>
+          )}
+          <Link
+            href="/"
+            className={buttonVariants({
+              variant: "outline",
+              size: "sm",
+              className: "w-full",
+            })}
+          >
+            <LuClipboardList className="mr-2 h-4 w-4" aria-hidden="true" />
+            Customer Storefront
+          </Link>
+          <SignOutButton />
+        </div>
+      </aside>
+
+      <div className="flex flex-1 flex-col">
+        <header className="flex h-16 items-center justify-between border-b bg-card px-4 sm:px-6 md:hidden">
+          <Link href="/staff" className="text-sm font-bold text-foreground">
+            Kusina Central Staff
+          </Link>
+          <div className="flex items-center gap-2">
+            <ModeToggle />
+            <Link
+              href="/staff/pos"
+              className={buttonVariants({ variant: "outline", size: "sm" })}
+            >
+              POS
+            </Link>
+            <Link
+              href="/staff/kds"
+              className={buttonVariants({ variant: "outline", size: "sm" })}
+            >
+              KDS
+            </Link>
+          </div>
+        </header>
+
+        <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,167 @@
+"use server";
+
+import { randomUUID } from "crypto";
+import { revalidatePath } from "next/cache";
+import { prisma } from "@/lib/prisma";
+import { logger } from "@/lib/logger";
+import { PERMISSIONS } from "@/features/authentication/constants/permissions";
+import {
+  assertPermission,
+  getCurrentActor,
+} from "@/features/authentication/services/rbac";
+import { recordAuditLog } from "@/features/authentication/services/audit";
+import { createOrder } from "@/features/orders/services/order-engine";
+import {
+  initiateAndVerifyPlaceholderOnlinePayment,
+  recordCashPayment,
+} from "@/features/payments/services/payment.service";
+import {
+  customerCheckoutSchema,
+  posOrderSchema,
+  type CustomerCheckoutInput,
+  type PosOrderInput,
+} from "@/features/orders/schemas/order.schema";
+
+export async function placeCustomerOrderAction(input: CustomerCheckoutInput) {
+  const actor = await getCurrentActor();
+  if (!actor) {
+    throw new Error("UNAUTHORIZED: Please sign in to place an order.");
+  }
+
+  const parsed = customerCheckoutSchema.parse(input);
+
+  const profile = await prisma.customerProfile.upsert({
+    where: { userId: actor.userId },
+    update: {},
+    create: { userId: actor.userId, fullName: actor.name },
+  });
+
+  let deliveryAddressSnapshot: Record<string, unknown> | null = null;
+  if (parsed.fulfillmentType === "DELIVERY") {
+    if (parsed.addressId) {
+      const addr = await prisma.address.findFirst({
+        where: { id: parsed.addressId, customerProfileId: profile.id },
+      });
+      if (!addr) {
+        throw new Error("Selected delivery address was not found.");
+      }
+      deliveryAddressSnapshot = {
+        label: addr.label,
+        recipientName: actor.name,
+        street: addr.street,
+        barangay: addr.barangay,
+        city: addr.city,
+        province: addr.province,
+        postalCode: addr.postalCode,
+        deliveryNotes: addr.deliveryNotes,
+      };
+    } else if (parsed.deliveryAddressText && parsed.deliveryAddressText.length >= 5) {
+      deliveryAddressSnapshot = {
+        recipientName: actor.name,
+        streetAddress: parsed.deliveryAddressText,
+      };
+    } else {
+      throw new Error("Please select or enter a delivery address.");
+    }
+  }
+
+  try {
+    const order = await createOrder({
+      source: "WEBSITE",
+      fulfillmentType: parsed.fulfillmentType,
+      customerProfileId: profile.id,
+      createdByUserId: actor.userId,
+      diningSessionId: parsed.diningSessionId ?? null,
+      notes: parsed.notes ?? null,
+      deliveryAddressSnapshot,
+      items: parsed.items,
+    });
+
+    if (parsed.paymentMethod === "ONLINE_PLACEHOLDER") {
+      await initiateAndVerifyPlaceholderOnlinePayment({
+        orderId: order.id,
+        idempotencyKey: `web-${order.id}-${randomUUID()}`,
+        actorUserId: actor.userId,
+      });
+    }
+
+    revalidatePath("/orders");
+    revalidatePath("/staff/orders");
+    revalidatePath("/staff/kds");
+
+    return {
+      orderId: order.id,
+      orderNumber: order.orderNumber,
+      totalAmount: Number(order.totalAmount),
+    };
+  } catch (error) {
+    logger.error({ err: error, userId: actor.userId }, "Customer checkout failed");
+    if (error instanceof Error) {
+      throw new Error(error.message);
+    }
+    throw new Error("Unable to place order. Please try again.");
+  }
+}
+
+export async function placePosOrderAction(input: PosOrderInput) {
+  const actor = await assertPermission(PERMISSIONS.POS_ACCESS);
+  const parsed = posOrderSchema.parse(input);
+
+  const deliveryAddressSnapshot =
+    parsed.fulfillmentType === "DELIVERY" && parsed.deliveryAddressText
+      ? { streetAddress: parsed.deliveryAddressText }
+      : null;
+
+  try {
+    const order = await createOrder({
+      source: "POS",
+      fulfillmentType: parsed.fulfillmentType,
+      createdByUserId: actor.userId,
+      diningSessionId: parsed.diningSessionId ?? null,
+      discountAmount: parsed.discountAmount,
+      notes: parsed.notes ?? null,
+      deliveryAddressSnapshot,
+      items: parsed.items,
+    });
+
+    let changeDue = 0;
+    if (parsed.cashTendered != null && parsed.cashTendered > 0) {
+      const paymentResult = await recordCashPayment({
+        orderId: order.id,
+        amount: parsed.cashTendered,
+        recordedByUserId: actor.userId,
+      });
+      changeDue = paymentResult.changeDue;
+    }
+
+    await recordAuditLog({
+      actorId: actor.userId,
+      action: "POS_ORDER_CREATED",
+      entityType: "Order",
+      entityId: order.id,
+      metadata: {
+        orderNumber: order.orderNumber,
+        fulfillmentType: parsed.fulfillmentType,
+        totalAmount: Number(order.totalAmount),
+      },
+    });
+
+    revalidatePath("/staff/pos");
+    revalidatePath("/staff/orders");
+    revalidatePath("/staff/kds");
+    revalidatePath("/staff/tables");
+
+    return {
+      orderId: order.id,
+      orderNumber: order.orderNumber,
+      totalAmount: Number(order.totalAmount),
+      changeDue,
+    };
+  } catch (error) {
+    logger.error({ err: error, userId: actor.userId }, "POS order failed");
+    if (error instanceof Error) {
+      throw new Error(error.message);
+    }
+    throw new Error("Unable to create POS order.");
+  }
+}

@@ -1,0 +1,493 @@
+import "dotenv/config";
+import { PrismaMariaDb } from "@prisma/adapter-mariadb";
+import { PrismaClient } from "@prisma/client";
+import { hashPassword } from "better-auth/crypto";
+import {
+  DEFAULT_ROLE_PERMISSIONS,
+  PERMISSIONS,
+  type RoleSlug,
+} from "../src/features/authentication/constants/permissions";
+
+const databaseUrl = process.env.DATABASE_URL;
+if (!databaseUrl) {
+  throw new Error("DATABASE_URL is required to run seed.");
+}
+
+const prisma = new PrismaClient({
+  adapter: new PrismaMariaDb(databaseUrl),
+});
+
+const ROLE_LABELS: Record<RoleSlug, { name: string; description: string }> = {
+  admin: { name: "Administrator", description: "Full system access" },
+  manager: {
+    name: "Restaurant Manager",
+    description: "Operations, menu, inventory, refunds, and reports",
+  },
+  cashier: {
+    name: "Cashier / FOH",
+    description: "POS ordering, tables, and payment collection",
+  },
+  kitchen: {
+    name: "Kitchen Staff",
+    description: "Kitchen Display System (KDS) access only",
+  },
+  rider: {
+    name: "Delivery Rider",
+    description: "Assigned delivery order fulfillment",
+  },
+  customer: {
+    name: "Customer",
+    description: "Online ordering and order tracking",
+  },
+};
+
+async function main() {
+  // 1. Ensure singleton RestaurantSettings exists
+  await prisma.restaurantSettings.upsert({
+    where: { id: "default" },
+    update: {},
+    create: {
+      id: "default",
+      restaurantName: "Kusina Central",
+      currencyCode: "PHP",
+      taxRate: 12.0,
+      taxInclusive: true,
+      defaultDeliveryFee: 50.0,
+      allowNegativeStock: false,
+    },
+  });
+
+  // 2. Upsert all permissions
+  const permissionMap = new Map<string, string>();
+  for (const code of Object.values(PERMISSIONS)) {
+    const perm = await prisma.permission.upsert({
+      where: { code },
+      update: {},
+      create: { code, description: `Permission: ${code}` },
+    });
+    permissionMap.set(code, perm.id);
+  }
+
+  // 3. Upsert all roles and their permissions
+  for (const [slug, codes] of Object.entries(DEFAULT_ROLE_PERMISSIONS) as [
+    RoleSlug,
+    string[],
+  ][]) {
+    const meta = ROLE_LABELS[slug];
+    const role = await prisma.role.upsert({
+      where: { slug },
+      update: { name: meta.name, description: meta.description },
+      create: {
+        slug,
+        name: meta.name,
+        description: meta.description,
+        isSystem: true,
+      },
+    });
+
+    for (const code of codes) {
+      const permissionId = permissionMap.get(code);
+      if (!permissionId) continue;
+      await prisma.rolePermission.upsert({
+        where: {
+          roleId_permissionId: {
+            roleId: role.id,
+            permissionId,
+          },
+        },
+        update: {},
+        create: {
+          roleId: role.id,
+          permissionId,
+        },
+      });
+    }
+  }
+
+  // 4. Seed default demo admin account for local development
+  const adminEmail = "admin@kusinacentral.ph";
+  const adminRole = await prisma.role.findUniqueOrThrow({
+    where: { slug: "admin" },
+  });
+
+  const existingAdmin = await prisma.user.findUnique({
+    where: { email: adminEmail },
+  });
+
+  let adminUserId = existingAdmin?.id;
+  if (!adminUserId) {
+    const passwordHash = await hashPassword("Admin1234!");
+    const createdAdmin = await prisma.user.create({
+      data: {
+        name: "Kusina Admin",
+        email: adminEmail,
+        emailVerified: true,
+      },
+    });
+    adminUserId = createdAdmin.id;
+    await prisma.account.create({
+      data: {
+        userId: adminUserId,
+        accountId: adminUserId,
+        providerId: "credential",
+        password: passwordHash,
+      },
+    });
+  } else {
+    const passwordHash = await hashPassword("Admin1234!");
+    const existingAccount = await prisma.account.findFirst({
+      where: { userId: adminUserId, providerId: "credential" },
+    });
+    if (existingAccount) {
+      await prisma.account.update({
+        where: { id: existingAccount.id },
+        data: { accountId: adminUserId, password: passwordHash },
+      });
+    } else {
+      await prisma.account.create({
+        data: {
+          userId: adminUserId,
+          accountId: adminUserId,
+          providerId: "credential",
+          password: passwordHash,
+        },
+      });
+    }
+  }
+
+  await prisma.userRole.upsert({
+    where: {
+      userId_roleId: {
+        userId: adminUserId,
+        roleId: adminRole.id,
+      },
+    },
+    update: {},
+    create: {
+      userId: adminUserId,
+      roleId: adminRole.id,
+    },
+  });
+
+  // 4b. Seed default customer account (customer@kusinacentral.ph / Customer123!)
+  const customerRole = await prisma.role.findUniqueOrThrow({
+    where: { slug: "customer" },
+  });
+  const customerEmail = "customer@kusinacentral.ph";
+  const customerPasswordHash = await hashPassword("Customer123!");
+
+  let customerUser = await prisma.user.findUnique({
+    where: { email: customerEmail },
+  });
+  if (!customerUser) {
+    customerUser = await prisma.user.create({
+      data: {
+        name: "Juan Dela Cruz",
+        email: customerEmail,
+        emailVerified: true,
+      },
+    });
+  }
+
+  const existingCustomerAccount = await prisma.account.findFirst({
+    where: { userId: customerUser.id, providerId: "credential" },
+  });
+  if (existingCustomerAccount) {
+    await prisma.account.update({
+      where: { id: existingCustomerAccount.id },
+      data: { accountId: customerUser.id, password: customerPasswordHash },
+    });
+  } else {
+    await prisma.account.create({
+      data: {
+        userId: customerUser.id,
+        accountId: customerUser.id,
+        providerId: "credential",
+        password: customerPasswordHash,
+      },
+    });
+  }
+
+  await prisma.userRole.upsert({
+    where: {
+      userId_roleId: {
+        userId: customerUser.id,
+        roleId: customerRole.id,
+      },
+    },
+    update: {},
+    create: {
+      userId: customerUser.id,
+      roleId: customerRole.id,
+    },
+  });
+
+  await prisma.customerProfile.upsert({
+    where: { userId: customerUser.id },
+    update: {},
+    create: {
+      userId: customerUser.id,
+      fullName: customerUser.name,
+    },
+  });
+
+  // 4c. Seed default staff accounts (Staff123!)
+  const staffPasswordHash = await hashPassword("Staff123!");
+  const staffAccounts: { name: string; email: string; roleSlug: RoleSlug }[] = [
+    { name: "Maria Santos (Manager)", email: "manager@kusinacentral.ph", roleSlug: "manager" },
+    { name: "Carlo Reyes (Cashier)", email: "cashier@kusinacentral.ph", roleSlug: "cashier" },
+    { name: "Chef Lito (Kitchen)", email: "kitchen@kusinacentral.ph", roleSlug: "kitchen" },
+    { name: "Mark Cruz (Rider)", email: "rider@kusinacentral.ph", roleSlug: "rider" },
+  ];
+
+  for (const s of staffAccounts) {
+    const role = await prisma.role.findUniqueOrThrow({ where: { slug: s.roleSlug } });
+    let user = await prisma.user.findUnique({ where: { email: s.email } });
+    if (!user) {
+      user = await prisma.user.create({
+        data: { name: s.name, email: s.email, emailVerified: true },
+      });
+    }
+    const acct = await prisma.account.findFirst({
+      where: { userId: user.id, providerId: "credential" },
+    });
+    if (acct) {
+      await prisma.account.update({
+        where: { id: acct.id },
+        data: { accountId: user.id, password: staffPasswordHash },
+      });
+    } else {
+      await prisma.account.create({
+        data: {
+          userId: user.id,
+          accountId: user.id,
+          providerId: "credential",
+          password: staffPasswordHash,
+        },
+      });
+    }
+    await prisma.userRole.upsert({
+      where: { userId_roleId: { userId: user.id, roleId: role.id } },
+      update: {},
+      create: { userId: user.id, roleId: role.id },
+    });
+  }
+
+  // 5. Seed sample Filipino menu categories, products, variants, and add-ons
+  const silogCat = await prisma.category.upsert({
+    where: { slug: "silog-meals" },
+    update: {},
+    create: {
+      name: "Silog Meals",
+      slug: "silog-meals",
+      description: "All-day Filipino breakfast plates served with garlic rice and fried egg.",
+      sortOrder: 1,
+      isActive: true,
+    },
+  });
+
+  const mainsCat = await prisma.category.upsert({
+    where: { slug: "main-dishes" },
+    update: {},
+    create: {
+      name: "Main Dishes",
+      slug: "main-dishes",
+      description: "Classic savory ulam perfect for solo dining or sharing.",
+      sortOrder: 2,
+      isActive: true,
+    },
+  });
+
+  const drinksCat = await prisma.category.upsert({
+    where: { slug: "beverages" },
+    update: {},
+    create: {
+      name: "Beverages",
+      slug: "beverages",
+      description: "Refreshing house-made drinks and iced coffee.",
+      sortOrder: 3,
+      isActive: true,
+    },
+  });
+
+  const tapsilog = await prisma.product.upsert({
+    where: { slug: "tapsilog" },
+    update: {},
+    create: {
+      categoryId: silogCat.id,
+      name: "Beef Tapsilog",
+      slug: "tapsilog",
+      description: "Marinated beef tapa with sinangag and sunny-side-up egg.",
+      basePrice: 185.0,
+      prepTimeMinutes: 12,
+      isAvailable: true,
+      isFeatured: true,
+    },
+  });
+
+  await prisma.product.upsert({
+    where: { slug: "tocilog" },
+    update: {},
+    create: {
+      categoryId: silogCat.id,
+      name: "Pork Tocilog",
+      slug: "tocilog",
+      description: "Sweet cured pork tocino with garlic rice and fried egg.",
+      basePrice: 175.0,
+      prepTimeMinutes: 12,
+      isAvailable: true,
+      isFeatured: false,
+    },
+  });
+
+  const sisig = await prisma.product.upsert({
+    where: { slug: "pork-sisig" },
+    update: {},
+    create: {
+      categoryId: mainsCat.id,
+      name: "Sizzling Pork Sisig",
+      slug: "pork-sisig",
+      description: "Crispy chopped pork with calamansi, chili, and onions.",
+      basePrice: 245.0,
+      prepTimeMinutes: 15,
+      isAvailable: true,
+      isFeatured: true,
+    },
+  });
+
+  const adobo = await prisma.product.upsert({
+    where: { slug: "chicken-adobo" },
+    update: {},
+    create: {
+      categoryId: mainsCat.id,
+      name: "Classic Chicken Adobo",
+      slug: "chicken-adobo",
+      description: "Braised chicken in soy sauce, vinegar, garlic, and bay leaves.",
+      basePrice: 215.0,
+      prepTimeMinutes: 15,
+      isAvailable: true,
+      isFeatured: false,
+    },
+  });
+
+  await prisma.product.upsert({
+    where: { slug: "calamansi-juice" },
+    update: {},
+    create: {
+      categoryId: drinksCat.id,
+      name: "Fresh Calamansi Juice",
+      slug: "calamansi-juice",
+      description: "Chilled freshly squeezed calamansi with honey.",
+      basePrice: 75.0,
+      prepTimeMinutes: 5,
+      isAvailable: true,
+      isFeatured: false,
+    },
+  });
+
+  await prisma.product.upsert({
+    where: { slug: "iced-barako-coffee" },
+    update: {},
+    create: {
+      categoryId: drinksCat.id,
+      name: "Iced Barako Coffee",
+      slug: "iced-barako-coffee",
+      description: "Bold Batangas barako brewed strong over ice.",
+      basePrice: 110.0,
+      prepTimeMinutes: 5,
+      isAvailable: true,
+      isFeatured: false,
+    },
+  });
+
+  // Seed variants if none exist for sisig/adobo
+  const sisigVariants = await prisma.productVariant.count({
+    where: { productId: sisig.id },
+  });
+  if (sisigVariants === 0) {
+    await prisma.productVariant.createMany({
+      data: [
+        { productId: sisig.id, name: "Solo", priceDelta: 0, sortOrder: 1 },
+        { productId: sisig.id, name: "Sharing (2-3 pax)", priceDelta: 140, sortOrder: 2 },
+      ],
+    });
+  }
+
+  const adoboVariants = await prisma.productVariant.count({
+    where: { productId: adobo.id },
+  });
+  if (adoboVariants === 0) {
+    await prisma.productVariant.createMany({
+      data: [
+        { productId: adobo.id, name: "Solo", priceDelta: 0, sortOrder: 1 },
+        { productId: adobo.id, name: "Sharing (2-3 pax)", priceDelta: 120, sortOrder: 2 },
+      ],
+    });
+  }
+
+  // Seed sample add-on group & add-ons
+  let extrasGroup = await prisma.addonGroup.findFirst({
+    where: { name: "Extra Sides" },
+  });
+  if (!extrasGroup) {
+    extrasGroup = await prisma.addonGroup.create({
+      data: {
+        name: "Extra Sides",
+        minSelect: 0,
+        maxSelect: 3,
+        isRequired: false,
+        addons: {
+          create: [
+            { name: "Extra Fried Egg", price: 25, sortOrder: 1 },
+            { name: "Extra Garlic Rice", price: 45, sortOrder: 2 },
+            { name: "Chili Oil", price: 15, sortOrder: 3 },
+          ],
+        },
+      },
+    });
+  }
+
+  for (const prodId of [tapsilog.id, sisig.id]) {
+    await prisma.productAddonGroup.upsert({
+      where: {
+        productId_addonGroupId: {
+          productId: prodId,
+          addonGroupId: extrasGroup.id,
+        },
+      },
+      update: {},
+      create: {
+        productId: prodId,
+        addonGroupId: extrasGroup.id,
+        sortOrder: 1,
+      },
+    });
+  }
+
+  // 6. Seed sample dining tables
+  for (const tbl of [
+    { tableNumber: "T-01", capacity: 2 },
+    { tableNumber: "T-02", capacity: 4 },
+    { tableNumber: "T-03", capacity: 4 },
+    { tableNumber: "T-04", capacity: 6 },
+  ]) {
+    await prisma.diningTable.upsert({
+      where: { tableNumber: tbl.tableNumber },
+      update: {},
+      create: tbl,
+    });
+  }
+
+  console.log(
+    "Seed completed: RestaurantSettings, roles, permissions, default admin, sample menu, and dining tables.",
+  );
+}
+
+main()
+  .catch((err) => {
+    console.error("Seed failed:", err);
+    process.exit(1);
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });

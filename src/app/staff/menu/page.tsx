@@ -10,8 +10,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { PaginationControls } from "@/components/shared/pagination-controls";
+import { TableToolbar } from "@/components/shared/table-toolbar";
 import {
   buildPaginatedResult,
+  getQueryParam,
   parsePaginationParams,
 } from "@/lib/pagination";
 
@@ -28,10 +30,29 @@ export default async function AdminMenuPage({
     resolvedSearchParams,
     { pageSize: 10 },
   );
+  const q = getQueryParam(resolvedSearchParams, "q").toLowerCase();
+  const categoryParam = getQueryParam(resolvedSearchParams, "category");
+  const availabilityParam = getQueryParam(resolvedSearchParams, "availability");
+
   const { categories, products, addonGroups } = await listAllCatalogForAdmin();
 
-  const pagedProducts = products.slice(skip, skip + take);
-  const { meta } = buildPaginatedResult(pagedProducts, products.length, {
+  const filteredProducts = products.filter((p) => {
+    if (categoryParam && String(p.category.id) !== categoryParam) return false;
+    if (availabilityParam === "AVAILABLE" && !p.isAvailable) return false;
+    if (availabilityParam === "UNAVAILABLE" && p.isAvailable) return false;
+    if (
+      q &&
+      !p.name.toLowerCase().includes(q) &&
+      !p.slug.toLowerCase().includes(q) &&
+      !p.category.name.toLowerCase().includes(q)
+    ) {
+      return false;
+    }
+    return true;
+  });
+
+  const pagedProducts = filteredProducts.slice(skip, skip + take);
+  const { meta } = buildPaginatedResult(pagedProducts, filteredProducts.length, {
     page,
     pageSize,
   });
@@ -100,6 +121,31 @@ export default async function AdminMenuPage({
           </CardHeader>
         </Card>
       </div>
+
+      <TableToolbar
+        searchPlaceholder="Search products by name, slug, or category..."
+        searchAriaLabel="Search menu products"
+        filters={[
+          {
+            key: "category",
+            label: "Category",
+            allLabel: "All Categories",
+            options: categories.map((c) => ({
+              value: String(c.id),
+              label: c.name,
+            })),
+          },
+          {
+            key: "availability",
+            label: "Availability",
+            allLabel: "All Availability",
+            options: [
+              { value: "AVAILABLE", label: "Available" },
+              { value: "UNAVAILABLE", label: "Unavailable" },
+            ],
+          },
+        ]}
+      />
 
       <AdminMenuManager
         categories={categories}

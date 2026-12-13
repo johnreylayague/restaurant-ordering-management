@@ -1,13 +1,18 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { PERMISSIONS } from "@/features/authentication/constants/permissions";
 import { requirePermissionOrRedirect } from "@/features/authentication/services/rbac";
 import { PageHeader } from "@/components/shared/page-header";
 import { InventoryManager } from "@/features/inventory/components/inventory-manager";
 import { PaginationControls } from "@/components/shared/pagination-controls";
+import { TableToolbar } from "@/components/shared/table-toolbar";
 import {
   buildPaginatedResult,
+  getQueryParam,
   parsePaginationParams,
 } from "@/lib/pagination";
+
+const INVENTORY_UNITS = ["G", "KG", "ML", "L", "PCS"] as const;
 
 interface AdminInventoryPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -22,15 +27,47 @@ export default async function AdminInventoryPage({
     resolvedSearchParams,
     { pageSize: 10 },
   );
+  const q = getQueryParam(resolvedSearchParams, "q");
+  const unitParam = getQueryParam(resolvedSearchParams, "unit");
+  const stockParam = getQueryParam(resolvedSearchParams, "stock");
 
-  const [items, total] = await prisma.$transaction([
-    prisma.inventoryItem.findMany({
+  const where: Prisma.InventoryItemWhereInput = {};
+  if (q) {
+    where.OR = [
+      { name: { contains: q } },
+      { sku: { contains: q } },
+    ];
+  }
+  if ((INVENTORY_UNITS as readonly string[]).includes(unitParam)) {
+    where.unit = unitParam;
+  }
+
+  let items: Awaited<ReturnType<typeof prisma.inventoryItem.findMany>>;
+  let total: number;
+
+  if (stockParam === "LOW" || stockParam === "OK") {
+    const allMatching = await prisma.inventoryItem.findMany({
+      where,
       orderBy: [{ name: "asc" }, { id: "asc" }],
-      skip,
-      take,
-    }),
-    prisma.inventoryItem.count(),
-  ]);
+    });
+    const filtered = allMatching.filter((i) => {
+      const available = Number(i.currentStock) - Number(i.reservedStock);
+      const isLow = available <= Number(i.reorderLevel);
+      return stockParam === "LOW" ? isLow : !isLow;
+    });
+    total = filtered.length;
+    items = filtered.slice(skip, skip + take);
+  } else {
+    [items, total] = await prisma.$transaction([
+      prisma.inventoryItem.findMany({
+        where,
+        orderBy: [{ name: "asc" }, { id: "asc" }],
+        skip,
+        take,
+      }),
+      prisma.inventoryItem.count({ where }),
+    ]);
+  }
 
   const { meta } = buildPaginatedResult(items, total, { page, pageSize });
 
@@ -49,6 +86,27 @@ export default async function AdminInventoryPage({
       <PageHeader
         title="Inventory & Stock"
         description="Track ingredients, reserved stock from active orders, and manual restock adjustments."
+      />
+      <TableToolbar
+        searchPlaceholder="Search by ingredient name or SKU..."
+        searchAriaLabel="Search inventory items"
+        filters={[
+          {
+            key: "unit",
+            label: "Unit",
+            allLabel: "All Units",
+            options: INVENTORY_UNITS.map((u) => ({ value: u, label: u })),
+          },
+          {
+            key: "stock",
+            label: "Stock Status",
+            allLabel: "All Stock Levels",
+            options: [
+              { value: "LOW", label: "Low Stock" },
+              { value: "OK", label: "In Stock" },
+            ],
+          },
+        ]}
       />
       <InventoryManager items={serialized} />
       <PaginationControls

@@ -62,13 +62,9 @@ export interface AdminOrderRow {
 export function AdminOrdersBoard({ orders }: { orders: AdminOrderRow[] }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [filter, setFilter] = useState<string>("ALL");
   const [selectedOrder, setSelectedOrder] = useState<AdminOrderRow | null>(
     null,
   );
-
-  const visible =
-    filter === "ALL" ? orders : orders.filter((o) => o.status === filter);
 
   function transition(
     orderId: number,
@@ -122,28 +118,6 @@ export function AdminOrdersBoard({ orders }: { orders: AdminOrderRow[] }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">
-        {[
-          "ALL",
-          "PENDING",
-          "ACCEPTED",
-          "PREPARING",
-          "READY",
-          "OUT_FOR_DELIVERY",
-          "COMPLETED",
-          "CANCELLED",
-        ].map((st) => (
-          <Button
-            key={st}
-            size="sm"
-            variant={filter === st ? "default" : "outline"}
-            onClick={() => setFilter(st)}
-          >
-            {st}
-          </Button>
-        ))}
-      </div>
-
       <Table>
         <TableHeader>
           <TableRow>
@@ -157,7 +131,17 @@ export function AdminOrdersBoard({ orders }: { orders: AdminOrderRow[] }) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {visible.map((order) => (
+          {orders.length === 0 ? (
+            <TableRow>
+              <TableCell
+                colSpan={7}
+                className="py-8 text-center text-sm text-muted-foreground"
+              >
+                No matching orders found.
+              </TableCell>
+            </TableRow>
+          ) : (
+            orders.map((order) => (
             <TableRow key={order.id}>
               <TableCell className="font-mono text-xs font-medium">
                 {order.orderNumber}
@@ -338,7 +322,8 @@ export function AdminOrdersBoard({ orders }: { orders: AdminOrderRow[] }) {
                 </div>
               </TableCell>
             </TableRow>
-          ))}
+            ))
+          )}
         </TableBody>
       </Table>
 

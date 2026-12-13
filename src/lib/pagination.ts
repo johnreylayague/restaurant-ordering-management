@@ -210,3 +210,17 @@ export function buildPageHref(
   const query = next.toString();
   return query ? `${pathname}?${query}` : pathname;
 }
+
+/**
+ * Safely extract a single trimmed string query param with a max length cap.
+ */
+export function getQueryParam(
+  searchParams: Record<string, string | string[] | undefined> | undefined,
+  key: string,
+  maxLength = 100,
+): string {
+  const raw = searchParams?.[key];
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  if (typeof value !== "string") return "";
+  return value.trim().slice(0, maxLength);
+}

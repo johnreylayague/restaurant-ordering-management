@@ -190,55 +190,66 @@ export function InventoryManager({ items }: { items: InventoryRow[] }) {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {items.map((item) => {
-                const available = item.currentStock - item.reservedStock;
-                const isLow = available <= item.reorderThreshold;
-                return (
-                  <TableRow key={item.id}>
-                    <TableCell className="font-medium">{item.name}</TableCell>
-                    <TableCell className="font-mono text-xs">{item.sku}</TableCell>
-                    <TableCell className="font-mono tabular-nums">
-                      {item.currentStock} {item.unit}
-                    </TableCell>
-                    <TableCell className="font-mono tabular-nums">
-                      {item.reservedStock} {item.unit}
-                    </TableCell>
-                    <TableCell className="font-mono tabular-nums">
-                      {available} {item.unit}
-                    </TableCell>
-                    <TableCell>
-                      <StatusBadge
-                        status={isLow ? "danger" : "success"}
-                        label={isLow ? "Low Stock" : "Healthy"}
-                      />
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-1.5">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={isPending}
-                          onClick={() =>
-                            handleQuickAdjust(item.id, 10, "Quick restock (+10)")
-                          }
-                        >
-                          +10
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={isPending}
-                          onClick={() =>
-                            handleQuickAdjust(item.id, -1, "Manual adjustment (-1)")
-                          }
-                        >
-                          -1
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
+              {items.length === 0 ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={7}
+                    className="py-8 text-center text-sm text-muted-foreground"
+                  >
+                    No matching inventory items found.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                items.map((item) => {
+                  const available = item.currentStock - item.reservedStock;
+                  const isLow = available <= item.reorderThreshold;
+                  return (
+                    <TableRow key={item.id}>
+                      <TableCell className="font-medium">{item.name}</TableCell>
+                      <TableCell className="font-mono text-xs">{item.sku}</TableCell>
+                      <TableCell className="font-mono tabular-nums">
+                        {item.currentStock} {item.unit}
+                      </TableCell>
+                      <TableCell className="font-mono tabular-nums">
+                        {item.reservedStock} {item.unit}
+                      </TableCell>
+                      <TableCell className="font-mono tabular-nums">
+                        {available} {item.unit}
+                      </TableCell>
+                      <TableCell>
+                        <StatusBadge
+                          status={isLow ? "danger" : "success"}
+                          label={isLow ? "Low Stock" : "Healthy"}
+                        />
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex justify-end gap-1.5">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={isPending}
+                            onClick={() =>
+                              handleQuickAdjust(item.id, 10, "Quick restock (+10)")
+                            }
+                          >
+                            +10
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={isPending}
+                            onClick={() =>
+                              handleQuickAdjust(item.id, -1, "Manual adjustment (-1)")
+                            }
+                          >
+                            -1
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
+              )}
             </TableBody>
           </Table>
         </CardContent>

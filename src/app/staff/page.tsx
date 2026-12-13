@@ -6,6 +6,11 @@ import {
   LuPackage,
   LuTrendingUp,
 } from "react-icons/lu";
+import type {
+  OrderStatus,
+  PaymentStatus,
+  Prisma,
+} from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
   PERMISSIONS,
@@ -34,10 +39,31 @@ import {
 } from "@/components/ui/table";
 import { formatPHP } from "@/lib/currency";
 import { PaginationControls } from "@/components/shared/pagination-controls";
+import { TableToolbar } from "@/components/shared/table-toolbar";
 import {
   buildPaginatedResult,
+  getQueryParam,
   parsePaginationParams,
 } from "@/lib/pagination";
+
+const ORDER_STATUS_VALUES: OrderStatus[] = [
+  "PENDING",
+  "ACCEPTED",
+  "PREPARING",
+  "READY",
+  "OUT_FOR_DELIVERY",
+  "COMPLETED",
+  "CANCELLED",
+  "REJECTED",
+];
+
+const PAYMENT_STATUS_VALUES: PaymentStatus[] = [
+  "PENDING",
+  "PAID",
+  "FAILED",
+  "PARTIALLY_PAID",
+  "REFUNDED",
+];
 
 interface AdminDashboardPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -52,6 +78,22 @@ export default async function AdminDashboardPage({
     resolvedSearchParams,
     { pageSize: 10 },
   );
+  const q = getQueryParam(resolvedSearchParams, "q");
+  const statusParam = getQueryParam(resolvedSearchParams, "status");
+  const paymentParam = getQueryParam(resolvedSearchParams, "paymentStatus");
+
+  const orderWhere: Prisma.OrderWhereInput = {};
+  if (q) {
+    orderWhere.orderNumber = { contains: q };
+  }
+  if (ORDER_STATUS_VALUES.includes(statusParam as OrderStatus)) {
+    orderWhere.status = statusParam as OrderStatus;
+  }
+  if (PAYMENT_STATUS_VALUES.includes(paymentParam as PaymentStatus)) {
+    orderWhere.paymentStatus = paymentParam as PaymentStatus;
+  }
+  const hasFilter = Boolean(q || orderWhere.status || orderWhere.paymentStatus);
+
   const canAccessKds = hasPermission(actor.permissions, PERMISSIONS.KDS_ACCESS);
   const canAccessPos = hasPermission(actor.permissions, PERMISSIONS.POS_ACCESS);
   const canManageOrders = hasPermission(
@@ -74,12 +116,13 @@ export default async function AdminDashboardPage({
       }),
       prisma.$transaction([
         prisma.order.findMany({
+          where: orderWhere,
           orderBy: [{ createdAt: "desc" }, { id: "desc" }],
           skip,
           take,
           include: { items: { select: { id: true } } },
         }),
-        prisma.order.count(),
+        prisma.order.count({ where: orderWhere }),
       ]),
     ]);
 
@@ -185,12 +228,40 @@ export default async function AdminDashboardPage({
             </Link>
           )}
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
+          <TableToolbar
+            searchPlaceholder="Search by order number..."
+            searchAriaLabel="Search recent orders"
+            filters={[
+              {
+                key: "status",
+                label: "Status",
+                allLabel: "All Statuses",
+                options: ORDER_STATUS_VALUES.map((s) => ({
+                  value: s,
+                  label: s.replaceAll("_", " "),
+                })),
+              },
+              {
+                key: "paymentStatus",
+                label: "Payment",
+                allLabel: "All Payments",
+                options: PAYMENT_STATUS_VALUES.map((p) => ({
+                  value: p,
+                  label: p.replaceAll("_", " "),
+                })),
+              },
+            ]}
+          />
           {recentOrders.length === 0 ? (
             <EmptyState
               icon={<LuClipboardList className="h-6 w-6" />}
-              title="No orders yet"
-              description="New orders from the Customer Portal or POS will appear here."
+              title={hasFilter ? "No matching orders" : "No orders yet"}
+              description={
+                hasFilter
+                  ? "Try adjusting your search or filter criteria."
+                  : "New orders from the Customer Portal or POS will appear here."
+              }
             />
           ) : (
             <>

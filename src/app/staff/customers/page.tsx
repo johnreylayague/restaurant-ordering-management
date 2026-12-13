@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { PERMISSIONS } from "@/features/authentication/constants/permissions";
 import { requirePermissionOrRedirect } from "@/features/authentication/services/rbac";
@@ -12,8 +13,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { PaginationControls } from "@/components/shared/pagination-controls";
+import { TableToolbar } from "@/components/shared/table-toolbar";
 import {
   buildPaginatedResult,
+  getQueryParam,
   parsePaginationParams,
 } from "@/lib/pagination";
 
@@ -30,9 +33,26 @@ export default async function AdminCustomersPage({
     resolvedSearchParams,
     { pageSize: 10 },
   );
+  const q = getQueryParam(resolvedSearchParams, "q");
+  const ordersFilter = getQueryParam(resolvedSearchParams, "orders");
+
+  const where: Prisma.CustomerProfileWhereInput = {};
+  if (q) {
+    where.OR = [
+      { fullName: { contains: q } },
+      { user: { name: { contains: q } } },
+      { user: { email: { contains: q } } },
+    ];
+  }
+  if (ordersFilter === "WITH_ORDERS") {
+    where.orders = { some: {} };
+  } else if (ordersFilter === "NO_ORDERS") {
+    where.orders = { none: {} };
+  }
 
   const [customers, total] = await prisma.$transaction([
     prisma.customerProfile.findMany({
+      where,
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       skip,
       take,
@@ -41,7 +61,7 @@ export default async function AdminCustomersPage({
         _count: { select: { orders: true, addresses: true } },
       },
     }),
-    prisma.customerProfile.count(),
+    prisma.customerProfile.count({ where }),
   ]);
 
   const { meta } = buildPaginatedResult(customers, total, { page, pageSize });
@@ -53,7 +73,22 @@ export default async function AdminCustomersPage({
         description="Registered customer accounts, saved addresses, and order counts."
       />
       <Card>
-        <CardContent className="pt-6">
+        <CardContent className="space-y-4 pt-6">
+          <TableToolbar
+            searchPlaceholder="Search by customer name or email..."
+            searchAriaLabel="Search customers"
+            filters={[
+              {
+                key: "orders",
+                label: "Order Activity",
+                allLabel: "All Customers",
+                options: [
+                  { value: "WITH_ORDERS", label: "With Orders" },
+                  { value: "NO_ORDERS", label: "No Orders Yet" },
+                ],
+              },
+            ]}
+          />
           <Table>
             <TableHeader>
               <TableRow>
@@ -64,16 +99,27 @@ export default async function AdminCustomersPage({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {customers.map((c) => (
-                <TableRow key={c.id}>
-                  <TableCell className="font-medium">
-                    {c.user?.name ?? c.fullName}
+              {customers.length === 0 ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={4}
+                    className="py-8 text-center text-sm text-muted-foreground"
+                  >
+                    No matching customers found.
                   </TableCell>
-                  <TableCell>{c.user?.email ?? "—"}</TableCell>
-                  <TableCell>{c._count.addresses}</TableCell>
-                  <TableCell>{c._count.orders}</TableCell>
                 </TableRow>
-              ))}
+              ) : (
+                customers.map((c) => (
+                  <TableRow key={c.id}>
+                    <TableCell className="font-medium">
+                      {c.user?.name ?? c.fullName}
+                    </TableCell>
+                    <TableCell>{c.user?.email ?? "—"}</TableCell>
+                    <TableCell>{c._count.addresses}</TableCell>
+                    <TableCell>{c._count.orders}</TableCell>
+                  </TableRow>
+                ))
+              )}
             </TableBody>
           </Table>
           <PaginationControls
@@ -81,7 +127,6 @@ export default async function AdminCustomersPage({
             pathname="/staff/customers"
             searchParams={resolvedSearchParams}
             itemLabel="customers"
-            className="mt-4"
           />
         </CardContent>
       </Card>

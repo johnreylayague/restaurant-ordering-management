@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { LuSearch, LuX } from "react-icons/lu";
+import { LuLoaderCircle, LuSearch, LuX } from "react-icons/lu";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -48,6 +48,7 @@ export function TableToolbar({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const [isPending, startTransition] = useTransition();
 
   const currentQuery = searchParams.get(searchParamKey) ?? "";
   const [searchValue, setSearchValue] = useState(currentQuery);
@@ -78,7 +79,9 @@ export function TableToolbar({
       next.delete("page");
       lastCommittedRef.current = trimmed;
       const qs = next.toString();
-      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+      startTransition(() => {
+        router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+      });
     }, debounceMs);
 
     return () => window.clearTimeout(timer);
@@ -93,7 +96,9 @@ export function TableToolbar({
     }
     next.delete("page");
     const qs = next.toString();
-    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    startTransition(() => {
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    });
   }
 
   function handleClearAll() {
@@ -106,7 +111,9 @@ export function TableToolbar({
     lastCommittedRef.current = "";
     setSearchValue("");
     const qs = next.toString();
-    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    startTransition(() => {
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    });
   }
 
   const hasActiveFilters =
@@ -115,18 +122,27 @@ export function TableToolbar({
 
   return (
     <div
+      aria-busy={isPending}
       className={cn(
         "flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center",
         className,
       )}
     >
       <div className="relative flex-1 sm:min-w-[240px] sm:max-w-sm">
-        <LuSearch
-          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-          aria-hidden="true"
-        />
+        {isPending ? (
+          <LuLoaderCircle
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-primary"
+            aria-hidden="true"
+          />
+        ) : (
+          <LuSearch
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
+        )}
         <Input
-          type="search"
+          type="text"
+          role="searchbox"
           value={searchValue}
           onChange={(e) => setSearchValue(e.target.value)}
           placeholder={searchPlaceholder}

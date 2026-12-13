@@ -1,9 +1,16 @@
+"use client"
+
 import * as React from "react"
-import Link from "next/link"
+import Link, { useLinkStatus } from "next/link"
 import { cn } from "@/lib/utils"
 
 import { Button } from "@/components/ui/button"
-import { LuChevronLeft, LuChevronRight, LuEllipsis } from "react-icons/lu"
+import {
+  LuChevronLeft,
+  LuChevronRight,
+  LuEllipsis,
+  LuLoaderCircle,
+} from "react-icons/lu"
 
 function Pagination({ className, ...props }: React.ComponentProps<"nav">) {
   return (
@@ -39,11 +46,25 @@ type PaginationLinkProps = {
 } & Pick<React.ComponentProps<typeof Button>, "size"> &
   React.ComponentProps<"a">
 
+function PaginationLinkPending({ children }: { children?: React.ReactNode }) {
+  const { pending } = useLinkStatus()
+  if (pending) {
+    return (
+      <LuLoaderCircle
+        className="size-3.5 animate-spin text-primary"
+        aria-label="Loading page"
+      />
+    )
+  }
+  return <>{children}</>
+}
+
 function PaginationLink({
   className,
   isActive,
   size = "icon",
   href,
+  children,
   ...props
 }: PaginationLinkProps) {
   return (
@@ -60,14 +81,18 @@ function PaginationLink({
             data-slot="pagination-link"
             data-active={isActive}
             {...props}
-          />
+          >
+            <PaginationLinkPending>{children}</PaginationLinkPending>
+          </Link>
         ) : (
           <a
             aria-current={isActive ? "page" : undefined}
             data-slot="pagination-link"
             data-active={isActive}
             {...props}
-          />
+          >
+            {children}
+          </a>
         )
       }
     />

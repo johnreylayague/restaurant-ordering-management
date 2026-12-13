@@ -8,6 +8,7 @@ trigger: always_on
 - Prefer **Server Components** by default; add `"use client"` only when client state, event handlers, or browser APIs are required.
 - Keep Route Handlers (`route.ts`) and Server Actions thin: validate input, enforce authorization, and delegate business logic to reusable modules/services.
 - Use strict TypeScript types; avoid `any` unless explicitly justified.
+- **Client-Side Internal Navigation**: Always use Next.js `<Link>` (not plain `<a>` tags or `window.location`) for internal routes—including inside generated UI components (fall back to a non-navigable `<a>` only when `href` is undefined/disabled)—so layouts persist without full browser reloads.
 
 ## Styling & UI
 - Use **Tailwind CSS v4** with `@tailwindcss/postcss` configured in `postcss.config.mjs`, and verify `npm run build` has **zero** CSS/PostCSS warnings (such as `Unknown at rule: @theme`).

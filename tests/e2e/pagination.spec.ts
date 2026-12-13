@@ -62,11 +62,20 @@ test.describe("Table Routes Pagination", () => {
           name: "Go to next page",
         });
         if ((await nextLink.count()) > 0) {
+          // Verify client-side navigation (no full document reload)
+          await page.evaluate(() => {
+            (window as unknown as Record<string, boolean>).__paginationClientNavMarker = true;
+          });
+
           await nextLink.click();
           await expect(page).toHaveURL(
             new RegExp(`${route.path.replace(/\//g, "\\/")}\\?.*page=2`),
           );
           await expect(page).toHaveURL(/pageSize=2/);
+          const preservedAfterNext = await page.evaluate(
+            () => (window as unknown as Record<string, boolean>).__paginationClientNavMarker === true,
+          );
+          expect(preservedAfterNext).toBe(true);
 
           const prevLink = page
             .getByRole("navigation", { name: "pagination" })
@@ -74,6 +83,10 @@ test.describe("Table Routes Pagination", () => {
           await expect(prevLink).toBeVisible();
           await prevLink.click();
           await expect(page).not.toHaveURL(/page=2/);
+          const preservedAfterPrev = await page.evaluate(
+            () => (window as unknown as Record<string, boolean>).__paginationClientNavMarker === true,
+          );
+          expect(preservedAfterPrev).toBe(true);
         }
       }
 

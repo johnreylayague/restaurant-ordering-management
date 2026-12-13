@@ -16,6 +16,8 @@ model RestaurantSettings {
   allowNegativeStock Boolean  @default(false)
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
+
+  @@map("core_restaurant_settings")
 }
 
 // ---------------------------------------------------------------------------
@@ -105,6 +107,8 @@ model Role {
 
   rolePermissions RolePermission[]
   userRoles       UserRole[]
+
+  @@map("rbac_role")
 }
 
 model Permission {
@@ -114,6 +118,8 @@ model Permission {
   createdAt   DateTime @default(now())
 
   rolePermissions RolePermission[]
+
+  @@map("rbac_permission")
 }
 
 model RolePermission {
@@ -125,6 +131,7 @@ model RolePermission {
 
   @@id([roleId, permissionId])
   @@index([permissionId])
+  @@map("rbac_role_permission")
 }
 
 model UserRole {
@@ -137,6 +144,7 @@ model UserRole {
 
   @@id([userId, roleId])
   @@index([roleId])
+  @@map("rbac_user_role")
 }
 
 model CustomerProfile {
@@ -154,6 +162,7 @@ model CustomerProfile {
   orders    Order[]
 
   @@index([phone])
+  @@map("customer_profile")
 }
 
 model AuditLog {
@@ -170,6 +179,7 @@ model AuditLog {
 
   @@index([entityType, entityId, createdAt])
   @@index([actorId, createdAt])
+  @@map("core_audit_log")
 }
 
 // ---------------------------------------------------------------------------
@@ -189,6 +199,7 @@ model Category {
   products Product[]
 
   @@index([isActive, sortOrder])
+  @@map("menu_category")
 }
 
 model Product {
@@ -211,6 +222,7 @@ model Product {
 
   @@index([categoryId, isAvailable])
   @@index([isFeatured, isAvailable])
+  @@map("menu_product")
 }
 
 model ProductVariant {
@@ -227,6 +239,7 @@ model ProductVariant {
   product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   @@index([productId, sortOrder])
+  @@map("menu_product_variant")
 }
 
 model AddonGroup {
@@ -240,6 +253,8 @@ model AddonGroup {
 
   addons   Addon[]
   products ProductAddonGroup[]
+
+  @@map("menu_addon_group")
 }
 
 model Addon {
@@ -255,6 +270,7 @@ model Addon {
   addonGroup AddonGroup @relation(fields: [addonGroupId], references: [id], onDelete: Cascade)
 
   @@index([addonGroupId, sortOrder])
+  @@map("menu_addon")
 }
 
 model ProductAddonGroup {
@@ -267,6 +283,7 @@ model ProductAddonGroup {
 
   @@id([productId, addonGroupId])
   @@index([addonGroupId])
+  @@map("menu_product_addon_group")
 }
 
 // ---------------------------------------------------------------------------
@@ -290,6 +307,7 @@ model Address {
   customerProfile CustomerProfile @relation(fields: [customerProfileId], references: [id], onDelete: Cascade)
 
   @@index([customerProfileId, isDefault])
+  @@map("customer_address")
 }
 
 // ---------------------------------------------------------------------------
@@ -318,6 +336,8 @@ model DiningTable {
   updatedAt   DateTime    @updatedAt
 
   sessions DiningSession[]
+
+  @@map("dining_table")
 }
 
 model DiningSession {
@@ -334,6 +354,7 @@ model DiningSession {
   orders      Order[]
 
   @@index([diningTableId, status])
+  @@map("dining_session")
 }
 
 // ---------------------------------------------------------------------------
@@ -400,6 +421,7 @@ model Order {
   @@index([status, createdAt])
   @@index([customerProfileId])
   @@index([diningSessionId])
+  @@map("orders_order")
 }
 
 model OrderItem {
@@ -418,6 +440,7 @@ model OrderItem {
   addons OrderItemAddon[]
 
   @@index([orderId])
+  @@map("orders_item")
 }
 
 model OrderItemAddon {
@@ -431,6 +454,7 @@ model OrderItemAddon {
   orderItem OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
 
   @@index([orderItemId])
+  @@map("orders_item_addon")
 }
 
 model OrderStatusHistory {
@@ -445,6 +469,7 @@ model OrderStatusHistory {
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
   @@index([orderId, createdAt])
+  @@map("orders_status_history")
 }
 
 // ---------------------------------------------------------------------------
@@ -472,6 +497,7 @@ model Payment {
   refunds      Refund[]
 
   @@index([orderId, status])
+  @@map("payments_payment")
 }
 
 model PaymentTransaction {
@@ -489,6 +515,7 @@ model PaymentTransaction {
   payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
 
   @@index([paymentId])
+  @@map("payments_transaction")
 }
 
 model Refund {
@@ -502,6 +529,7 @@ model Refund {
   payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
 
   @@index([paymentId])
+  @@map("payments_refund")
 }
 
 // ---------------------------------------------------------------------------
@@ -537,6 +565,8 @@ model InventoryItem {
   recipeItems  RecipeItem[]
   reservations StockReservation[]
   movements    StockMovement[]
+
+  @@map("inventory_item")
 }
 
 model Recipe {
@@ -550,6 +580,7 @@ model Recipe {
   items RecipeItem[]
 
   @@unique([productId, variantId])
+  @@map("inventory_recipe")
 }
 
 model RecipeItem {
@@ -563,6 +594,7 @@ model RecipeItem {
 
   @@unique([recipeId, inventoryItemId])
   @@index([inventoryItemId])
+  @@map("inventory_recipe_item")
 }
 
 model StockReservation {
@@ -579,6 +611,7 @@ model StockReservation {
 
   @@index([orderId, status])
   @@index([inventoryItemId, status])
+  @@map("inventory_stock_reservation")
 }
 
 model StockMovement {
@@ -595,6 +628,7 @@ model StockMovement {
   inventoryItem InventoryItem @relation(fields: [inventoryItemId], references: [id], onDelete: Restrict)
 
   @@index([inventoryItemId, createdAt])
+  @@map("inventory_stock_movement")
 }
 
 // ---------------------------------------------------------------------------
@@ -623,6 +657,7 @@ model Delivery {
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
   @@index([status, riderUserId])
+  @@map("delivery_dispatch")
 }
 
 model Notification {
@@ -637,4 +672,5 @@ model Notification {
   createdAt     DateTime @default(now())
 
   @@index([userId, isRead, createdAt])
+  @@map("core_notification")
 }

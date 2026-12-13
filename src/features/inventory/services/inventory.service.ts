@@ -49,7 +49,7 @@ export async function reserveStockForOrder(
   if (sortedIds.length === 0) return;
 
   // Row-level lock in deterministic ID order to prevent deadlocks
-  await tx.$queryRaw`SELECT id FROM InventoryItem WHERE id IN (${Prisma.join(sortedIds)}) ORDER BY id FOR UPDATE`;
+  await tx.$queryRaw`SELECT id FROM inventory_item WHERE id IN (${Prisma.join(sortedIds)}) ORDER BY id FOR UPDATE`;
 
   for (const inventoryItemId of sortedIds) {
     const qty = requirements.get(inventoryItemId) ?? 0;

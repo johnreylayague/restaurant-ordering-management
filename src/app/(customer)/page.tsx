@@ -39,7 +39,7 @@ const highlights = [
 export default function CustomerHomePage() {
   return (
     <div className="space-y-12">
-      <section className="rounded-2xl border bg-gradient-to-br from-card via-card to-muted/50 px-6 py-12 sm:px-10 sm:py-16">
+      <section className="rounded-2xl border bg-linear-to-br from-card via-card to-muted/50 px-6 py-12 sm:px-10 sm:py-16">
         <div className="max-w-2xl space-y-5">
           <StatusBadge status="success" label="Now Open • Order Online" />
           <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-5xl">

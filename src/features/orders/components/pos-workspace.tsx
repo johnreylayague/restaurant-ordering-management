@@ -1,11 +1,19 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LuMinus, LuPlus, LuTrash2 } from "react-icons/lu";
+import {
+  LuMinus,
+  LuPlus,
+  LuSearchX,
+  LuTrash2,
+  LuUtensilsCrossed,
+} from "react-icons/lu";
 import { toast } from "sonner";
 import { placePosOrderAction } from "@/features/orders/actions/order.actions";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { EmptyState } from "@/components/shared/empty-state";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -47,13 +55,14 @@ interface PosCartItem {
 export function PosWorkspace({
   products,
   openSessions,
+  hasActiveFilters = false,
 }: {
   products: PosProduct[];
   openSessions: OpenSessionOption[];
+  hasActiveFilters?: boolean;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [search, setSearch] = useState("");
   const [cart, setCart] = useState<PosCartItem[]>([]);
   const [fulfillmentType, setFulfillmentType] = useState<
     "PICKUP" | "DINE_IN" | "DELIVERY"
@@ -65,16 +74,6 @@ export function PosWorkspace({
   const [discountAmount, setDiscountAmount] = useState("0");
   const [cashTendered, setCashTendered] = useState("");
   const [notes, setNotes] = useState("");
-
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return products;
-    return products.filter(
-      (p) =>
-        p.name.toLowerCase().includes(q) ||
-        p.categoryName.toLowerCase().includes(q),
-    );
-  }, [products, search]);
 
   const subtotal = useMemo(
     () => cart.reduce((s, i) => s + i.unitPrice * i.quantity, 0),
@@ -158,14 +157,39 @@ export function PosWorkspace({
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
       <div className="space-y-4">
-        <Input
-          placeholder="Search menu items or categories..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          aria-label="Search POS menu items"
-        />
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {filtered.map((product) => (
+        {products.length === 0 ? (
+          <EmptyState
+            icon={
+              hasActiveFilters ? (
+                <LuSearchX className="h-6 w-6" />
+              ) : (
+                <LuUtensilsCrossed className="h-6 w-6" />
+              )
+            }
+            title={
+              hasActiveFilters
+                ? "No matching products"
+                : "No available products"
+            }
+            description={
+              hasActiveFilters
+                ? "No POS products match your current search or category filter."
+                : "Add or enable products in Menu & Catalog to start taking POS orders."
+            }
+            action={
+              hasActiveFilters ? (
+                <Link
+                  href="/staff/pos"
+                  className={buttonVariants({ variant: "outline" })}
+                >
+                  Clear filters
+                </Link>
+              ) : undefined
+            }
+          />
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {products.map((product) => (
             <Card key={product.id} className="flex flex-col justify-between">
               <CardHeader className="pb-2">
                 <CardDescription>{product.categoryName}</CardDescription>
@@ -187,7 +211,8 @@ export function PosWorkspace({
               </CardContent>
             </Card>
           ))}
-        </div>
+          </div>
+        )}
       </div>
 
       <Card className="h-fit">

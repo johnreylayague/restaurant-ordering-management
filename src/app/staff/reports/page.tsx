@@ -1,7 +1,11 @@
+import Link from "next/link";
+import { LuChartBar, LuSearchX } from "react-icons/lu";
 import { PERMISSIONS } from "@/features/authentication/constants/permissions";
 import { requirePermissionOrRedirect } from "@/features/authentication/services/rbac";
 import { getOperationsReport } from "@/features/reports/services/reports.service";
 import { PageHeader } from "@/components/shared/page-header";
+import { EmptyState } from "@/components/shared/empty-state";
+import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -146,11 +150,37 @@ export default async function AdminReportsPage({
             <TableBody>
               {pagedBreakdown.length === 0 ? (
                 <TableRow>
-                  <TableCell
-                    colSpan={4}
-                    className="py-8 text-center text-sm text-muted-foreground"
-                  >
-                    No matching payment records found.
+                  <TableCell colSpan={4} className="p-4">
+                    <EmptyState
+                      className="border-0 bg-transparent py-8"
+                      icon={
+                        q || methodFilter || statusFilter ? (
+                          <LuSearchX className="h-6 w-6" />
+                        ) : (
+                          <LuChartBar className="h-6 w-6" />
+                        )
+                      }
+                      title={
+                        q || methodFilter || statusFilter
+                          ? "No matching payment records"
+                          : "No payment records yet"
+                      }
+                      description={
+                        q || methodFilter || statusFilter
+                          ? "No payment records match your current search or filters."
+                          : "Payment breakdown records will appear once orders are processed."
+                      }
+                      action={
+                        q || methodFilter || statusFilter ? (
+                          <Link
+                            href="/staff/reports"
+                            className={buttonVariants({ variant: "outline" })}
+                          >
+                            Clear filters
+                          </Link>
+                        ) : undefined
+                      }
+                    />
                   </TableCell>
                 </TableRow>
               ) : (

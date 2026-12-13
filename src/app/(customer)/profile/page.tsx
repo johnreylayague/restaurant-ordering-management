@@ -91,7 +91,10 @@ export default async function CustomerProfilePage({
         searchAriaLabel="Search saved addresses"
       />
 
-      <AddressManager addresses={addresses} />
+      <AddressManager
+        addresses={addresses}
+        hasActiveFilters={Boolean(q)}
+      />
 
       <PaginationControls
         meta={meta}

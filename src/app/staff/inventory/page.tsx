@@ -108,7 +108,10 @@ export default async function AdminInventoryPage({
           },
         ]}
       />
-      <InventoryManager items={serialized} />
+      <InventoryManager
+        items={serialized}
+        hasActiveFilters={Boolean(q || unitParam || stockParam)}
+      />
       <PaginationControls
         meta={meta}
         pathname="/staff/inventory"

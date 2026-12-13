@@ -1,15 +1,23 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LuDoorClosed, LuDoorOpen, LuPlus } from "react-icons/lu";
+import {
+  LuDoorClosed,
+  LuDoorOpen,
+  LuPlus,
+  LuSearchX,
+  LuUtensilsCrossed,
+} from "react-icons/lu";
 import { toast } from "sonner";
 import {
   closeDiningSessionAction,
   createDiningTableAction,
   openDiningSessionAction,
 } from "@/features/tables/actions/table.actions";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { EmptyState } from "@/components/shared/empty-state";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -32,7 +40,13 @@ interface TableItem {
   guestCount: number | null;
 }
 
-export function TablesBoard({ tables }: { tables: TableItem[] }) {
+export function TablesBoard({
+  tables,
+  hasActiveFilters = false,
+}: {
+  tables: TableItem[];
+  hasActiveFilters?: boolean;
+}) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [tableNumber, setTableNumber] = useState("");
@@ -130,8 +144,37 @@ export function TablesBoard({ tables }: { tables: TableItem[] }) {
         </CardContent>
       </Card>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {tables.map((table) => (
+      {tables.length === 0 ? (
+        <EmptyState
+          icon={
+            hasActiveFilters ? (
+              <LuSearchX className="h-6 w-6" />
+            ) : (
+              <LuUtensilsCrossed className="h-6 w-6" />
+            )
+          }
+          title={
+            hasActiveFilters ? "No matching tables" : "No dining tables yet"
+          }
+          description={
+            hasActiveFilters
+              ? "No dining tables match your current search or status filter."
+              : "Add your first dining table using the form above to start opening dine-in sessions."
+          }
+          action={
+            hasActiveFilters ? (
+              <Link
+                href="/staff/tables"
+                className={buttonVariants({ variant: "outline" })}
+              >
+                Clear filters
+              </Link>
+            ) : undefined
+          }
+        />
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {tables.map((table) => (
           <Card key={table.id}>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <div>
@@ -176,7 +219,8 @@ export function TablesBoard({ tables }: { tables: TableItem[] }) {
             </CardFooter>
           </Card>
         ))}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

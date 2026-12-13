@@ -1,15 +1,17 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LuEye } from "react-icons/lu";
+import { LuClipboardList, LuEye, LuSearchX } from "react-icons/lu";
 import { toast } from "sonner";
 import { transitionOrderStatusAction } from "@/features/orders/actions/lifecycle.actions";
 import {
   issueRefundAction,
   recordCashPaymentAction,
 } from "@/features/payments/actions/payment.actions";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { EmptyState } from "@/components/shared/empty-state";
 import {
   Dialog,
   DialogContent,
@@ -59,7 +61,15 @@ export interface AdminOrderRow {
   items: AdminOrderItemDetail[];
 }
 
-export function AdminOrdersBoard({ orders }: { orders: AdminOrderRow[] }) {
+export function AdminOrdersBoard({
+  orders,
+  hasActiveFilters = false,
+  clearHref = "/staff/orders",
+}: {
+  orders: AdminOrderRow[];
+  hasActiveFilters?: boolean;
+  clearHref?: string;
+}) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [selectedOrder, setSelectedOrder] = useState<AdminOrderRow | null>(
@@ -133,11 +143,35 @@ export function AdminOrdersBoard({ orders }: { orders: AdminOrderRow[] }) {
         <TableBody>
           {orders.length === 0 ? (
             <TableRow>
-              <TableCell
-                colSpan={7}
-                className="py-8 text-center text-sm text-muted-foreground"
-              >
-                No matching orders found.
+              <TableCell colSpan={7} className="p-4">
+                <EmptyState
+                  className="border-0 bg-transparent py-8"
+                  icon={
+                    hasActiveFilters ? (
+                      <LuSearchX className="h-6 w-6" />
+                    ) : (
+                      <LuClipboardList className="h-6 w-6" />
+                    )
+                  }
+                  title={
+                    hasActiveFilters ? "No matching orders" : "No orders yet"
+                  }
+                  description={
+                    hasActiveFilters
+                      ? "No orders match your current search or filter criteria."
+                      : "New customer and POS orders will appear here automatically."
+                  }
+                  action={
+                    hasActiveFilters ? (
+                      <Link
+                        href={clearHref}
+                        className={buttonVariants({ variant: "outline" })}
+                      >
+                        Clear filters
+                      </Link>
+                    ) : undefined
+                  }
+                />
               </TableCell>
             </TableRow>
           ) : (

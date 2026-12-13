@@ -167,6 +167,7 @@ export default async function CustomerMenuPage({
       />
       <CustomerMenuClient
         categories={serializedCategories}
+        hasActiveFilters={Boolean(q || categoryParam)}
         isSignedIn={Boolean(actor)}
         savedAddresses={savedAddresses}
         openSessions={openSessions.map((s) => ({

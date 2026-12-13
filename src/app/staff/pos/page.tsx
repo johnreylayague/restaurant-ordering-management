@@ -89,6 +89,7 @@ export default async function PosPage({ searchParams }: PosPageProps) {
         ]}
       />
       <PosWorkspace
+        hasActiveFilters={Boolean(q || categoryParam)}
         products={products.map((p) => ({
           id: p.id,
           name: p.name,

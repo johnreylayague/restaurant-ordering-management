@@ -106,6 +106,7 @@ interface CartItem {
 
 interface CustomerMenuClientProps {
   categories: CustomerMenuCategory[];
+  hasActiveFilters?: boolean;
   isSignedIn: boolean;
   savedAddresses: SavedAddressOption[];
   openSessions: OpenTableSessionOption[];
@@ -113,13 +114,13 @@ interface CustomerMenuClientProps {
 
 export function CustomerMenuClient({
   categories,
+  hasActiveFilters = false,
   isSignedIn,
   savedAddresses,
   openSessions,
 }: CustomerMenuClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [activeCategoryId, setActiveCategoryId] = useState<number | "all">("all");
   const [cart, setCart] = useState<CartItem[]>([]);
 
   // Customization modal state
@@ -145,11 +146,6 @@ export function CustomerMenuClient({
   );
   const [deliveryAddressText, setDeliveryAddressText] = useState<string>("");
   const [orderNotes, setOrderNotes] = useState<string>("");
-
-  const visibleCategories = useMemo(() => {
-    if (activeCategoryId === "all") return categories;
-    return categories.filter((c) => c.id === activeCategoryId);
-  }, [categories, activeCategoryId]);
 
   const cartSubtotal = useMemo(
     () => cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0),
@@ -286,34 +282,32 @@ export function CustomerMenuClient({
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
       <div className="space-y-6">
-        <div className="flex flex-wrap gap-2">
-          <Button
-            size="sm"
-            variant={activeCategoryId === "all" ? "default" : "outline"}
-            onClick={() => setActiveCategoryId("all")}
-          >
-            All Categories
-          </Button>
-          {categories.map((cat) => (
-            <Button
-              key={cat.id}
-              size="sm"
-              variant={activeCategoryId === cat.id ? "default" : "outline"}
-              onClick={() => setActiveCategoryId(cat.id)}
-            >
-              {cat.name}
-            </Button>
-          ))}
-        </div>
-
-        {visibleCategories.every((c) => c.products.length === 0) ? (
+        {categories.every((c) => c.products.length === 0) ? (
           <EmptyState
             icon={<LuUtensils className="h-6 w-6" />}
-            title="No menu items available"
-            description="Check back soon for fresh dishes from our kitchen."
+            title={
+              hasActiveFilters
+                ? "No matching dishes"
+                : "No menu items available"
+            }
+            description={
+              hasActiveFilters
+                ? "No dishes match your current search or category filter."
+                : "Check back soon for fresh dishes from our kitchen."
+            }
+            action={
+              hasActiveFilters ? (
+                <Link
+                  href="/menu"
+                  className={buttonVariants({ variant: "outline" })}
+                >
+                  Clear filters
+                </Link>
+              ) : undefined
+            }
           />
         ) : (
-          visibleCategories.map(
+          categories.map(
             (category) =>
               category.products.length > 0 && (
                 <section key={category.id} className="space-y-3">

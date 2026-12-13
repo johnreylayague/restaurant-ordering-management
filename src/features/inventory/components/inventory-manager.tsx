@@ -1,14 +1,16 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LuPlus } from "react-icons/lu";
+import { LuPackage, LuPlus, LuSearchX } from "react-icons/lu";
 import { toast } from "sonner";
 import {
   adjustStockAction,
   createInventoryItemAction,
 } from "@/features/inventory/actions/inventory.actions";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { EmptyState } from "@/components/shared/empty-state";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -44,7 +46,13 @@ interface InventoryRow {
   reorderThreshold: number;
 }
 
-export function InventoryManager({ items }: { items: InventoryRow[] }) {
+export function InventoryManager({
+  items,
+  hasActiveFilters = false,
+}: {
+  items: InventoryRow[];
+  hasActiveFilters?: boolean;
+}) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
@@ -192,11 +200,37 @@ export function InventoryManager({ items }: { items: InventoryRow[] }) {
             <TableBody>
               {items.length === 0 ? (
                 <TableRow>
-                  <TableCell
-                    colSpan={7}
-                    className="py-8 text-center text-sm text-muted-foreground"
-                  >
-                    No matching inventory items found.
+                  <TableCell colSpan={7} className="p-4">
+                    <EmptyState
+                      className="border-0 bg-transparent py-8"
+                      icon={
+                        hasActiveFilters ? (
+                          <LuSearchX className="h-6 w-6" />
+                        ) : (
+                          <LuPackage className="h-6 w-6" />
+                        )
+                      }
+                      title={
+                        hasActiveFilters
+                          ? "No matching inventory items"
+                          : "No inventory items yet"
+                      }
+                      description={
+                        hasActiveFilters
+                          ? "No ingredients match your current search or unit filter."
+                          : "Add your first ingredient using the form above."
+                      }
+                      action={
+                        hasActiveFilters ? (
+                          <Link
+                            href="/staff/inventory"
+                            className={buttonVariants({ variant: "outline" })}
+                          >
+                            Clear filters
+                          </Link>
+                        ) : undefined
+                      }
+                    />
                   </TableCell>
                 </TableRow>
               ) : (

@@ -1,8 +1,12 @@
+import Link from "next/link";
 import type { Prisma } from "@prisma/client";
+import { LuSearchX, LuUsers } from "react-icons/lu";
 import { prisma } from "@/lib/prisma";
 import { PERMISSIONS } from "@/features/authentication/constants/permissions";
 import { requirePermissionOrRedirect } from "@/features/authentication/services/rbac";
 import { PageHeader } from "@/components/shared/page-header";
+import { EmptyState } from "@/components/shared/empty-state";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Table,
@@ -101,11 +105,37 @@ export default async function AdminCustomersPage({
             <TableBody>
               {customers.length === 0 ? (
                 <TableRow>
-                  <TableCell
-                    colSpan={4}
-                    className="py-8 text-center text-sm text-muted-foreground"
-                  >
-                    No matching customers found.
+                  <TableCell colSpan={4} className="p-4">
+                    <EmptyState
+                      className="border-0 bg-transparent py-8"
+                      icon={
+                        q || ordersFilter ? (
+                          <LuSearchX className="h-6 w-6" />
+                        ) : (
+                          <LuUsers className="h-6 w-6" />
+                        )
+                      }
+                      title={
+                        q || ordersFilter
+                          ? "No matching customers"
+                          : "No customers yet"
+                      }
+                      description={
+                        q || ordersFilter
+                          ? "No customers match your current search or order filter."
+                          : "Registered customers will appear here once they sign up."
+                      }
+                      action={
+                        q || ordersFilter ? (
+                          <Link
+                            href="/staff/customers"
+                            className={buttonVariants({ variant: "outline" })}
+                          >
+                            Clear filters
+                          </Link>
+                        ) : undefined
+                      }
+                    />
                   </TableCell>
                 </TableRow>
               ) : (

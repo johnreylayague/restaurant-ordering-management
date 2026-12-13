@@ -1,14 +1,16 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LuPlus, LuTrash2 } from "react-icons/lu";
+import { LuMapPin, LuPlus, LuSearchX, LuTrash2 } from "react-icons/lu";
 import { toast } from "sonner";
 import {
   createCustomerAddressAction,
   deleteCustomerAddressAction,
 } from "@/features/customers/actions/address.actions";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { EmptyState } from "@/components/shared/empty-state";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -29,7 +31,13 @@ interface AddressItem {
   isDefault: boolean;
 }
 
-export function AddressManager({ addresses }: { addresses: AddressItem[] }) {
+export function AddressManager({
+  addresses,
+  hasActiveFilters = false,
+}: {
+  addresses: AddressItem[];
+  hasActiveFilters?: boolean;
+}) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [label, setLabel] = useState("Home");
@@ -82,7 +90,36 @@ export function AddressManager({ addresses }: { addresses: AddressItem[] }) {
         </CardHeader>
         <CardContent className="space-y-3">
           {addresses.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No saved addresses yet.</p>
+            <EmptyState
+              className="py-8"
+              icon={
+                hasActiveFilters ? (
+                  <LuSearchX className="h-6 w-6" />
+                ) : (
+                  <LuMapPin className="h-6 w-6" />
+                )
+              }
+              title={
+                hasActiveFilters
+                  ? "No matching addresses"
+                  : "No saved addresses yet"
+              }
+              description={
+                hasActiveFilters
+                  ? "No saved addresses match your current search or filter."
+                  : "Add a delivery address using the form to speed up checkout."
+              }
+              action={
+                hasActiveFilters ? (
+                  <Link
+                    href="/profile"
+                    className={buttonVariants({ variant: "outline" })}
+                  >
+                    Clear filters
+                  </Link>
+                ) : undefined
+              }
+            />
           ) : (
             addresses.map((addr) => (
               <div

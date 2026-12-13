@@ -162,7 +162,11 @@ export default async function StaffDeliveryPage({
               },
             ]}
           />
-          <AdminOrdersBoard orders={rows} />
+          <AdminOrdersBoard
+            orders={rows}
+            hasActiveFilters={Boolean(q || statusParam || paymentParam)}
+            clearHref="/staff/delivery"
+          />
           <PaginationControls
             meta={meta}
             pathname="/staff/delivery"

@@ -1,8 +1,12 @@
+import Link from "next/link";
 import type { Prisma } from "@prisma/client";
+import { LuSearchX, LuUsers } from "react-icons/lu";
 import { prisma } from "@/lib/prisma";
 import { PERMISSIONS } from "@/features/authentication/constants/permissions";
 import { requirePermissionOrRedirect } from "@/features/authentication/services/rbac";
 import { PageHeader } from "@/components/shared/page-header";
+import { EmptyState } from "@/components/shared/empty-state";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Table,
@@ -109,11 +113,37 @@ export default async function AdminStaffPage({
             <TableBody>
               {users.length === 0 ? (
                 <TableRow>
-                  <TableCell
-                    colSpan={3}
-                    className="py-8 text-center text-sm text-muted-foreground"
-                  >
-                    No matching staff members found.
+                  <TableCell colSpan={3} className="p-4">
+                    <EmptyState
+                      className="border-0 bg-transparent py-8"
+                      icon={
+                        q || roleFilter ? (
+                          <LuSearchX className="h-6 w-6" />
+                        ) : (
+                          <LuUsers className="h-6 w-6" />
+                        )
+                      }
+                      title={
+                        q || roleFilter
+                          ? "No matching staff members"
+                          : "No staff members yet"
+                      }
+                      description={
+                        q || roleFilter
+                          ? "No staff accounts match your current search or role filter."
+                          : "Staff accounts will appear here once created."
+                      }
+                      action={
+                        q || roleFilter ? (
+                          <Link
+                            href="/admin/staff"
+                            className={buttonVariants({ variant: "outline" })}
+                          >
+                            Clear filters
+                          </Link>
+                        ) : undefined
+                      }
+                    />
                   </TableCell>
                 </TableRow>
               ) : (

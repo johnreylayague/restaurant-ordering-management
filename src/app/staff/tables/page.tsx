@@ -92,7 +92,14 @@ export default async function AdminTablesPage({
           },
         ]}
       />
-      <TablesBoard tables={serialized} />
+      <TablesBoard
+        tables={serialized}
+        hasActiveFilters={Boolean(
+          q ||
+            (statusParam &&
+              TABLE_STATUS_VALUES.includes(statusParam as TableStatus)),
+        )}
+      />
       <PaginationControls
         meta={meta}
         pathname="/staff/tables"

@@ -101,12 +101,14 @@ export default async function PosPage({ searchParams }: PosPageProps) {
           tableNumber: s.diningTable.tableNumber,
           guestCount: s.guestCount,
         }))}
-      />
-      <PaginationControls
-        meta={meta}
-        pathname="/staff/pos"
-        searchParams={resolvedSearchParams}
-        itemLabel="products"
+        pagination={
+          <PaginationControls
+            meta={meta}
+            pathname="/staff/pos"
+            searchParams={resolvedSearchParams}
+            itemLabel="products"
+          />
+        }
       />
     </div>
   );

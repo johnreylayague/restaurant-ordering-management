@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -56,10 +56,12 @@ export function PosWorkspace({
   products,
   openSessions,
   hasActiveFilters = false,
+  pagination,
 }: {
   products: PosProduct[];
   openSessions: OpenSessionOption[];
   hasActiveFilters?: boolean;
+  pagination?: ReactNode;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -213,6 +215,7 @@ export function PosWorkspace({
           ))}
           </div>
         )}
+        {pagination}
       </div>
 
       <Card className="h-fit">

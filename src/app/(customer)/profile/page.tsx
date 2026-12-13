@@ -1,21 +1,67 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedActor } from "@/features/authentication/services/rbac";
 import { PageHeader } from "@/components/shared/page-header";
 import { AddressManager } from "@/features/customers/components/address-manager";
+import { PaginationControls } from "@/components/shared/pagination-controls";
+import { TableToolbar } from "@/components/shared/table-toolbar";
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  buildPaginatedResult,
+  getQueryParam,
+  parsePaginationParams,
+} from "@/lib/pagination";
 
-export default async function CustomerProfilePage() {
+interface CustomerProfilePageProps {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+export default async function CustomerProfilePage({
+  searchParams,
+}: CustomerProfilePageProps) {
   const actor = await requireAuthenticatedActor("/sign-in");
+  const resolvedSearchParams = await searchParams;
+  const { page, pageSize, skip, take } = parsePaginationParams(
+    resolvedSearchParams,
+    { pageSize: 10 },
+  );
+  const q = getQueryParam(resolvedSearchParams, "q");
 
   const profile = await prisma.customerProfile.findUnique({
     where: { userId: actor.userId },
-    include: { addresses: { orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }] } },
+    select: { id: true },
   });
+
+  const where: Prisma.AddressWhereInput = profile
+    ? { customerProfileId: profile.id }
+    : { id: -1 };
+  if (q) {
+    where.OR = [
+      { label: { contains: q } },
+      { street: { contains: q } },
+      { barangay: { contains: q } },
+      { city: { contains: q } },
+    ];
+  }
+
+  const [addresses, total] = profile
+    ? await prisma.$transaction([
+        prisma.address.findMany({
+          where,
+          orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }, { id: "desc" }],
+          skip,
+          take,
+        }),
+        prisma.address.count({ where }),
+      ])
+    : [[], 0];
+
+  const { meta } = buildPaginatedResult(addresses, total, { page, pageSize });
 
   return (
     <div className="space-y-6">
@@ -40,7 +86,19 @@ export default async function CustomerProfilePage() {
         </CardContent>
       </Card>
 
-      <AddressManager addresses={profile?.addresses ?? []} />
+      <TableToolbar
+        searchPlaceholder="Search saved addresses by label, street, or city..."
+        searchAriaLabel="Search saved addresses"
+      />
+
+      <AddressManager addresses={addresses} />
+
+      <PaginationControls
+        meta={meta}
+        pathname="/profile"
+        searchParams={resolvedSearchParams}
+        itemLabel="addresses"
+      />
     </div>
   );
 }

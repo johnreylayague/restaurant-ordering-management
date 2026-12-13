@@ -4,13 +4,35 @@ import { getCurrentActor } from "@/features/authentication/services/rbac";
 import { listActiveCategoriesWithProducts } from "@/features/menu/services/menu.service";
 import { CustomerMenuClient } from "@/features/menu/components/customer-menu-client";
 import { PageHeader } from "@/components/shared/page-header";
+import { PaginationControls } from "@/components/shared/pagination-controls";
+import { TableToolbar } from "@/components/shared/table-toolbar";
+import {
+  buildPaginatedResult,
+  getQueryParam,
+  parsePaginationParams,
+} from "@/lib/pagination";
 
 export const metadata: Metadata = {
   title: "Menu | Kusina Central",
-  description: "Browse Filipino dishes, customize variants and add-ons, and order online.",
+  description:
+    "Browse Filipino dishes, customize variants and add-ons, and order online.",
 };
 
-export default async function CustomerMenuPage() {
+interface CustomerMenuPageProps {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+export default async function CustomerMenuPage({
+  searchParams,
+}: CustomerMenuPageProps) {
+  const resolvedSearchParams = await searchParams;
+  const { page, pageSize, skip, take } = parsePaginationParams(
+    resolvedSearchParams,
+    { pageSize: 12 },
+  );
+  const q = getQueryParam(resolvedSearchParams, "q").toLowerCase();
+  const categoryParam = getQueryParam(resolvedSearchParams, "category");
+
   const [categories, actor, openSessions] = await Promise.all([
     listActiveCategoriesWithProducts(),
     getCurrentActor(),
@@ -35,11 +57,66 @@ export default async function CustomerMenuPage() {
       })) ?? [];
   }
 
-  const serializedCategories = categories.map((cat) => ({
-    id: cat.id,
-    name: cat.name,
-    description: cat.description,
-    products: cat.products.map((p) => ({
+  // Filter categories and products by search query and category filter
+  const flatProducts = categories
+    .filter((cat) => !categoryParam || String(cat.id) === categoryParam)
+    .flatMap((cat) =>
+      cat.products
+        .filter((p) => {
+          if (!q) return true;
+          return (
+            p.name.toLowerCase().includes(q) ||
+            (p.description?.toLowerCase().includes(q) ?? false) ||
+            cat.name.toLowerCase().includes(q)
+          );
+        })
+        .map((p) => ({ cat, product: p })),
+    );
+
+  const pagedEntries = flatProducts.slice(skip, skip + take);
+  const { meta } = buildPaginatedResult(pagedEntries, flatProducts.length, {
+    page,
+    pageSize,
+  });
+
+  // Regroup paged products by category preserving category order
+  const groupedMap = new Map<
+    number,
+    {
+      id: number;
+      name: string;
+      description: string | null;
+      products: {
+        id: number;
+        name: string;
+        description: string | null;
+        basePrice: number;
+        prepTimeMinutes: number;
+        variants: { id: number; name: string; priceDelta: number }[];
+        addonGroups: {
+          id: number;
+          name: string;
+          minSelect: number;
+          maxSelect: number;
+          isRequired: boolean;
+          addons: { id: number; name: string; price: number }[];
+        }[];
+      }[];
+    }
+  >();
+
+  for (const { cat, product: p } of pagedEntries) {
+    let entry = groupedMap.get(cat.id);
+    if (!entry) {
+      entry = {
+        id: cat.id,
+        name: cat.name,
+        description: cat.description,
+        products: [],
+      };
+      groupedMap.set(cat.id, entry);
+    }
+    entry.products.push({
       id: p.id,
       name: p.name,
       description: p.description,
@@ -62,14 +139,31 @@ export default async function CustomerMenuPage() {
           price: Number(a.price),
         })),
       })),
-    })),
-  }));
+    });
+  }
+
+  const serializedCategories = Array.from(groupedMap.values());
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Our Menu"
         description="Freshly prepared dishes with transparent PHP pricing."
+      />
+      <TableToolbar
+        searchPlaceholder="Search dishes by name or description..."
+        searchAriaLabel="Search menu dishes"
+        filters={[
+          {
+            key: "category",
+            label: "Category",
+            allLabel: "All Categories",
+            options: categories.map((c) => ({
+              value: String(c.id),
+              label: c.name,
+            })),
+          },
+        ]}
       />
       <CustomerMenuClient
         categories={serializedCategories}
@@ -79,6 +173,12 @@ export default async function CustomerMenuPage() {
           id: s.id,
           tableNumber: s.diningTable.tableNumber,
         }))}
+      />
+      <PaginationControls
+        meta={meta}
+        pathname="/menu"
+        searchParams={resolvedSearchParams}
+        itemLabel="dishes"
       />
     </div>
   );

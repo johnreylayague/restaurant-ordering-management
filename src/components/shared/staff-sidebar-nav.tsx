@@ -16,27 +16,103 @@ import {
   LuUtensils,
 } from "react-icons/lu";
 import { cn } from "@/lib/utils";
+import {
+  PERMISSIONS,
+  hasPermission,
+  type PermissionCode,
+} from "@/features/authentication/constants/permissions";
 
-const navItems = [
-  { href: "/staff", label: "Dashboard", icon: LuLayoutDashboard, exact: true },
-  { href: "/staff/orders", label: "Orders", icon: LuShoppingBag },
-  { href: "/staff/pos", label: "POS", icon: LuMonitor },
-  { href: "/staff/kds", label: "Kitchen Display", icon: LuChefHat },
-  { href: "/staff/menu", label: "Menu & Catalog", icon: LuUtensils },
-  { href: "/staff/inventory", label: "Inventory", icon: LuBoxes },
-  { href: "/staff/tables", label: "Tables", icon: LuClipboardList },
-  { href: "/staff/delivery", label: "Delivery", icon: LuTruck },
-  { href: "/staff/customers", label: "Customers", icon: LuUsers },
-  { href: "/staff/reports", label: "Reports", icon: LuChartBar },
-  { href: "/staff/settings", label: "Settings", icon: LuSettings },
+interface StaffNavItem {
+  href: string;
+  label: string;
+  icon: typeof LuLayoutDashboard;
+  permission: PermissionCode;
+  exact?: boolean;
+}
+
+const navItems: StaffNavItem[] = [
+  {
+    href: "/staff",
+    label: "Dashboard",
+    icon: LuLayoutDashboard,
+    permission: PERMISSIONS.ADMIN_ACCESS,
+    exact: true,
+  },
+  {
+    href: "/staff/orders",
+    label: "Orders",
+    icon: LuShoppingBag,
+    permission: PERMISSIONS.ORDERS_MANAGE,
+  },
+  {
+    href: "/staff/pos",
+    label: "POS",
+    icon: LuMonitor,
+    permission: PERMISSIONS.POS_ACCESS,
+  },
+  {
+    href: "/staff/kds",
+    label: "Kitchen Display",
+    icon: LuChefHat,
+    permission: PERMISSIONS.KDS_ACCESS,
+  },
+  {
+    href: "/staff/menu",
+    label: "Menu & Catalog",
+    icon: LuUtensils,
+    permission: PERMISSIONS.MENU_MANAGE,
+  },
+  {
+    href: "/staff/inventory",
+    label: "Inventory",
+    icon: LuBoxes,
+    permission: PERMISSIONS.INVENTORY_VIEW,
+  },
+  {
+    href: "/staff/tables",
+    label: "Tables",
+    icon: LuClipboardList,
+    permission: PERMISSIONS.TABLES_MANAGE,
+  },
+  {
+    href: "/staff/delivery",
+    label: "Delivery",
+    icon: LuTruck,
+    permission: PERMISSIONS.DELIVERY_MANAGE,
+  },
+  {
+    href: "/staff/customers",
+    label: "Customers",
+    icon: LuUsers,
+    permission: PERMISSIONS.CUSTOMERS_VIEW,
+  },
+  {
+    href: "/staff/reports",
+    label: "Reports",
+    icon: LuChartBar,
+    permission: PERMISSIONS.REPORTS_VIEW,
+  },
+  {
+    href: "/staff/settings",
+    label: "Settings",
+    icon: LuSettings,
+    permission: PERMISSIONS.SETTINGS_MANAGE,
+  },
 ];
 
-export function StaffSidebarNav() {
+export function StaffSidebarNav({
+  permissions,
+}: {
+  permissions: readonly string[];
+}) {
   const pathname = usePathname();
+  const visibleItems = navItems.filter((item) =>
+    hasPermission(permissions, item.permission),
+  );
 
   return (
     <nav aria-label="Staff navigation" className="flex-1 space-y-1 p-3">
-      {navItems.map((item) => {
+      {visibleItems.map((item) => {
         const Icon = item.icon;
         const isActive = item.exact
           ? pathname === item.href

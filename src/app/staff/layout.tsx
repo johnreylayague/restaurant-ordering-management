@@ -31,6 +31,24 @@ export default async function StaffLayout({
   }
 
   const isAdmin = hasPermission(actor.permissions, PERMISSIONS.STAFF_MANAGE);
+  const canAccessDashboard = hasPermission(
+    actor.permissions,
+    PERMISSIONS.ADMIN_ACCESS,
+  );
+  const canAccessPos = hasPermission(actor.permissions, PERMISSIONS.POS_ACCESS);
+  const canAccessKds = hasPermission(actor.permissions, PERMISSIONS.KDS_ACCESS);
+  const canManageDelivery = hasPermission(
+    actor.permissions,
+    PERMISSIONS.DELIVERY_MANAGE,
+  );
+  const staffHomeHref = canAccessDashboard
+    ? "/staff"
+    : canAccessKds
+      ? "/staff/kds"
+      : canManageDelivery
+        ? "/staff/delivery"
+        : "/staff/pos";
+  const serializedPermissions = Array.from(actor.permissions);
 
   return (
     <div className="flex min-h-screen bg-muted/20">
@@ -48,7 +66,7 @@ export default async function StaffLayout({
           <ModeToggle />
         </div>
 
-        <StaffSidebarNav />
+        <StaffSidebarNav permissions={serializedPermissions} />
 
         <div className="space-y-2 border-t p-3">
           <div className="px-2 py-1">
@@ -89,23 +107,27 @@ export default async function StaffLayout({
 
       <div className="flex flex-1 flex-col">
         <header className="flex h-16 items-center justify-between border-b bg-card px-4 sm:px-6 md:hidden">
-          <Link href="/staff" className="text-sm font-bold text-foreground">
+          <Link href={staffHomeHref} className="text-sm font-bold text-foreground">
             Kusina Central Staff
           </Link>
           <div className="flex items-center gap-2">
             <ModeToggle />
-            <Link
-              href="/staff/pos"
-              className={buttonVariants({ variant: "outline", size: "sm" })}
-            >
-              POS
-            </Link>
-            <Link
-              href="/staff/kds"
-              className={buttonVariants({ variant: "outline", size: "sm" })}
-            >
-              KDS
-            </Link>
+            {canAccessPos && (
+              <Link
+                href="/staff/pos"
+                className={buttonVariants({ variant: "outline", size: "sm" })}
+              >
+                POS
+              </Link>
+            )}
+            {canAccessKds && (
+              <Link
+                href="/staff/kds"
+                className={buttonVariants({ variant: "outline", size: "sm" })}
+              >
+                KDS
+              </Link>
+            )}
           </div>
         </header>
 

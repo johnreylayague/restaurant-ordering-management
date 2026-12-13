@@ -7,7 +7,10 @@ import {
   LuTrendingUp,
 } from "react-icons/lu";
 import { prisma } from "@/lib/prisma";
-import { PERMISSIONS } from "@/features/authentication/constants/permissions";
+import {
+  PERMISSIONS,
+  hasPermission,
+} from "@/features/authentication/constants/permissions";
 import { requirePermissionOrRedirect } from "@/features/authentication/services/rbac";
 import { getOperationsReport } from "@/features/reports/services/reports.service";
 import { PageHeader } from "@/components/shared/page-header";
@@ -32,7 +35,13 @@ import {
 import { formatPHP } from "@/lib/currency";
 
 export default async function AdminDashboardPage() {
-  await requirePermissionOrRedirect(PERMISSIONS.ADMIN_ACCESS, "/");
+  const actor = await requirePermissionOrRedirect(PERMISSIONS.ADMIN_ACCESS, "/");
+  const canAccessKds = hasPermission(actor.permissions, PERMISSIONS.KDS_ACCESS);
+  const canAccessPos = hasPermission(actor.permissions, PERMISSIONS.POS_ACCESS);
+  const canManageOrders = hasPermission(
+    actor.permissions,
+    PERMISSIONS.ORDERS_MANAGE,
+  );
 
   const [report, activeOrderCount, kitchenQueueCount, recentOrders] =
     await Promise.all([
@@ -88,17 +97,21 @@ export default async function AdminDashboardPage() {
         description="Centralized overview of restaurant orders, kitchen flow, and inventory."
         actions={
           <>
-            <Link
-              href="/staff/kds"
-              className={buttonVariants({ variant: "outline" })}
-            >
-              <LuChefHat className="mr-2 h-4 w-4" aria-hidden="true" />
-              Open KDS
-            </Link>
-            <Link href="/staff/pos" className={buttonVariants()}>
-              <LuMonitor className="mr-2 h-4 w-4" aria-hidden="true" />
-              Open POS
-            </Link>
+            {canAccessKds && (
+              <Link
+                href="/staff/kds"
+                className={buttonVariants({ variant: "outline" })}
+              >
+                <LuChefHat className="mr-2 h-4 w-4" aria-hidden="true" />
+                Open KDS
+              </Link>
+            )}
+            {canAccessPos && (
+              <Link href="/staff/pos" className={buttonVariants()}>
+                <LuMonitor className="mr-2 h-4 w-4" aria-hidden="true" />
+                Open POS
+              </Link>
+            )}
           </>
         }
       />
@@ -138,12 +151,14 @@ export default async function AdminDashboardPage() {
               Latest orders from the Customer Portal and POS.
             </CardDescription>
           </div>
-          <Link
-            href="/staff/orders"
-            className={buttonVariants({ variant: "outline", size: "sm" })}
-          >
-            View All Orders
-          </Link>
+          {canManageOrders && (
+            <Link
+              href="/staff/orders"
+              className={buttonVariants({ variant: "outline", size: "sm" })}
+            >
+              View All Orders
+            </Link>
+          )}
         </CardHeader>
         <CardContent>
           {recentOrders.length === 0 ? (

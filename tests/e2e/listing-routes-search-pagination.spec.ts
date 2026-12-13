@@ -162,6 +162,23 @@ test.describe("Remaining Listing Routes Search, Filter & Pagination", () => {
       await verifyListingRoute(page, route);
     }
 
+    // 5. Verify legacy duplicate search input is removed on /staff/pos
+    await page.goto("/staff/pos");
+    await expect(page.getByRole("searchbox")).toHaveCount(1);
+    await expect(
+      page.getByPlaceholder("Search menu items or categories..."),
+    ).toHaveCount(0);
+
+    // 6. Verify structured EmptyState + Clear filters link on /staff/tables
+    await page.goto("/staff/tables?q=NONEXISTENT-TABLE-999");
+    await expect(
+      page.getByRole("heading", { level: 3, name: "No matching tables" }),
+    ).toBeVisible();
+    const clearLink = page.getByRole("link", { name: "Clear filters" });
+    await expect(clearLink).toBeVisible();
+    await clearLink.click();
+    await expect(page).toHaveURL(/\/staff\/tables$/);
+
     expect(pageErrors).toEqual([]);
   });
 });

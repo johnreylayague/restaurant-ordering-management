@@ -4,7 +4,7 @@ import { onlinePaymentProvider } from "@/features/payments/providers/placeholder
 import { recordAuditLog } from "@/features/authentication/services/audit";
 
 export async function recordCashPayment(params: {
-  orderId: string;
+  orderId: number;
   amount: number;
   recordedByUserId: string;
 }) {
@@ -40,7 +40,7 @@ export async function recordCashPayment(params: {
     actorId: params.recordedByUserId,
     action: "CASH_PAYMENT_RECORDED",
     entityType: "Payment",
-    entityId: result.payment.id,
+    entityId: String(result.payment.id),
     metadata: { orderId: params.orderId, amount: params.amount },
   });
 
@@ -48,7 +48,7 @@ export async function recordCashPayment(params: {
 }
 
 export async function initiateAndVerifyPlaceholderOnlinePayment(params: {
-  orderId: string;
+  orderId: number;
   idempotencyKey: string;
   actorUserId?: string | null;
 }) {
@@ -66,7 +66,7 @@ export async function initiateAndVerifyPlaceholderOnlinePayment(params: {
 
     const amount = Number(order.totalAmount);
     const intent = await onlinePaymentProvider.createPaymentIntent({
-      orderId: order.id,
+      orderId: String(order.id),
       amount,
       currency: "PHP",
       idempotencyKey: params.idempotencyKey,
@@ -110,7 +110,7 @@ export async function initiateAndVerifyPlaceholderOnlinePayment(params: {
 }
 
 export async function issueRefund(params: {
-  paymentId: string;
+  paymentId: number;
   amount: number;
   reason: string;
   processedByUserId: string;
@@ -152,7 +152,7 @@ export async function issueRefund(params: {
     actorId: params.processedByUserId,
     action: "PAYMENT_REFUNDED",
     entityType: "Refund",
-    entityId: refund.id,
+    entityId: String(refund.id),
     metadata: {
       paymentId: params.paymentId,
       amount: params.amount,

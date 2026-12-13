@@ -16,7 +16,7 @@ export const categorySchema = z.object({
 });
 
 export const productSchema = z.object({
-  categoryId: z.string().min(1, "Category is required"),
+  categoryId: z.coerce.number().int().positive("Category is required"),
   name: z.string().trim().min(2, "Product name is required").max(140),
   slug: z
     .string()
@@ -50,7 +50,7 @@ export const productSchema = z.object({
 });
 
 export const variantSchema = z.object({
-  productId: z.string().min(1),
+  productId: z.coerce.number().int().positive(),
   name: z.string().trim().min(1).max(100),
   sku: z.string().trim().max(64).optional().nullable(),
   priceDelta: z.coerce.number().min(-99999).max(99999).default(0),
@@ -71,7 +71,7 @@ export const addonGroupSchema = z
   });
 
 export const addonSchema = z.object({
-  addonGroupId: z.string().min(1),
+  addonGroupId: z.coerce.number().int().positive(),
   name: z.string().trim().min(1).max(100),
   price: z.coerce.number().min(0).max(99999).default(0),
   isAvailable: z.boolean().default(true),
@@ -79,7 +79,7 @@ export const addonSchema = z.object({
 });
 
 export const toggleProductAvailabilitySchema = z.object({
-  productId: z.string().trim().min(1, "Product ID is required").max(128),
+  productId: z.coerce.number().int().positive("Product ID is required"),
   isAvailable: z.boolean(),
 });
 

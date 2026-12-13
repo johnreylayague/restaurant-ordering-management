@@ -60,7 +60,7 @@ export async function createCategoryAction(input: CategoryInput) {
     actorId: actor.userId,
     action: "CATEGORY_CREATED",
     entityType: "Category",
-    entityId: category.id,
+    entityId: String(category.id),
     metadata: { name: category.name, slug: category.slug },
   });
 
@@ -96,7 +96,7 @@ export async function createProductAction(input: ProductInput) {
     actorId: actor.userId,
     action: "PRODUCT_CREATED",
     entityType: "Product",
-    entityId: product.id,
+    entityId: String(product.id),
     metadata: { name: product.name, basePrice: parsed.basePrice },
   });
 
@@ -106,7 +106,7 @@ export async function createProductAction(input: ProductInput) {
 }
 
 export async function toggleProductAvailabilityAction(
-  productId: string,
+  productId: number,
   isAvailable: boolean,
 ) {
   const actor = await assertPermission(PERMISSIONS.MENU_MANAGE);
@@ -128,7 +128,7 @@ export async function toggleProductAvailabilityAction(
     actorId: actor.userId,
     action: "PRODUCT_AVAILABILITY_UPDATED",
     entityType: "Product",
-    entityId: parsed.productId,
+    entityId: String(parsed.productId),
     metadata: { isAvailable: parsed.isAvailable },
   });
 
@@ -160,7 +160,7 @@ export async function createVariantAction(input: VariantInput) {
     actorId: actor.userId,
     action: "VARIANT_CREATED",
     entityType: "ProductVariant",
-    entityId: variant.id,
+    entityId: String(variant.id),
     metadata: { productId: parsed.productId, name: parsed.name },
   });
 
@@ -184,7 +184,7 @@ export async function createAddonGroupAction(input: AddonGroupInput) {
     actorId: actor.userId,
     action: "ADDON_GROUP_CREATED",
     entityType: "AddonGroup",
-    entityId: group.id,
+    entityId: String(group.id),
     metadata: { name: group.name },
   });
 
@@ -207,7 +207,7 @@ export async function createAddonAction(input: AddonInput) {
     actorId: actor.userId,
     action: "ADDON_CREATED",
     entityType: "Addon",
-    entityId: addon.id,
+    entityId: String(addon.id),
     metadata: { name: addon.name, price: parsed.price },
   });
 

@@ -11,7 +11,7 @@ import { recordAuditLog } from "@/features/authentication/services/audit";
 import { transitionOrderStatus } from "@/features/orders/services/order-lifecycle.service";
 
 const transitionSchema = z.object({
-  orderId: z.string().trim().min(1),
+  orderId: z.coerce.number().int().positive(),
   toStatus: z.enum([
     "ACCEPTED",
     "PREPARING",
@@ -54,7 +54,7 @@ export async function transitionOrderStatusAction(
     actorId: actor.userId,
     action: "ORDER_STATUS_UPDATED",
     entityType: "Order",
-    entityId: updated.id,
+    entityId: String(updated.id),
     metadata: { toStatus: parsed.toStatus, reason: parsed.reason ?? null },
   });
 

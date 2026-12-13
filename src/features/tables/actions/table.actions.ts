@@ -17,12 +17,12 @@ const createTableSchema = z.object({
 });
 
 const openSessionSchema = z.object({
-  diningTableId: z.string().trim().min(1),
+  diningTableId: z.coerce.number().int().positive(),
   guestCount: z.coerce.number().int().min(1).max(50).default(2),
 });
 
 const closeSessionSchema = z.object({
-  diningSessionId: z.string().trim().min(1),
+  diningSessionId: z.coerce.number().int().positive(),
 });
 
 export async function createDiningTableAction(

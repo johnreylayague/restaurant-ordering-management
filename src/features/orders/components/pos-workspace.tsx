@@ -25,20 +25,20 @@ import {
 import { formatPHP } from "@/lib/currency";
 
 interface PosProduct {
-  id: string;
+  id: number;
   name: string;
   categoryName: string;
   basePrice: number;
 }
 
 interface OpenSessionOption {
-  id: string;
+  id: number;
   tableNumber: string;
   guestCount: number;
 }
 
 interface PosCartItem {
-  productId: string;
+  productId: number;
   name: string;
   unitPrice: number;
   quantity: number;
@@ -59,7 +59,7 @@ export function PosWorkspace({
     "PICKUP" | "DINE_IN" | "DELIVERY"
   >("PICKUP");
   const [diningSessionId, setDiningSessionId] = useState<string>(
-    openSessions[0]?.id ?? "",
+    openSessions[0]?.id ? String(openSessions[0].id) : "",
   );
   const [deliveryAddressText, setDeliveryAddressText] = useState("");
   const [discountAmount, setDiscountAmount] = useState("0");
@@ -101,7 +101,7 @@ export function PosWorkspace({
     });
   }
 
-  function updateQty(productId: string, delta: number) {
+  function updateQty(productId: number, delta: number) {
     setCart((prev) =>
       prev
         .map((i) =>
@@ -123,7 +123,9 @@ export function PosWorkspace({
         const result = await placePosOrderAction({
           fulfillmentType,
           diningSessionId:
-            fulfillmentType === "DINE_IN" ? diningSessionId || null : null,
+            fulfillmentType === "DINE_IN" && diningSessionId
+              ? Number(diningSessionId)
+              : null,
           deliveryAddressText:
             fulfillmentType === "DELIVERY" ? deliveryAddressText : null,
           discountAmount: Number(discountAmount) || 0,
@@ -293,7 +295,7 @@ export function PosWorkspace({
                       <SelectValue placeholder="Select open table session">
                         {(() => {
                           const s = openSessions.find(
-                            (item) => item.id === diningSessionId,
+                            (item) => String(item.id) === diningSessionId,
                           );
                           return s
                             ? `Table ${s.tableNumber} (${s.guestCount} guests)`
@@ -308,7 +310,7 @@ export function PosWorkspace({
                         </SelectItem>
                       ) : (
                         openSessions.map((s) => (
-                          <SelectItem key={s.id} value={s.id}>
+                          <SelectItem key={s.id} value={String(s.id)}>
                             Table {s.tableNumber} ({s.guestCount} guests)
                           </SelectItem>
                         ))

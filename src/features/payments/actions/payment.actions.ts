@@ -10,12 +10,12 @@ import {
 } from "@/features/payments/services/payment.service";
 
 const cashPaymentSchema = z.object({
-  orderId: z.string().trim().min(1),
+  orderId: z.coerce.number().int().positive(),
   amount: z.coerce.number().positive(),
 });
 
 const refundSchema = z.object({
-  paymentId: z.string().trim().min(1),
+  paymentId: z.coerce.number().int().positive(),
   amount: z.coerce.number().positive(),
   reason: z.string().trim().min(3, "Reason is required").max(300),
 });

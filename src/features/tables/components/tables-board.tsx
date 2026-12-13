@@ -23,12 +23,12 @@ import {
 import { StatusBadge } from "@/components/shared/status-badge";
 
 interface TableItem {
-  id: string;
+  id: number;
   tableNumber: string;
   capacity: number;
   zone: string | null;
   status: string;
-  openSessionId: string | null;
+  openSessionId: number | null;
   guestCount: number | null;
 }
 
@@ -57,7 +57,7 @@ export function TablesBoard({ tables }: { tables: TableItem[] }) {
     });
   }
 
-  function handleOpen(tableId: string, cap: number) {
+  function handleOpen(tableId: number, cap: number) {
     startTransition(async () => {
       try {
         await openDiningSessionAction({
@@ -72,7 +72,7 @@ export function TablesBoard({ tables }: { tables: TableItem[] }) {
     });
   }
 
-  function handleClose(sessionId: string) {
+  function handleClose(sessionId: number) {
     startTransition(async () => {
       try {
         await closeDiningSessionAction({ diningSessionId: sessionId });

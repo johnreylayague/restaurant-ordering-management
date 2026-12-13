@@ -52,7 +52,7 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { formatPHP } from "@/lib/currency";
 
 interface AdminCategory {
-  id: string;
+  id: number;
   name: string;
   slug: string;
   description: string | null;
@@ -62,24 +62,24 @@ interface AdminCategory {
 }
 
 interface AdminProduct {
-  id: string;
+  id: number;
   name: string;
   slug: string;
   basePrice: number;
   isAvailable: boolean;
   isFeatured: boolean;
   prepTimeMinutes: number;
-  category: { id: string; name: string };
-  variants: { id: string; name: string; priceDelta: number; isAvailable: boolean }[];
+  category: { id: number; name: string };
+  variants: { id: number; name: string; priceDelta: number; isAvailable: boolean }[];
 }
 
 interface AdminAddonGroup {
-  id: string;
+  id: number;
   name: string;
   minSelect: number;
   maxSelect: number;
   isRequired: boolean;
-  addons: { id: string; name: string; price: number; isAvailable: boolean }[];
+  addons: { id: number; name: string; price: number; isAvailable: boolean }[];
 }
 
 interface AdminMenuManagerProps {
@@ -110,14 +110,18 @@ export function AdminMenuManager({
   const [catDesc, setCatDesc] = useState("");
 
   const [prodOpen, setProdOpen] = useState(false);
-  const [prodCategoryId, setProdCategoryId] = useState(categories[0]?.id ?? "");
+  const [prodCategoryId, setProdCategoryId] = useState(
+    categories[0]?.id ? String(categories[0].id) : "",
+  );
   const [prodName, setProdName] = useState("");
   const [prodSlug, setProdSlug] = useState("");
   const [prodPrice, setProdPrice] = useState("0");
   const [prodPrep, setProdPrep] = useState("15");
 
   const [varOpen, setVarOpen] = useState(false);
-  const [varProductId, setVarProductId] = useState(products[0]?.id ?? "");
+  const [varProductId, setVarProductId] = useState(
+    products[0]?.id ? String(products[0].id) : "",
+  );
   const [varName, setVarName] = useState("");
   const [varPriceDelta, setVarPriceDelta] = useState("0");
 
@@ -127,7 +131,9 @@ export function AdminMenuManager({
   const [groupMax, setGroupMax] = useState("3");
 
   const [addonOpen, setAddonOpen] = useState(false);
-  const [addonGroupId, setAddonGroupId] = useState(addonGroups[0]?.id ?? "");
+  const [addonGroupId, setAddonGroupId] = useState(
+    addonGroups[0]?.id ? String(addonGroups[0].id) : "",
+  );
   const [addonName, setAddonName] = useState("");
   const [addonPrice, setAddonPrice] = useState("0");
 
@@ -159,7 +165,7 @@ export function AdminMenuManager({
     startTransition(async () => {
       try {
         await createProductAction({
-          categoryId: prodCategoryId || categories[0]?.id || "",
+          categoryId: Number(prodCategoryId || categories[0]?.id || 0),
           name: prodName,
           slug: prodSlug || slugify(prodName),
           basePrice: Number(prodPrice),
@@ -184,7 +190,7 @@ export function AdminMenuManager({
     startTransition(async () => {
       try {
         await createVariantAction({
-          productId: varProductId || products[0]?.id || "",
+          productId: Number(varProductId || products[0]?.id || 0),
           name: varName,
           priceDelta: Number(varPriceDelta),
           isAvailable: true,
@@ -226,7 +232,7 @@ export function AdminMenuManager({
     startTransition(async () => {
       try {
         await createAddonAction({
-          addonGroupId: addonGroupId || addonGroups[0]?.id || "",
+          addonGroupId: Number(addonGroupId || addonGroups[0]?.id || 0),
           name: addonName,
           price: Number(addonPrice),
           isAvailable: true,
@@ -243,7 +249,7 @@ export function AdminMenuManager({
     });
   }
 
-  function handleToggleAvailability(productId: string, current: boolean) {
+  function handleToggleAvailability(productId: number, current: boolean) {
     startTransition(async () => {
       try {
         await toggleProductAvailabilityAction(productId, !current);
@@ -324,7 +330,10 @@ export function AdminMenuManager({
               <div className="space-y-1.5">
                 <Label htmlFor="prod-cat">Category</Label>
                 <Select
-                  value={prodCategoryId || categories[0]?.id || ""}
+                  value={
+                    prodCategoryId ||
+                    (categories[0]?.id ? String(categories[0].id) : "")
+                  }
                   onValueChange={(val) => val && setProdCategoryId(val)}
                 >
                   <SelectTrigger id="prod-cat" className="w-full">
@@ -332,7 +341,7 @@ export function AdminMenuManager({
                   </SelectTrigger>
                   <SelectContent>
                     {categories.map((c) => (
-                      <SelectItem key={c.id} value={c.id}>
+                      <SelectItem key={c.id} value={String(c.id)}>
                         {c.name}
                       </SelectItem>
                     ))}
@@ -410,7 +419,10 @@ export function AdminMenuManager({
               <div className="space-y-1.5">
                 <Label htmlFor="var-prod">Product</Label>
                 <Select
-                  value={varProductId || products[0]?.id || ""}
+                  value={
+                    varProductId ||
+                    (products[0]?.id ? String(products[0].id) : "")
+                  }
                   onValueChange={(val) => val && setVarProductId(val)}
                 >
                   <SelectTrigger id="var-prod" className="w-full">
@@ -418,7 +430,7 @@ export function AdminMenuManager({
                   </SelectTrigger>
                   <SelectContent>
                     {products.map((p) => (
-                      <SelectItem key={p.id} value={p.id}>
+                      <SelectItem key={p.id} value={String(p.id)}>
                         {p.name}
                       </SelectItem>
                     ))}
@@ -521,7 +533,10 @@ export function AdminMenuManager({
               <div className="space-y-1.5">
                 <Label htmlFor="addon-grp">Add-on Group</Label>
                 <Select
-                  value={addonGroupId || addonGroups[0]?.id || ""}
+                  value={
+                    addonGroupId ||
+                    (addonGroups[0]?.id ? String(addonGroups[0].id) : "")
+                  }
                   onValueChange={(val) => val && setAddonGroupId(val)}
                 >
                   <SelectTrigger id="addon-grp" className="w-full">
@@ -529,7 +544,7 @@ export function AdminMenuManager({
                   </SelectTrigger>
                   <SelectContent>
                     {addonGroups.map((g) => (
-                      <SelectItem key={g.id} value={g.id}>
+                      <SelectItem key={g.id} value={String(g.id)}>
                         {g.name}
                       </SelectItem>
                     ))}

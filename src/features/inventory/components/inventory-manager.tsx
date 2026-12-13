@@ -35,7 +35,7 @@ import {
 import { StatusBadge } from "@/components/shared/status-badge";
 
 interface InventoryRow {
-  id: string;
+  id: number;
   name: string;
   sku: string;
   unit: string;
@@ -76,7 +76,7 @@ export function InventoryManager({ items }: { items: InventoryRow[] }) {
     });
   }
 
-  function handleQuickAdjust(itemId: string, delta: number, reason: string) {
+  function handleQuickAdjust(itemId: number, delta: number, reason: string) {
     startTransition(async () => {
       try {
         await adjustStockAction({

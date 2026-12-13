@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { recordAuditLog } from "@/features/authentication/services/audit";
 
 export async function openDiningSession(params: {
-  diningTableId: string;
+  diningTableId: number;
   guestCount: number;
   openedByUserId: string;
 }) {
@@ -41,7 +41,7 @@ export async function openDiningSession(params: {
  * never merely because a payment was received.
  */
 export async function closeDiningSession(params: {
-  diningSessionId: string;
+  diningSessionId: number;
   closedByUserId: string;
 }) {
   const closed = await prisma.$transaction(async (tx) => {
@@ -73,7 +73,7 @@ export async function closeDiningSession(params: {
     actorId: params.closedByUserId,
     action: "DINING_SESSION_CLOSED",
     entityType: "DiningSession",
-    entityId: closed.id,
+    entityId: String(closed.id),
   });
 
   return closed;

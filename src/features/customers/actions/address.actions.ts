@@ -57,12 +57,12 @@ export async function createCustomerAddressAction(input: CustomerAddressInput) {
   return { id: created.id };
 }
 
-export async function deleteCustomerAddressAction(addressId: string) {
+export async function deleteCustomerAddressAction(addressId: number) {
   const actor = await getCurrentActor();
   if (!actor) {
     throw new Error("UNAUTHORIZED: Authentication required.");
   }
-  const id = z.string().trim().min(1).parse(addressId);
+  const id = z.coerce.number().int().positive().parse(addressId);
 
   const profile = await prisma.customerProfile.findUnique({
     where: { userId: actor.userId },

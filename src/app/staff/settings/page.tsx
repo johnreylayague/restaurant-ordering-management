@@ -8,7 +8,7 @@ export default async function AdminSettingsPage() {
   await requirePermissionOrRedirect(PERMISSIONS.SETTINGS_MANAGE, "/staff");
 
   const settings = await prisma.restaurantSettings.findUnique({
-    where: { id: "default" },
+    where: { id: 1 },
   });
 
   return (

@@ -44,10 +44,10 @@ const ROLE_LABELS: Record<RoleSlug, { name: string; description: string }> = {
 async function main() {
   // 1. Ensure singleton RestaurantSettings exists
   await prisma.restaurantSettings.upsert({
-    where: { id: "default" },
+    where: { id: 1 },
     update: {},
     create: {
-      id: "default",
+      id: 1,
       restaurantName: "Kusina Central",
       currencyCode: "PHP",
       taxRate: 12.0,
@@ -58,7 +58,7 @@ async function main() {
   });
 
   // 2. Upsert all permissions
-  const permissionMap = new Map<string, string>();
+  const permissionMap = new Map<string, number>();
   for (const code of Object.values(PERMISSIONS)) {
     const perm = await prisma.permission.upsert({
       where: { code },

@@ -5,9 +5,9 @@ import { prisma } from "@/lib/prisma";
 import { calculateOrderPricing } from "@/features/orders/services/pricing";
 
 export interface CreateOrderItemRequest {
-  productId: string;
-  variantId?: string | null;
-  addonIds?: string[];
+  productId: number;
+  variantId?: number | null;
+  addonIds?: number[];
   quantity: number;
   specialInstructions?: string | null;
 }
@@ -15,9 +15,9 @@ export interface CreateOrderItemRequest {
 export interface CreateOrderRequest {
   source: OrderSource;
   fulfillmentType: FulfillmentType;
-  customerProfileId?: string | null;
+  customerProfileId?: number | null;
   createdByUserId?: string | null;
-  diningSessionId?: string | null;
+  diningSessionId?: number | null;
   discountAmount?: number;
   notes?: string | null;
   deliveryAddressSnapshot?: Record<string, unknown> | null;
@@ -55,7 +55,7 @@ export async function createOrder(request: CreateOrderRequest) {
 
   return prisma.$transaction(async (tx) => {
     const settings = await tx.restaurantSettings.findUnique({
-      where: { id: "default" },
+      where: { id: 1 },
     });
 
     const taxRatePercent = settings ? Number(settings.taxRate) : 12;

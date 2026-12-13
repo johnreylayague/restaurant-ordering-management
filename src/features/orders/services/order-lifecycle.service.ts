@@ -9,7 +9,7 @@ import {
 } from "@/features/inventory/services/inventory.service";
 
 export async function transitionOrderStatus(params: {
-  orderId: string;
+  orderId: number;
   toStatus: OrderStatus;
   changedByUserId?: string | null;
   reason?: string | null;

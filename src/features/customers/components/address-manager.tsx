@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/card";
 
 interface AddressItem {
-  id: string;
+  id: number;
   label: string;
   street: string;
   barangay: string;
@@ -61,7 +61,7 @@ export function AddressManager({ addresses }: { addresses: AddressItem[] }) {
     });
   }
 
-  function handleDelete(id: string) {
+  function handleDelete(id: number) {
     startTransition(async () => {
       try {
         await deleteCustomerAddressAction(id);

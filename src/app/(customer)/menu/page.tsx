@@ -21,7 +21,7 @@ export default async function CustomerMenuPage() {
     }),
   ]);
 
-  let savedAddresses: { id: string; label: string; summary: string }[] = [];
+  let savedAddresses: { id: number; label: string; summary: string }[] = [];
   if (actor) {
     const profile = await prisma.customerProfile.findUnique({
       where: { userId: actor.userId },

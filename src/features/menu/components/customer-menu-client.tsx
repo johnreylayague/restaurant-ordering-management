@@ -43,19 +43,19 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { formatPHP } from "@/lib/currency";
 
 export interface CustomerMenuVariant {
-  id: string;
+  id: number;
   name: string;
   priceDelta: number;
 }
 
 export interface CustomerMenuAddon {
-  id: string;
+  id: number;
   name: string;
   price: number;
 }
 
 export interface CustomerMenuAddonGroup {
-  id: string;
+  id: number;
   name: string;
   minSelect: number;
   maxSelect: number;
@@ -64,7 +64,7 @@ export interface CustomerMenuAddonGroup {
 }
 
 export interface CustomerMenuProduct {
-  id: string;
+  id: number;
   name: string;
   description: string | null;
   basePrice: number;
@@ -74,30 +74,30 @@ export interface CustomerMenuProduct {
 }
 
 export interface CustomerMenuCategory {
-  id: string;
+  id: number;
   name: string;
   description: string | null;
   products: CustomerMenuProduct[];
 }
 
 export interface SavedAddressOption {
-  id: string;
+  id: number;
   label: string;
   summary: string;
 }
 
 export interface OpenTableSessionOption {
-  id: string;
+  id: number;
   tableNumber: string;
 }
 
 interface CartItem {
   key: string;
-  productId: string;
+  productId: number;
   productName: string;
-  variantId: string | null;
+  variantId: number | null;
   variantName: string | null;
-  addonIds: string[];
+  addonIds: number[];
   addonNames: string[];
   unitPrice: number;
   quantity: number;
@@ -119,14 +119,14 @@ export function CustomerMenuClient({
 }: CustomerMenuClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [activeCategoryId, setActiveCategoryId] = useState<string>("all");
+  const [activeCategoryId, setActiveCategoryId] = useState<number | "all">("all");
   const [cart, setCart] = useState<CartItem[]>([]);
 
   // Customization modal state
   const [selectedProduct, setSelectedProduct] =
     useState<CustomerMenuProduct | null>(null);
   const [selectedVariantId, setSelectedVariantId] = useState<string>("");
-  const [selectedAddonIds, setSelectedAddonIds] = useState<string[]>([]);
+  const [selectedAddonIds, setSelectedAddonIds] = useState<number[]>([]);
   const [customQty, setCustomQty] = useState<number>(1);
   const [customNotes, setCustomNotes] = useState<string>("");
 
@@ -135,13 +135,13 @@ export function CustomerMenuClient({
     "PICKUP" | "DELIVERY" | "DINE_IN"
   >("PICKUP");
   const [diningSessionId, setDiningSessionId] = useState<string>(
-    openSessions[0]?.id ?? "",
+    openSessions[0]?.id ? String(openSessions[0].id) : "",
   );
   const [paymentMethod, setPaymentMethod] = useState<
     "CASH" | "ONLINE_PLACEHOLDER"
   >("CASH");
   const [addressId, setAddressId] = useState<string>(
-    savedAddresses[0]?.id ?? "",
+    savedAddresses[0]?.id ? String(savedAddresses[0].id) : "",
   );
   const [deliveryAddressText, setDeliveryAddressText] = useState<string>("");
   const [orderNotes, setOrderNotes] = useState<string>("");
@@ -158,13 +158,13 @@ export function CustomerMenuClient({
 
   function openCustomize(product: CustomerMenuProduct) {
     setSelectedProduct(product);
-    setSelectedVariantId(product.variants[0]?.id ?? "");
+    setSelectedVariantId(product.variants[0]?.id ? String(product.variants[0].id) : "");
     setSelectedAddonIds([]);
     setCustomQty(1);
     setCustomNotes("");
   }
 
-  function toggleAddon(addonId: string) {
+  function toggleAddon(addonId: number) {
     setSelectedAddonIds((prev) =>
       prev.includes(addonId)
         ? prev.filter((id) => id !== addonId)
@@ -175,7 +175,7 @@ export function CustomerMenuClient({
   function addToCart() {
     if (!selectedProduct) return;
     const variant = selectedProduct.variants.find(
-      (v) => v.id === selectedVariantId,
+      (v) => String(v.id) === selectedVariantId,
     );
     const allAddons = selectedProduct.addonGroups.flatMap((g) => g.addons);
     const chosenAddons = allAddons.filter((a) =>
@@ -254,13 +254,15 @@ export function CustomerMenuClient({
           fulfillmentType,
           paymentMethod,
           addressId:
-            fulfillmentType === "DELIVERY" && addressId ? addressId : null,
+            fulfillmentType === "DELIVERY" && addressId ? Number(addressId) : null,
           deliveryAddressText:
             fulfillmentType === "DELIVERY" && !addressId
               ? deliveryAddressText
               : null,
           diningSessionId:
-            fulfillmentType === "DINE_IN" ? diningSessionId || null : null,
+            fulfillmentType === "DINE_IN" && diningSessionId
+              ? Number(diningSessionId)
+              : null,
           notes: orderNotes || null,
           items: cart.map((item) => ({
             productId: item.productId,
@@ -480,8 +482,8 @@ export function CustomerMenuClient({
                     >
                       <SelectTrigger id="checkout-table" className="w-full">
                         <SelectValue placeholder="Select your table">
-                          {openSessions.find((s) => s.id === diningSessionId)
-                            ? `Table ${openSessions.find((s) => s.id === diningSessionId)!.tableNumber}`
+                          {openSessions.find((s) => String(s.id) === diningSessionId)
+                            ? `Table ${openSessions.find((s) => String(s.id) === diningSessionId)!.tableNumber}`
                             : "Select your table"}
                         </SelectValue>
                       </SelectTrigger>
@@ -492,7 +494,7 @@ export function CustomerMenuClient({
                           </SelectItem>
                         ) : (
                           openSessions.map((s) => (
-                            <SelectItem key={s.id} value={s.id}>
+                            <SelectItem key={s.id} value={String(s.id)}>
                               Table {s.tableNumber}
                             </SelectItem>
                           ))
@@ -518,7 +520,7 @@ export function CustomerMenuClient({
                               {addressId
                                 ? (() => {
                                     const found = savedAddresses.find(
-                                      (a) => a.id === addressId,
+                                      (a) => String(a.id) === addressId,
                                     );
                                     return found
                                       ? `${found.label} — ${found.summary}`
@@ -529,7 +531,7 @@ export function CustomerMenuClient({
                           </SelectTrigger>
                           <SelectContent>
                             {savedAddresses.map((a) => (
-                              <SelectItem key={a.id} value={a.id}>
+                              <SelectItem key={a.id} value={String(a.id)}>
                                 {a.label} — {a.summary}
                               </SelectItem>
                             ))}
@@ -633,7 +635,7 @@ export function CustomerMenuClient({
                         <SelectValue placeholder="Select variant">
                           {(() => {
                             const v = selectedProduct.variants.find(
-                              (item) => item.id === selectedVariantId,
+                              (item) => String(item.id) === selectedVariantId,
                             );
                             return v
                               ? `${v.name} (${v.priceDelta >= 0 ? `+${formatPHP(v.priceDelta)}` : formatPHP(v.priceDelta)})`
@@ -643,7 +645,7 @@ export function CustomerMenuClient({
                       </SelectTrigger>
                       <SelectContent>
                         {selectedProduct.variants.map((v) => (
-                          <SelectItem key={v.id} value={v.id}>
+                          <SelectItem key={v.id} value={String(v.id)}>
                             {v.name} (
                             {v.priceDelta >= 0
                               ? `+${formatPHP(v.priceDelta)}`

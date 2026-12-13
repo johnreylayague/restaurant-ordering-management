@@ -29,7 +29,7 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { formatPHP } from "@/lib/currency";
 
 export interface AdminOrderItemDetail {
-  id: string;
+  id: number;
   quantity: number;
   productName: string;
   variantName: string | null;
@@ -39,7 +39,7 @@ export interface AdminOrderItemDetail {
 }
 
 export interface AdminOrderRow {
-  id: string;
+  id: number;
   orderNumber: string;
   source: string;
   fulfillmentType: string;
@@ -50,7 +50,7 @@ export interface AdminOrderRow {
   deliveryFee: number;
   totalAmount: number;
   itemCount: number;
-  paidPaymentId: string | null;
+  paidPaymentId: number | null;
   createdAt: string;
   customerName: string | null;
   tableNumber: string | null;
@@ -71,7 +71,7 @@ export function AdminOrdersBoard({ orders }: { orders: AdminOrderRow[] }) {
     filter === "ALL" ? orders : orders.filter((o) => o.status === filter);
 
   function transition(
-    orderId: string,
+    orderId: number,
     toStatus:
       | "ACCEPTED"
       | "PREPARING"
@@ -92,7 +92,7 @@ export function AdminOrdersBoard({ orders }: { orders: AdminOrderRow[] }) {
     });
   }
 
-  function markPaid(orderId: string, totalAmount: number) {
+  function markPaid(orderId: number, totalAmount: number) {
     startTransition(async () => {
       try {
         await recordCashPaymentAction({ orderId, amount: totalAmount });
@@ -104,7 +104,7 @@ export function AdminOrdersBoard({ orders }: { orders: AdminOrderRow[] }) {
     });
   }
 
-  function refund(paymentId: string, amount: number) {
+  function refund(paymentId: number, amount: number) {
     startTransition(async () => {
       try {
         await issueRefundAction({

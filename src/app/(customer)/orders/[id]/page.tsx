@@ -20,6 +20,10 @@ export default async function CustomerOrderDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  const orderId = Number(id);
+  if (!Number.isInteger(orderId) || orderId <= 0) {
+    notFound();
+  }
   const actor = await requireAuthenticatedActor("/sign-in");
 
   const profile = await prisma.customerProfile.findUnique({
@@ -31,7 +35,7 @@ export default async function CustomerOrderDetailPage({
   }
 
   const order = await prisma.order.findFirst({
-    where: { id, customerProfileId: profile.id },
+    where: { id: orderId, customerProfileId: profile.id },
     include: {
       items: { include: { addons: true } },
       statusHistory: { orderBy: { createdAt: "asc" } },

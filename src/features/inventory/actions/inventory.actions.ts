@@ -17,7 +17,7 @@ const createInventoryItemSchema = z.object({
 });
 
 const adjustStockSchema = z.object({
-  inventoryItemId: z.string().trim().min(1),
+  inventoryItemId: z.coerce.number().int().positive(),
   quantityDelta: z.coerce.number().refine((v) => v !== 0, "Delta cannot be 0"),
   reason: z.string().trim().min(3, "Reason is required").max(250),
 });
@@ -42,7 +42,7 @@ export async function createInventoryItemAction(
     actorId: actor.userId,
     action: "INVENTORY_ITEM_CREATED",
     entityType: "InventoryItem",
-    entityId: item.id,
+    entityId: String(item.id),
     metadata: { name: item.name, sku: item.sku },
   });
 

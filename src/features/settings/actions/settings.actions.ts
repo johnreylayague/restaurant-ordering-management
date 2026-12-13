@@ -21,10 +21,10 @@ export async function updateRestaurantSettingsAction(
   const parsed = settingsSchema.parse(input);
 
   await prisma.restaurantSettings.upsert({
-    where: { id: "default" },
+    where: { id: 1 },
     update: parsed,
     create: {
-      id: "default",
+      id: 1,
       restaurantName: "Kusina Central",
       ...parsed,
     },
@@ -34,7 +34,7 @@ export async function updateRestaurantSettingsAction(
     actorId: actor.userId,
     action: "SETTINGS_UPDATED",
     entityType: "RestaurantSettings",
-    entityId: "default",
+    entityId: "1",
     metadata: parsed,
   });
 

@@ -138,7 +138,7 @@ export async function placePosOrderAction(input: PosOrderInput) {
       actorId: actor.userId,
       action: "POS_ORDER_CREATED",
       entityType: "Order",
-      entityId: order.id,
+      entityId: String(order.id),
       metadata: {
         orderNumber: order.orderNumber,
         fulfillmentType: parsed.fulfillmentType,

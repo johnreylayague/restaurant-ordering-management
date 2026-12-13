@@ -9,7 +9,7 @@ import { recordAuditLog } from "@/features/authentication/services/audit";
  */
 export async function reserveStockForOrder(
   tx: Prisma.TransactionClient,
-  orderId: string,
+  orderId: number,
 ) {
   const order = await tx.order.findUnique({
     where: { id: orderId },
@@ -18,11 +18,11 @@ export async function reserveStockForOrder(
   if (!order) throw new Error("Order not found.");
 
   const settings = await tx.restaurantSettings.findUnique({
-    where: { id: "default" },
+    where: { id: 1 },
   });
   const allowNegative = settings?.allowNegativeStock ?? false;
 
-  const requirements = new Map<string, number>();
+  const requirements = new Map<number, number>();
 
   for (const item of order.items) {
     if (!item.productId) continue;
@@ -45,7 +45,7 @@ export async function reserveStockForOrder(
     }
   }
 
-  const sortedIds = [...requirements.keys()].sort();
+  const sortedIds = [...requirements.keys()].sort((a, b) => a - b);
   if (sortedIds.length === 0) return;
 
   // Row-level lock in deterministic ID order to prevent deadlocks
@@ -83,7 +83,7 @@ export async function reserveStockForOrder(
  */
 export async function commitOrderStock(
   tx: Prisma.TransactionClient,
-  orderId: string,
+  orderId: number,
   actorUserId?: string | null,
 ) {
   const reservations = await tx.stockReservation.findMany({
@@ -114,7 +114,7 @@ export async function commitOrderStock(
         quantityDelta: -qty,
         balanceAfter: updated.currentStock,
         reason: `Order ${orderId} preparation started`,
-        referenceId: orderId,
+        referenceId: String(orderId),
         actorUserId: actorUserId ?? null,
       },
     });
@@ -126,7 +126,7 @@ export async function commitOrderStock(
  */
 export async function releaseOrderStock(
   tx: Prisma.TransactionClient,
-  orderId: string,
+  orderId: number,
 ) {
   const reservations = await tx.stockReservation.findMany({
     where: { orderId, status: "RESERVED" },
@@ -149,7 +149,7 @@ export async function releaseOrderStock(
 }
 
 export async function manualStockAdjustment(params: {
-  inventoryItemId: string;
+  inventoryItemId: number;
   quantityDelta: number;
   reason: string;
   actorUserId: string;
@@ -184,7 +184,7 @@ export async function manualStockAdjustment(params: {
     actorId: params.actorUserId,
     action: "MANUAL_STOCK_ADJUSTMENT",
     entityType: "InventoryItem",
-    entityId: params.inventoryItemId,
+    entityId: String(params.inventoryItemId),
     metadata: {
       quantityDelta: params.quantityDelta,
       reason: params.reason,

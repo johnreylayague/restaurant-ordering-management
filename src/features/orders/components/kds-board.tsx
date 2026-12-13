@@ -18,13 +18,13 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { StatusBadge } from "@/components/shared/status-badge";
 
 interface KdsTicket {
-  id: string;
+  id: number;
   orderNumber: string;
   status: string;
   fulfillmentType: string;
   notes: string | null;
   items: {
-    id: string;
+    id: number;
     quantity: number;
     name: string;
     variant: string | null;
@@ -36,7 +36,7 @@ export function KdsBoard({ tickets }: { tickets: KdsTicket[] }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
-  function advance(orderId: string, toStatus: "PREPARING" | "READY") {
+  function advance(orderId: number, toStatus: "PREPARING" | "READY") {
     startTransition(async () => {
       try {
         await transitionOrderStatusAction({ orderId, toStatus });

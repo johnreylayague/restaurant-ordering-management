@@ -47,9 +47,11 @@ export default async function CustomerLayout({
             <Link href="/menu" className="transition-colors hover:text-foreground">
               Menu
             </Link>
-            <Link href="/orders" className="transition-colors hover:text-foreground">
-              Orders
-            </Link>
+            {actor && (
+              <Link href="/orders" className="transition-colors hover:text-foreground">
+                Orders
+              </Link>
+            )}
             {canAccessStaffPortal && (
               <Link
                 href="/staff"

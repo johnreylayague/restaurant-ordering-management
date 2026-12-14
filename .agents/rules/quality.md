@@ -25,3 +25,8 @@ trigger: always_on
 ## 5. SEO & Metadata (Public Pages)
 - Define page titles and descriptions with the Next.js `Metadata` API (`metadata` / `generateMetadata`).
 - Maintain clean URLs, Open Graph tags, and `robots.ts` / `sitemap.ts` for public-facing routes.
+
+## 6. Clean Cutovers (No Legacy or Backward-Compatibility Code)
+- Prefer clean, complete cutovers when refactoring, renaming, or adopting new conventions (e.g., permission codes, schemas, APIs, UI patterns).
+- Do **not** keep legacy code, deprecated aliases, dual-format shims, or backward-compatibility layers unless explicitly requested by the user.
+- Update all callers, seeds, migrations, and tests in the same change so only the canonical implementation remains.

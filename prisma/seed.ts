@@ -520,6 +520,7 @@ async function main() {
   });
 
   const adminAccessPermId = permissionMap.get(PERMISSIONS.ADMIN_ACCESS);
+  const staffAccessPermId = permissionMap.get(PERMISSIONS.STAFF_ACCESS);
   const customerAccessPermId = permissionMap.get(PERMISSIONS.CUSTOMER_ACCESS);
   // Remove stale non-existent /admin/* operational routes if present
   await prisma.page.deleteMany({
@@ -549,7 +550,7 @@ async function main() {
     icon: string;
     permissionCode: string | null;
     isPublic: boolean;
-    navScope: "customer" | "admin";
+    navScope: "customer" | "staff" | "admin";
   }[] = [
     // Customer Portal (only Home & Menu are public)
     { pathPattern: "/", displayName: "Home", sortOrder: 1, icon: "LuHouse", permissionCode: null, isPublic: true, navScope: "customer" },
@@ -563,17 +564,17 @@ async function main() {
     { pathPattern: "/staff/sign-in", displayName: "Staff Sign In", sortOrder: 8, icon: "LuLogIn", permissionCode: null, isPublic: true, navScope: "customer" },
     { pathPattern: "/admin/sign-in", displayName: "Admin Sign In", sortOrder: 9, icon: "LuLogIn", permissionCode: null, isPublic: true, navScope: "customer" },
     // Staff & Admin Portals (all private)
-    { pathPattern: "/staff", displayName: "Dashboard", sortOrder: 10, icon: "LuLayoutDashboard", permissionCode: PERMISSIONS.STAFF_ACCESS, isPublic: false, navScope: "admin" },
-    { pathPattern: "/staff/orders", displayName: "Orders", sortOrder: 20, icon: "LuShoppingBag", permissionCode: PERMISSIONS.ORDERS_VIEW, isPublic: false, navScope: "admin" },
-    { pathPattern: "/staff/pos", displayName: "POS", sortOrder: 30, icon: "LuMonitor", permissionCode: PERMISSIONS.POS_ACCESS, isPublic: false, navScope: "admin" },
-    { pathPattern: "/staff/kds", displayName: "Kitchen (KDS)", sortOrder: 40, icon: "LuChefHat", permissionCode: PERMISSIONS.KDS_ACCESS, isPublic: false, navScope: "admin" },
-    { pathPattern: "/staff/menu", displayName: "Menu Management", sortOrder: 50, icon: "LuUtensils", permissionCode: PERMISSIONS.MENU_VIEW, isPublic: false, navScope: "admin" },
-    { pathPattern: "/staff/inventory", displayName: "Inventory", sortOrder: 60, icon: "LuBoxes", permissionCode: PERMISSIONS.INVENTORY_VIEW, isPublic: false, navScope: "admin" },
-    { pathPattern: "/staff/tables", displayName: "Tables", sortOrder: 70, icon: "LuClipboardList", permissionCode: PERMISSIONS.TABLES_VIEW, isPublic: false, navScope: "admin" },
-    { pathPattern: "/staff/delivery", displayName: "Delivery", sortOrder: 80, icon: "LuTruck", permissionCode: PERMISSIONS.DELIVERY_VIEW, isPublic: false, navScope: "admin" },
-    { pathPattern: "/staff/customers", displayName: "Customers", sortOrder: 90, icon: "LuUsers", permissionCode: PERMISSIONS.CUSTOMERS_VIEW, isPublic: false, navScope: "admin" },
-    { pathPattern: "/staff/reports", displayName: "Reports", sortOrder: 100, icon: "LuChartBar", permissionCode: PERMISSIONS.REPORTS_VIEW, isPublic: false, navScope: "admin" },
-    { pathPattern: "/staff/settings", displayName: "Settings", sortOrder: 110, icon: "LuSettings", permissionCode: PERMISSIONS.SETTINGS_VIEW, isPublic: false, navScope: "admin" },
+    { pathPattern: "/staff", displayName: "Dashboard", sortOrder: 10, icon: "LuLayoutDashboard", permissionCode: PERMISSIONS.STAFF_ACCESS, isPublic: false, navScope: "staff" },
+    { pathPattern: "/staff/orders", displayName: "Orders", sortOrder: 20, icon: "LuShoppingBag", permissionCode: PERMISSIONS.ORDERS_VIEW, isPublic: false, navScope: "staff" },
+    { pathPattern: "/staff/pos", displayName: "POS", sortOrder: 30, icon: "LuMonitor", permissionCode: PERMISSIONS.POS_ACCESS, isPublic: false, navScope: "staff" },
+    { pathPattern: "/staff/kds", displayName: "Kitchen (KDS)", sortOrder: 40, icon: "LuChefHat", permissionCode: PERMISSIONS.KDS_ACCESS, isPublic: false, navScope: "staff" },
+    { pathPattern: "/staff/menu", displayName: "Menu Management", sortOrder: 50, icon: "LuUtensils", permissionCode: PERMISSIONS.MENU_VIEW, isPublic: false, navScope: "staff" },
+    { pathPattern: "/staff/inventory", displayName: "Inventory", sortOrder: 60, icon: "LuBoxes", permissionCode: PERMISSIONS.INVENTORY_VIEW, isPublic: false, navScope: "staff" },
+    { pathPattern: "/staff/tables", displayName: "Tables", sortOrder: 70, icon: "LuClipboardList", permissionCode: PERMISSIONS.TABLES_VIEW, isPublic: false, navScope: "staff" },
+    { pathPattern: "/staff/delivery", displayName: "Delivery", sortOrder: 80, icon: "LuTruck", permissionCode: PERMISSIONS.DELIVERY_VIEW, isPublic: false, navScope: "staff" },
+    { pathPattern: "/staff/customers", displayName: "Customers", sortOrder: 90, icon: "LuUsers", permissionCode: PERMISSIONS.CUSTOMERS_VIEW, isPublic: false, navScope: "staff" },
+    { pathPattern: "/staff/reports", displayName: "Reports", sortOrder: 100, icon: "LuChartBar", permissionCode: PERMISSIONS.REPORTS_VIEW, isPublic: false, navScope: "staff" },
+    { pathPattern: "/staff/settings", displayName: "Settings", sortOrder: 110, icon: "LuSettings", permissionCode: PERMISSIONS.SETTINGS_VIEW, isPublic: false, navScope: "staff" },
     { pathPattern: "/admin/staff", displayName: "Staff Directory", sortOrder: 120, icon: "LuUserCheck", permissionCode: PERMISSIONS.STAFF_VIEW, isPublic: false, navScope: "admin" },
     { pathPattern: "/admin/rbac", displayName: "Access Control (RBAC)", sortOrder: 130, icon: "LuShieldCheck", permissionCode: PERMISSIONS.RBAC_VIEW, isPublic: false, navScope: "admin" },
   ];
@@ -603,8 +604,18 @@ async function main() {
       },
     });
     const navPermId =
-      p.navScope === "admin" ? adminAccessPermId : customerAccessPermId;
+      p.navScope === "admin"
+        ? adminAccessPermId
+        : p.navScope === "staff"
+          ? staffAccessPermId
+          : customerAccessPermId;
     if (navPermId) {
+      await prisma.pageNavPermission.deleteMany({
+        where: {
+          pageId: page.id,
+          permissionId: { not: navPermId },
+        },
+      });
       await prisma.pageNavPermission.upsert({
         where: {
           pageId_permissionId: {

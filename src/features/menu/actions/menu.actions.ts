@@ -38,7 +38,7 @@ function handleMenuMutationError(error: unknown, context: string): never {
 }
 
 export async function createCategoryAction(input: CategoryInput) {
-  const actor = await assertPermission(PERMISSIONS.MENU_MANAGE);
+  const userAccess = await assertPermission(PERMISSIONS.MENU_MANAGE);
   const parsed = categorySchema.parse(input);
 
   let category;
@@ -57,7 +57,7 @@ export async function createCategoryAction(input: CategoryInput) {
   }
 
   await recordAuditLog({
-    actorId: actor.userId,
+    actorId: userAccess.userId,
     action: "CATEGORY_CREATED",
     entityType: "Category",
     entityId: String(category.id),
@@ -70,7 +70,7 @@ export async function createCategoryAction(input: CategoryInput) {
 }
 
 export async function createProductAction(input: ProductInput) {
-  const actor = await assertPermission(PERMISSIONS.MENU_MANAGE);
+  const userAccess = await assertPermission(PERMISSIONS.MENU_MANAGE);
   const parsed = productSchema.parse(input);
 
   let product;
@@ -93,7 +93,7 @@ export async function createProductAction(input: ProductInput) {
   }
 
   await recordAuditLog({
-    actorId: actor.userId,
+    actorId: userAccess.userId,
     action: "PRODUCT_CREATED",
     entityType: "Product",
     entityId: String(product.id),
@@ -109,9 +109,9 @@ export async function toggleProductAvailabilityAction(
   productId: number,
   isAvailable: boolean,
 ): Promise<{ ok: boolean; error?: string }> {
-  let actor;
+  let userAccess;
   try {
-    actor = await assertPermission(PERMISSIONS.MENU_MANAGE);
+    userAccess = await assertPermission(PERMISSIONS.MENU_MANAGE);
   } catch (err) {
     if (err instanceof Error && err.message.startsWith("FORBIDDEN:")) {
       return {
@@ -142,7 +142,7 @@ export async function toggleProductAvailabilityAction(
   }
 
   await recordAuditLog({
-    actorId: actor.userId,
+    actorId: userAccess.userId,
     action: "PRODUCT_AVAILABILITY_UPDATED",
     entityType: "Product",
     entityId: String(parsed.productId),
@@ -155,7 +155,7 @@ export async function toggleProductAvailabilityAction(
 }
 
 export async function createVariantAction(input: VariantInput) {
-  const actor = await assertPermission(PERMISSIONS.MENU_MANAGE);
+  const userAccess = await assertPermission(PERMISSIONS.MENU_MANAGE);
   const parsed = variantSchema.parse(input);
 
   let variant;
@@ -175,7 +175,7 @@ export async function createVariantAction(input: VariantInput) {
   }
 
   await recordAuditLog({
-    actorId: actor.userId,
+    actorId: userAccess.userId,
     action: "VARIANT_CREATED",
     entityType: "ProductVariant",
     entityId: String(variant.id),
@@ -188,7 +188,7 @@ export async function createVariantAction(input: VariantInput) {
 }
 
 export async function createAddonGroupAction(input: AddonGroupInput) {
-  const actor = await assertPermission(PERMISSIONS.MENU_MANAGE);
+  const userAccess = await assertPermission(PERMISSIONS.MENU_MANAGE);
   const parsed = addonGroupSchema.parse(input);
 
   let group;
@@ -199,7 +199,7 @@ export async function createAddonGroupAction(input: AddonGroupInput) {
   }
 
   await recordAuditLog({
-    actorId: actor.userId,
+    actorId: userAccess.userId,
     action: "ADDON_GROUP_CREATED",
     entityType: "AddonGroup",
     entityId: String(group.id),
@@ -211,7 +211,7 @@ export async function createAddonGroupAction(input: AddonGroupInput) {
 }
 
 export async function createAddonAction(input: AddonInput) {
-  const actor = await assertPermission(PERMISSIONS.MENU_MANAGE);
+  const userAccess = await assertPermission(PERMISSIONS.MENU_MANAGE);
   const parsed = addonSchema.parse(input);
 
   let addon;
@@ -222,7 +222,7 @@ export async function createAddonAction(input: AddonInput) {
   }
 
   await recordAuditLog({
-    actorId: actor.userId,
+    actorId: userAccess.userId,
     action: "ADDON_CREATED",
     entityType: "Addon",
     entityId: String(addon.id),

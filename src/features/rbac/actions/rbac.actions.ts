@@ -82,9 +82,9 @@ export async function createGroupAction(
   input: CreateGroupInput,
 ): Promise<RbacActionResult> {
   try {
-    const actor = await assertPermission(PERMISSIONS.RBAC_CREATE);
+    const userAccess = await assertPermission(PERMISSIONS.RBAC_CREATE);
     const parsed = createGroupSchema.parse(input);
-    await createGroup(actor.userId, parsed);
+    await createGroup(userAccess.userId, parsed);
     revalidatePath("/admin/rbac");
     return { ok: true };
   } catch (err) {
@@ -96,9 +96,9 @@ export async function updateGroupAction(
   input: UpdateGroupInput,
 ): Promise<RbacActionResult> {
   try {
-    const actor = await assertPermission(PERMISSIONS.RBAC_UPDATE);
+    const userAccess = await assertPermission(PERMISSIONS.RBAC_UPDATE);
     const parsed = updateGroupSchema.parse(input);
-    await updateGroup(actor.userId, parsed);
+    await updateGroup(userAccess.userId, parsed);
     revalidatePath("/admin/rbac");
     return { ok: true };
   } catch (err) {
@@ -108,9 +108,9 @@ export async function updateGroupAction(
 
 export async function deleteGroupAction(id: number): Promise<RbacActionResult> {
   try {
-    const actor = await assertPermission(PERMISSIONS.RBAC_DELETE);
+    const userAccess = await assertPermission(PERMISSIONS.RBAC_DELETE);
     const parsed = deleteByIdSchema.parse({ id });
-    await deleteGroup(actor.userId, parsed.id);
+    await deleteGroup(userAccess.userId, parsed.id);
     revalidatePath("/admin/rbac");
     return { ok: true };
   } catch (err) {
@@ -122,9 +122,9 @@ export async function createRoleAction(
   input: CreateRoleInput,
 ): Promise<RbacActionResult> {
   try {
-    const actor = await assertPermission(PERMISSIONS.RBAC_CREATE);
+    const userAccess = await assertPermission(PERMISSIONS.RBAC_CREATE);
     const parsed = createRoleSchema.parse(input);
-    await createRole(actor.userId, parsed);
+    await createRole(userAccess.userId, parsed);
     revalidatePath("/admin/rbac");
     return { ok: true };
   } catch (err) {
@@ -136,9 +136,9 @@ export async function updateRoleAction(
   input: UpdateRoleInput,
 ): Promise<RbacActionResult> {
   try {
-    const actor = await assertPermission(PERMISSIONS.RBAC_UPDATE);
+    const userAccess = await assertPermission(PERMISSIONS.RBAC_UPDATE);
     const parsed = updateRoleSchema.parse(input);
-    await updateRole(actor.userId, parsed);
+    await updateRole(userAccess.userId, parsed);
     revalidatePath("/admin/rbac");
     return { ok: true };
   } catch (err) {
@@ -148,9 +148,9 @@ export async function updateRoleAction(
 
 export async function deleteRoleAction(id: number): Promise<RbacActionResult> {
   try {
-    const actor = await assertPermission(PERMISSIONS.RBAC_DELETE);
+    const userAccess = await assertPermission(PERMISSIONS.RBAC_DELETE);
     const parsed = deleteByIdSchema.parse({ id });
-    await deleteRole(actor.userId, parsed.id);
+    await deleteRole(userAccess.userId, parsed.id);
     revalidatePath("/admin/rbac");
     return { ok: true };
   } catch (err) {
@@ -162,9 +162,9 @@ export async function createPermissionAction(
   input: CreatePermissionInput,
 ): Promise<RbacActionResult> {
   try {
-    const actor = await assertPermission(PERMISSIONS.RBAC_CREATE);
+    const userAccess = await assertPermission(PERMISSIONS.RBAC_CREATE);
     const parsed = createPermissionSchema.parse(input);
-    await createPermission(actor.userId, parsed);
+    await createPermission(userAccess.userId, parsed);
     revalidatePath("/admin/rbac");
     return { ok: true };
   } catch (err) {
@@ -176,9 +176,9 @@ export async function updatePermissionAction(
   input: UpdatePermissionInput,
 ): Promise<RbacActionResult> {
   try {
-    const actor = await assertPermission(PERMISSIONS.RBAC_UPDATE);
+    const userAccess = await assertPermission(PERMISSIONS.RBAC_UPDATE);
     const parsed = updatePermissionSchema.parse(input);
-    await updatePermission(actor.userId, parsed);
+    await updatePermission(userAccess.userId, parsed);
     revalidatePath("/admin/rbac");
     return { ok: true };
   } catch (err) {
@@ -190,9 +190,9 @@ export async function deletePermissionAction(
   id: number,
 ): Promise<RbacActionResult> {
   try {
-    const actor = await assertPermission(PERMISSIONS.RBAC_DELETE);
+    const userAccess = await assertPermission(PERMISSIONS.RBAC_DELETE);
     const parsed = deleteByIdSchema.parse({ id });
-    await deletePermission(actor.userId, parsed.id);
+    await deletePermission(userAccess.userId, parsed.id);
     revalidatePath("/admin/rbac");
     return { ok: true };
   } catch (err) {
@@ -204,9 +204,9 @@ export async function createUserAction(
   input: CreateUserInput,
 ): Promise<RbacActionResult> {
   try {
-    const actor = await assertPermission(PERMISSIONS.RBAC_CREATE);
+    const userAccess = await assertPermission(PERMISSIONS.RBAC_CREATE);
     const parsed = createUserSchema.parse(input);
-    const result = await createUser(actor.userId, parsed);
+    const result = await createUser(userAccess.userId, parsed);
     revalidatePath("/admin/rbac");
     revalidatePath("/admin/staff");
     return { ok: true, generatedPassword: result.generatedPassword };
@@ -219,9 +219,9 @@ export async function updateUserStatusAction(
   input: UpdateUserStatusInput,
 ): Promise<RbacActionResult> {
   try {
-    const actor = await assertPermission(PERMISSIONS.RBAC_UPDATE);
+    const userAccess = await assertPermission(PERMISSIONS.RBAC_UPDATE);
     const parsed = updateUserStatusSchema.parse(input);
-    await updateUserStatus(actor.userId, parsed);
+    await updateUserStatus(userAccess.userId, parsed);
     revalidatePath("/admin/rbac");
     revalidatePath("/admin/staff");
     return { ok: true };
@@ -234,9 +234,9 @@ export async function updateUserAccessAction(
   input: UpdateUserAccessInput,
 ): Promise<RbacActionResult> {
   try {
-    const actor = await assertPermission(PERMISSIONS.RBAC_UPDATE);
+    const userAccess = await assertPermission(PERMISSIONS.RBAC_UPDATE);
     const parsed = updateUserAccessSchema.parse(input);
-    await updateUserAccess(actor.userId, parsed);
+    await updateUserAccess(userAccess.userId, parsed);
     revalidatePath("/admin/rbac");
     revalidatePath("/admin/staff");
     return { ok: true };
@@ -249,9 +249,9 @@ export async function createPageAction(
   input: CreatePageInput,
 ): Promise<RbacActionResult> {
   try {
-    const actor = await assertPermission(PERMISSIONS.RBAC_CREATE);
+    const userAccess = await assertPermission(PERMISSIONS.RBAC_CREATE);
     const parsed = createPageSchema.parse(input);
-    await createPage(actor.userId, parsed);
+    await createPage(userAccess.userId, parsed);
     revalidatePath("/admin/rbac");
     return { ok: true };
   } catch (err) {
@@ -263,9 +263,9 @@ export async function updatePageAction(
   input: UpdatePageInput,
 ): Promise<RbacActionResult> {
   try {
-    const actor = await assertPermission(PERMISSIONS.RBAC_UPDATE);
+    const userAccess = await assertPermission(PERMISSIONS.RBAC_UPDATE);
     const parsed = updatePageSchema.parse(input);
-    await updatePage(actor.userId, parsed);
+    await updatePage(userAccess.userId, parsed);
     revalidatePath("/admin/rbac");
     return { ok: true };
   } catch (err) {
@@ -275,9 +275,9 @@ export async function updatePageAction(
 
 export async function deletePageAction(id: number): Promise<RbacActionResult> {
   try {
-    const actor = await assertPermission(PERMISSIONS.RBAC_DELETE);
+    const userAccess = await assertPermission(PERMISSIONS.RBAC_DELETE);
     const parsed = deleteByIdSchema.parse({ id });
-    await deletePage(actor.userId, parsed.id);
+    await deletePage(userAccess.userId, parsed.id);
     revalidatePath("/admin/rbac");
     return { ok: true };
   } catch (err) {

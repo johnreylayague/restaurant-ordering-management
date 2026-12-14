@@ -17,7 +17,7 @@ const settingsSchema = z.object({
 export async function updateRestaurantSettingsAction(
   input: z.infer<typeof settingsSchema>,
 ) {
-  const actor = await assertPermission(PERMISSIONS.SETTINGS_MANAGE);
+  const userAccess = await assertPermission(PERMISSIONS.SETTINGS_MANAGE);
   const parsed = settingsSchema.parse(input);
 
   await prisma.restaurantSettings.upsert({
@@ -31,7 +31,7 @@ export async function updateRestaurantSettingsAction(
   });
 
   await recordAuditLog({
-    actorId: actor.userId,
+    actorId: userAccess.userId,
     action: "SETTINGS_UPDATED",
     entityType: "RestaurantSettings",
     entityId: "1",

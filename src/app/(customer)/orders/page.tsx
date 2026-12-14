@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { FulfillmentType, OrderStatus, Prisma } from "@prisma/client";
 import { LuReceipt } from "react-icons/lu";
 import { prisma } from "@/lib/prisma";
-import { requireAuthenticatedActor } from "@/features/authentication/services/rbac";
+import { requireAuthenticatedUserAccess } from "@/features/authentication/services/rbac";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -47,7 +47,7 @@ interface CustomerOrdersPageProps {
 export default async function CustomerOrdersPage({
   searchParams,
 }: CustomerOrdersPageProps) {
-  const actor = await requireAuthenticatedActor("/sign-in");
+  const userAccess = await requireAuthenticatedUserAccess("/sign-in");
   const resolvedSearchParams = await searchParams;
   const { page, pageSize, skip, take } = parsePaginationParams(
     resolvedSearchParams,
@@ -58,7 +58,7 @@ export default async function CustomerOrdersPage({
   const fulfillmentParam = getQueryParam(resolvedSearchParams, "fulfillmentType");
 
   const profile = await prisma.customerProfile.findUnique({
-    where: { userId: actor.userId },
+    where: { userId: userAccess.userId },
   });
 
   const where: Prisma.OrderWhereInput = profile

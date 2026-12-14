@@ -25,7 +25,7 @@ const adjustStockSchema = z.object({
 export async function createInventoryItemAction(
   input: z.infer<typeof createInventoryItemSchema>,
 ) {
-  const actor = await assertPermission(PERMISSIONS.INVENTORY_ADJUST);
+  const userAccess = await assertPermission(PERMISSIONS.INVENTORY_ADJUST);
   const parsed = createInventoryItemSchema.parse(input);
 
   const item = await prisma.inventoryItem.create({
@@ -39,7 +39,7 @@ export async function createInventoryItemAction(
   });
 
   await recordAuditLog({
-    actorId: actor.userId,
+    actorId: userAccess.userId,
     action: "INVENTORY_ITEM_CREATED",
     entityType: "InventoryItem",
     entityId: String(item.id),
@@ -54,14 +54,14 @@ export async function createInventoryItemAction(
 export async function adjustStockAction(
   input: z.infer<typeof adjustStockSchema>,
 ) {
-  const actor = await assertPermission(PERMISSIONS.INVENTORY_ADJUST);
+  const userAccess = await assertPermission(PERMISSIONS.INVENTORY_ADJUST);
   const parsed = adjustStockSchema.parse(input);
 
   await manualStockAdjustment({
     inventoryItemId: parsed.inventoryItemId,
     quantityDelta: parsed.quantityDelta,
     reason: parsed.reason,
-    actorUserId: actor.userId,
+    actorUserId: userAccess.userId,
   });
 
   revalidatePath("/staff/inventory");

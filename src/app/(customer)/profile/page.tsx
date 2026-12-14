@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { requireAuthenticatedActor } from "@/features/authentication/services/rbac";
+import { requireAuthenticatedUserAccess } from "@/features/authentication/services/rbac";
 import { PageHeader } from "@/components/shared/page-header";
 import { AddressManager } from "@/features/customers/components/address-manager";
 import { PaginationControls } from "@/components/shared/pagination-controls";
@@ -24,7 +24,7 @@ interface CustomerProfilePageProps {
 export default async function CustomerProfilePage({
   searchParams,
 }: CustomerProfilePageProps) {
-  const actor = await requireAuthenticatedActor("/sign-in");
+  const userAccess = await requireAuthenticatedUserAccess("/sign-in");
   const resolvedSearchParams = await searchParams;
   const { page, pageSize, skip, take } = parsePaginationParams(
     resolvedSearchParams,
@@ -33,7 +33,7 @@ export default async function CustomerProfilePage({
   const q = getQueryParam(resolvedSearchParams, "q");
 
   const profile = await prisma.customerProfile.findUnique({
-    where: { userId: actor.userId },
+    where: { userId: userAccess.userId },
     select: { id: true },
   });
 
@@ -77,11 +77,11 @@ export default async function CustomerProfilePage({
         <CardContent className="grid gap-2 text-sm sm:grid-cols-2">
           <div>
             <p className="text-xs text-muted-foreground">Name</p>
-            <p className="font-medium">{actor.name}</p>
+            <p className="font-medium">{userAccess.name}</p>
           </div>
           <div>
             <p className="text-xs text-muted-foreground">Email</p>
-            <p className="font-medium">{actor.email}</p>
+            <p className="font-medium">{userAccess.email}</p>
           </div>
         </CardContent>
       </Card>

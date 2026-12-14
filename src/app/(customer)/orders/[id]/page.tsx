@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { requireAuthenticatedActor } from "@/features/authentication/services/rbac";
+import { requireAuthenticatedUserAccess } from "@/features/authentication/services/rbac";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -24,10 +24,10 @@ export default async function CustomerOrderDetailPage({
   if (!Number.isInteger(orderId) || orderId <= 0) {
     notFound();
   }
-  const actor = await requireAuthenticatedActor("/sign-in");
+  const userAccess = await requireAuthenticatedUserAccess("/sign-in");
 
   const profile = await prisma.customerProfile.findUnique({
-    where: { userId: actor.userId },
+    where: { userId: userAccess.userId },
   });
 
   if (!profile) {

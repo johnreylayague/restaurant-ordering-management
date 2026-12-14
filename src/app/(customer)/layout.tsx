@@ -15,9 +15,9 @@ export default async function CustomerLayout({
 }: {
   children: ReactNode;
 }) {
-  const actor = await getCurrentUserAccess();
-  const canAccessStaffPortal = actor
-    ? hasAnyPermission(actor.permissions, [
+  const userAccess = await getCurrentUserAccess();
+  const canAccessStaffPortal = userAccess
+    ? hasAnyPermission(userAccess.permissions, [
         PERMISSIONS.ADMIN_ACCESS,
         PERMISSIONS.POS_ACCESS,
         PERMISSIONS.KDS_ACCESS,
@@ -47,7 +47,7 @@ export default async function CustomerLayout({
             <Link href="/menu" className="transition-colors hover:text-foreground">
               Menu
             </Link>
-            {actor && (
+            {userAccess && (
               <Link href="/orders" className="transition-colors hover:text-foreground">
                 Orders
               </Link>
@@ -64,8 +64,8 @@ export default async function CustomerLayout({
 
           <div className="flex items-center gap-2">
             <ModeToggle />
-            {actor ? (
-              <UserMenu name={actor.name} email={actor.email} />
+            {userAccess ? (
+              <UserMenu name={userAccess.name} email={userAccess.email} />
             ) : (
               <>
                 <Link

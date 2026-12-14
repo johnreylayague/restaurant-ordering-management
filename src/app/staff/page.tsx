@@ -72,7 +72,7 @@ interface AdminDashboardPageProps {
 export default async function AdminDashboardPage({
   searchParams,
 }: AdminDashboardPageProps) {
-  const actor = await requirePermissionOrRedirect(PERMISSIONS.STAFF_ACCESS, "/");
+  const userAccess = await requirePermissionOrRedirect(PERMISSIONS.STAFF_ACCESS, "/");
   const resolvedSearchParams = await searchParams;
   const { page, pageSize, skip, take } = parsePaginationParams(
     resolvedSearchParams,
@@ -94,10 +94,10 @@ export default async function AdminDashboardPage({
   }
   const hasFilter = Boolean(q || orderWhere.status || orderWhere.paymentStatus);
 
-  const canAccessKds = hasPermission(actor.permissions, PERMISSIONS.KDS_ACCESS);
-  const canAccessPos = hasPermission(actor.permissions, PERMISSIONS.POS_ACCESS);
+  const canAccessKds = hasPermission(userAccess.permissions, PERMISSIONS.KDS_ACCESS);
+  const canAccessPos = hasPermission(userAccess.permissions, PERMISSIONS.POS_ACCESS);
   const canManageOrders = hasPermission(
-    actor.permissions,
+    userAccess.permissions,
     PERMISSIONS.ORDERS_MANAGE,
   );
 

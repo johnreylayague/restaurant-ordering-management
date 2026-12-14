@@ -26,11 +26,11 @@ interface AdminTablesPageProps {
 export default async function AdminTablesPage({
   searchParams,
 }: AdminTablesPageProps) {
-  const actor = await requirePermissionOrRedirect(
+  const userAccess = await requirePermissionOrRedirect(
     PERMISSIONS.TABLES_VIEW,
     "/staff",
   );
-  const canManage = actor.permissions.has(PERMISSIONS.TABLES_MANAGE);
+  const canManage = userAccess.permissions.has(PERMISSIONS.TABLES_MANAGE);
   const resolvedSearchParams = await searchParams;
   const { page, pageSize, skip, take } = parsePaginationParams(
     resolvedSearchParams,

@@ -16,19 +16,19 @@ export default async function AuthLayout({
 }: {
   children: ReactNode;
 }) {
-  const actor = await getCurrentUserAccess();
-  if (actor) {
-    if (hasPermission(actor.permissions, PERMISSIONS.ADMIN_ACCESS)) {
+  const userAccess = await getCurrentUserAccess();
+  if (userAccess) {
+    if (hasPermission(userAccess.permissions, PERMISSIONS.ADMIN_ACCESS)) {
       redirect("/admin/staff");
     }
-    if (hasPermission(actor.permissions, PERMISSIONS.STAFF_ACCESS)) {
-      if (actor.roles.includes(ROLE_SLUGS.KITCHEN)) {
+    if (hasPermission(userAccess.permissions, PERMISSIONS.STAFF_ACCESS)) {
+      if (userAccess.roles.includes(ROLE_SLUGS.KITCHEN)) {
         redirect("/staff/kds");
       }
-      if (actor.roles.includes(ROLE_SLUGS.CASHIER)) {
+      if (userAccess.roles.includes(ROLE_SLUGS.CASHIER)) {
         redirect("/staff/pos");
       }
-      if (actor.roles.includes(ROLE_SLUGS.RIDER)) {
+      if (userAccess.roles.includes(ROLE_SLUGS.RIDER)) {
         redirect("/staff/delivery");
       }
       redirect("/staff");

@@ -33,7 +33,7 @@ export default async function CustomerMenuPage({
   const q = getQueryParam(resolvedSearchParams, "q").toLowerCase();
   const categoryParam = getQueryParam(resolvedSearchParams, "category");
 
-  const [categories, actor, openSessions] = await Promise.all([
+  const [categories, userAccess, openSessions] = await Promise.all([
     listActiveCategoriesWithProducts(),
     getCurrentUserAccess(),
     prisma.diningSession.findMany({
@@ -44,9 +44,9 @@ export default async function CustomerMenuPage({
   ]);
 
   let savedAddresses: { id: number; label: string; summary: string }[] = [];
-  if (actor) {
+  if (userAccess) {
     const profile = await prisma.customerProfile.findUnique({
-      where: { userId: actor.userId },
+      where: { userId: userAccess.userId },
       include: { addresses: { orderBy: { isDefault: "desc" } } },
     });
     savedAddresses =
@@ -168,7 +168,7 @@ export default async function CustomerMenuPage({
       <CustomerMenuClient
         categories={serializedCategories}
         hasActiveFilters={Boolean(q || categoryParam)}
-        isSignedIn={Boolean(actor)}
+        isSignedIn={Boolean(userAccess)}
         savedAddresses={savedAddresses}
         openSessions={openSessions.map((s) => ({
           id: s.id,

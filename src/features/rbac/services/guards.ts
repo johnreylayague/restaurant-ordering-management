@@ -8,7 +8,7 @@ import {
 } from "@/features/authentication/constants/permissions";
 import {
   getCurrentUserAccess,
-  type AuthenticatedActor,
+  type AuthenticatedUserAccess,
 } from "@/features/authentication/services/rbac";
 
 const LOGIN_URL = "/sign-in";
@@ -32,8 +32,8 @@ export function normalizePathCandidates(pathname: string): string[] {
 }
 
 export type ActionPermissionResult =
-  | { actor: AuthenticatedActor; error?: never }
-  | { actor?: never; error: NextResponse };
+  | { userAccess: AuthenticatedUserAccess; error?: never }
+  | { userAccess?: never; error: NextResponse };
 
 /**
  * API / Route Handler guard matching RBAC_ARCHITECTURE.md Section 4.
@@ -43,8 +43,8 @@ export type ActionPermissionResult =
 export async function requireActionPermission(
   permissionKey: PermissionCode,
 ): Promise<ActionPermissionResult> {
-  const actor = await getCurrentUserAccess();
-  if (!actor) {
+  const userAccess = await getCurrentUserAccess();
+  if (!userAccess) {
     return {
       error: NextResponse.json(
         {
@@ -57,7 +57,7 @@ export async function requireActionPermission(
     };
   }
 
-  if (!hasPermission(actor.permissions, permissionKey)) {
+  if (!hasPermission(userAccess.permissions, permissionKey)) {
     return {
       error: NextResponse.json(
         {
@@ -69,7 +69,7 @@ export async function requireActionPermission(
     };
   }
 
-  return { actor };
+  return { userAccess };
 }
 
 /**
@@ -82,7 +82,7 @@ export async function requirePagePermission(
   permissionKey: PermissionCode,
   pathname: string,
   search = "",
-): Promise<AuthenticatedActor> {
+): Promise<AuthenticatedUserAccess> {
   const candidates = normalizePathCandidates(pathname);
   const page = await prisma.page.findFirst({
     where: { pathPattern: { in: candidates } },
@@ -93,19 +93,19 @@ export async function requirePagePermission(
     notFound();
   }
 
-  const actor = await getCurrentUserAccess();
-  if (!actor) {
+  const userAccess = await getCurrentUserAccess();
+  if (!userAccess) {
     const normalizedSearch =
       search && !search.startsWith("?") ? `?${search}` : search;
     const nextPath = `${pathname}${normalizedSearch}`;
     redirect(`${LOGIN_URL}?next=${encodeURIComponent(nextPath)}`);
   }
 
-  if (!hasPermission(actor.permissions, permissionKey)) {
+  if (!hasPermission(userAccess.permissions, permissionKey)) {
     redirect(FORBIDDEN_URL);
   }
 
-  return actor;
+  return userAccess;
 }
 
 /**

@@ -27,8 +27,8 @@ const transitionSchema = z.object({
 export async function transitionOrderStatusAction(
   input: z.infer<typeof transitionSchema>,
 ) {
-  const actor = await getCurrentUserAccess();
-  if (!actor) {
+  const userAccess = await getCurrentUserAccess();
+  if (!userAccess) {
     throw new Error("UNAUTHORIZED: Authentication required.");
   }
 
@@ -39,19 +39,19 @@ export async function transitionOrderStatusAction(
       ? [PERMISSIONS.ORDERS_MANAGE, PERMISSIONS.KDS_ACCESS]
       : [PERMISSIONS.ORDERS_MANAGE];
 
-  if (!hasAnyPermission(actor.permissions, allowedPermissions)) {
+  if (!hasAnyPermission(userAccess.permissions, allowedPermissions)) {
     throw new Error("FORBIDDEN: Insufficient permissions to update order status.");
   }
 
   const updated = await transitionOrderStatus({
     orderId: parsed.orderId,
     toStatus: parsed.toStatus,
-    changedByUserId: actor.userId,
+    changedByUserId: userAccess.userId,
     reason: parsed.reason ?? null,
   });
 
   await recordAuditLog({
-    actorId: actor.userId,
+    actorId: userAccess.userId,
     action: "ORDER_STATUS_UPDATED",
     entityType: "Order",
     entityId: String(updated.id),

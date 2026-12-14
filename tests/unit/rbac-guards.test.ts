@@ -59,7 +59,7 @@ describe("RBAC Guards", () => {
     it("returns 401 JSON when unauthenticated", async () => {
       mockgetCurrentUserAccess.mockResolvedValue(null);
       const res = await requireActionPermission(PERMISSIONS.ADMIN_ACCESS);
-      expect(res.actor).toBeUndefined();
+      expect(res.userAccess).toBeUndefined();
       expect(res.error?.status).toBe(401);
       const body = await res.error?.json();
       expect(body).toEqual({
@@ -78,7 +78,7 @@ describe("RBAC Guards", () => {
         permissions: new Set(["portal.customer.access"]),
       });
       const res = await requireActionPermission(PERMISSIONS.ADMIN_ACCESS);
-      expect(res.actor).toBeUndefined();
+      expect(res.userAccess).toBeUndefined();
       expect(res.error?.status).toBe(403);
       const body = await res.error?.json();
       expect(body).toEqual({
@@ -87,18 +87,18 @@ describe("RBAC Guards", () => {
       });
     });
 
-    it("returns actor when authorized", async () => {
-      const actor = {
+    it("returns userAccess when authorized", async () => {
+      const userAccess = {
         userId: "u1",
         email: "a@b.com",
         name: "Test",
         roles: ["admin"],
         permissions: new Set([PERMISSIONS.ADMIN_ACCESS]),
       };
-      mockgetCurrentUserAccess.mockResolvedValue(actor);
+      mockgetCurrentUserAccess.mockResolvedValue(userAccess);
       const res = await requireActionPermission(PERMISSIONS.ADMIN_ACCESS);
       expect(res.error).toBeUndefined();
-      expect(res.actor).toEqual(actor);
+      expect(res.userAccess).toEqual(userAccess);
     });
   });
 
@@ -137,8 +137,8 @@ describe("RBAC Guards", () => {
       ).rejects.toThrow("NEXT_REDIRECT:/403");
     });
 
-    it("returns actor when page is active and user has permission", async () => {
-      const actor = {
+    it("returns userAccess when page is active and user has permission", async () => {
+      const userAccess = {
         userId: "u1",
         email: "a@b.com",
         name: "Test",
@@ -146,10 +146,10 @@ describe("RBAC Guards", () => {
         permissions: new Set([PERMISSIONS.ADMIN_ACCESS]),
       };
       mockFindFirst.mockResolvedValue({ isActive: true });
-      mockgetCurrentUserAccess.mockResolvedValue(actor);
+      mockgetCurrentUserAccess.mockResolvedValue(userAccess);
       await expect(
         requirePagePermission(PERMISSIONS.ADMIN_ACCESS, "/admin/rbac"),
-      ).resolves.toEqual(actor);
+      ).resolves.toEqual(userAccess);
     });
   });
 

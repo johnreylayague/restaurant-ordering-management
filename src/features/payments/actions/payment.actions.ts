@@ -23,12 +23,12 @@ const refundSchema = z.object({
 export async function recordCashPaymentAction(
   input: z.infer<typeof cashPaymentSchema>,
 ) {
-  const actor = await assertPermission(PERMISSIONS.PAYMENTS_MANAGE);
+  const userAccess = await assertPermission(PERMISSIONS.PAYMENTS_MANAGE);
   const parsed = cashPaymentSchema.parse(input);
   const result = await recordCashPayment({
     orderId: parsed.orderId,
     amount: parsed.amount,
-    recordedByUserId: actor.userId,
+    recordedByUserId: userAccess.userId,
   });
   revalidatePath("/staff/orders");
   revalidatePath("/staff/pos");
@@ -36,13 +36,13 @@ export async function recordCashPaymentAction(
 }
 
 export async function issueRefundAction(input: z.infer<typeof refundSchema>) {
-  const actor = await assertPermission(PERMISSIONS.PAYMENTS_MANAGE);
+  const userAccess = await assertPermission(PERMISSIONS.PAYMENTS_MANAGE);
   const parsed = refundSchema.parse(input);
   const refund = await issueRefund({
     paymentId: parsed.paymentId,
     amount: parsed.amount,
     reason: parsed.reason,
-    processedByUserId: actor.userId,
+    processedByUserId: userAccess.userId,
   });
   revalidatePath("/staff/orders");
   return { refundId: refund.id };

@@ -24,7 +24,7 @@ function firstString(
 export default async function AdminRbacPage({
   searchParams,
 }: AdminRbacPageProps) {
-  const actor = await requirePermissionOrRedirect(PERMISSIONS.RBAC_VIEW, "/");
+  const userAccess = await requirePermissionOrRedirect(PERMISSIONS.RBAC_VIEW, "/");
   const sp = await searchParams;
 
   const data = await getRbacDashboardData({
@@ -47,11 +47,11 @@ export default async function AdminRbacPage({
       />
       <RbacDashboard
         data={data}
-        currentUserId={actor.userId}
+        currentUserId={userAccess.userId}
         searchParams={sp}
-        canCreate={actor.permissions.has(PERMISSIONS.RBAC_CREATE)}
-        canUpdate={actor.permissions.has(PERMISSIONS.RBAC_UPDATE)}
-        canDelete={actor.permissions.has(PERMISSIONS.RBAC_DELETE)}
+        canCreate={userAccess.permissions.has(PERMISSIONS.RBAC_CREATE)}
+        canUpdate={userAccess.permissions.has(PERMISSIONS.RBAC_UPDATE)}
+        canDelete={userAccess.permissions.has(PERMISSIONS.RBAC_DELETE)}
       />
     </div>
   );

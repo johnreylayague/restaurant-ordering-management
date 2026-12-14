@@ -23,17 +23,17 @@ import {
 } from "@/features/orders/schemas/order.schema";
 
 export async function placeCustomerOrderAction(input: CustomerCheckoutInput) {
-  const actor = await getCurrentUserAccess();
-  if (!actor) {
+  const userAccess = await getCurrentUserAccess();
+  if (!userAccess) {
     throw new Error("UNAUTHORIZED: Please sign in to place an order.");
   }
 
   const parsed = customerCheckoutSchema.parse(input);
 
   const profile = await prisma.customerProfile.upsert({
-    where: { userId: actor.userId },
+    where: { userId: userAccess.userId },
     update: {},
-    create: { userId: actor.userId, fullName: actor.name },
+    create: { userId: userAccess.userId, fullName: userAccess.name },
   });
 
   let deliveryAddressSnapshot: Record<string, unknown> | null = null;
@@ -47,7 +47,7 @@ export async function placeCustomerOrderAction(input: CustomerCheckoutInput) {
       }
       deliveryAddressSnapshot = {
         label: addr.label,
-        recipientName: actor.name,
+        recipientName: userAccess.name,
         street: addr.street,
         barangay: addr.barangay,
         city: addr.city,
@@ -57,7 +57,7 @@ export async function placeCustomerOrderAction(input: CustomerCheckoutInput) {
       };
     } else if (parsed.deliveryAddressText && parsed.deliveryAddressText.length >= 5) {
       deliveryAddressSnapshot = {
-        recipientName: actor.name,
+        recipientName: userAccess.name,
         streetAddress: parsed.deliveryAddressText,
       };
     } else {
@@ -70,7 +70,7 @@ export async function placeCustomerOrderAction(input: CustomerCheckoutInput) {
       source: "WEBSITE",
       fulfillmentType: parsed.fulfillmentType,
       customerProfileId: profile.id,
-      createdByUserId: actor.userId,
+      createdByUserId: userAccess.userId,
       diningSessionId: parsed.diningSessionId ?? null,
       notes: parsed.notes ?? null,
       deliveryAddressSnapshot,
@@ -81,7 +81,7 @@ export async function placeCustomerOrderAction(input: CustomerCheckoutInput) {
       await initiateAndVerifyPlaceholderOnlinePayment({
         orderId: order.id,
         idempotencyKey: `web-${order.id}-${randomUUID()}`,
-        actorUserId: actor.userId,
+        actorUserId: userAccess.userId,
       });
     }
 
@@ -95,7 +95,7 @@ export async function placeCustomerOrderAction(input: CustomerCheckoutInput) {
       totalAmount: Number(order.totalAmount),
     };
   } catch (error) {
-    logger.error({ err: error, userId: actor.userId }, "Customer checkout failed");
+    logger.error({ err: error, userId: userAccess.userId }, "Customer checkout failed");
     if (error instanceof Error) {
       throw new Error(error.message);
     }
@@ -104,7 +104,7 @@ export async function placeCustomerOrderAction(input: CustomerCheckoutInput) {
 }
 
 export async function placePosOrderAction(input: PosOrderInput) {
-  const actor = await assertPermission(PERMISSIONS.POS_ACCESS);
+  const userAccess = await assertPermission(PERMISSIONS.POS_ACCESS);
   const parsed = posOrderSchema.parse(input);
 
   const deliveryAddressSnapshot =
@@ -116,7 +116,7 @@ export async function placePosOrderAction(input: PosOrderInput) {
     const order = await createOrder({
       source: "POS",
       fulfillmentType: parsed.fulfillmentType,
-      createdByUserId: actor.userId,
+      createdByUserId: userAccess.userId,
       diningSessionId: parsed.diningSessionId ?? null,
       discountAmount: parsed.discountAmount,
       notes: parsed.notes ?? null,
@@ -129,13 +129,13 @@ export async function placePosOrderAction(input: PosOrderInput) {
       const paymentResult = await recordCashPayment({
         orderId: order.id,
         amount: parsed.cashTendered,
-        recordedByUserId: actor.userId,
+        recordedByUserId: userAccess.userId,
       });
       changeDue = paymentResult.changeDue;
     }
 
     await recordAuditLog({
-      actorId: actor.userId,
+      actorId: userAccess.userId,
       action: "POS_ORDER_CREATED",
       entityType: "Order",
       entityId: String(order.id),
@@ -158,7 +158,7 @@ export async function placePosOrderAction(input: PosOrderInput) {
       changeDue,
     };
   } catch (error) {
-    logger.error({ err: error, userId: actor.userId }, "POS order failed");
+    logger.error({ err: error, userId: userAccess.userId }, "POS order failed");
     if (error instanceof Error) {
       throw new Error(error.message);
     }

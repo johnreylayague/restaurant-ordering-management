@@ -19,16 +19,16 @@ const addressSchema = z.object({
 export type CustomerAddressInput = z.infer<typeof addressSchema>;
 
 export async function createCustomerAddressAction(input: CustomerAddressInput) {
-  const actor = await getCurrentUserAccess();
-  if (!actor) {
+  const userAccess = await getCurrentUserAccess();
+  if (!userAccess) {
     throw new Error("UNAUTHORIZED: Authentication required.");
   }
   const parsed = addressSchema.parse(input);
 
   const profile = await prisma.customerProfile.upsert({
-    where: { userId: actor.userId },
+    where: { userId: userAccess.userId },
     update: {},
-    create: { userId: actor.userId, fullName: actor.name },
+    create: { userId: userAccess.userId, fullName: userAccess.name },
   });
 
   if (parsed.isDefault) {
@@ -58,14 +58,14 @@ export async function createCustomerAddressAction(input: CustomerAddressInput) {
 }
 
 export async function deleteCustomerAddressAction(addressId: number) {
-  const actor = await getCurrentUserAccess();
-  if (!actor) {
+  const userAccess = await getCurrentUserAccess();
+  if (!userAccess) {
     throw new Error("UNAUTHORIZED: Authentication required.");
   }
   const id = z.coerce.number().int().positive().parse(addressId);
 
   const profile = await prisma.customerProfile.findUnique({
-    where: { userId: actor.userId },
+    where: { userId: userAccess.userId },
   });
   if (!profile) {
     throw new Error("Customer profile not found.");

@@ -7,7 +7,7 @@ import {
   PERMISSIONS,
   hasPermission,
 } from "@/features/authentication/constants/permissions";
-import { requireAuthenticatedActor } from "@/features/authentication/services/rbac";
+import { requireAuthenticatedUserAccess } from "@/features/authentication/services/rbac";
 import {
   buildNavTree,
   getUserAccessiblePages,
@@ -21,13 +21,13 @@ export default async function AdminLayout({
 }: {
   children: ReactNode;
 }) {
-  const actor = await requireAuthenticatedActor("/admin/sign-in");
-  if (!hasPermission(actor.permissions, PERMISSIONS.ADMIN_ACCESS)) {
+  const userAccess = await requireAuthenticatedUserAccess("/admin/sign-in");
+  if (!hasPermission(userAccess.permissions, PERMISSIONS.ADMIN_ACCESS)) {
     redirect("/");
   }
 
   const accessiblePages = await getUserAccessiblePages(
-    actor.userId,
+    userAccess.userId,
     "portal.admin.access",
   );
   const adminNavItems = buildNavTree(
@@ -56,10 +56,10 @@ export default async function AdminLayout({
         <div className="space-y-2 border-t p-3">
           <div className="px-2 py-1">
             <p className="truncate text-xs font-medium text-foreground">
-              {actor.name}
+              {userAccess.name}
             </p>
             <p className="truncate text-xs text-muted-foreground">
-              {actor.email}
+              {userAccess.email}
             </p>
           </div>
           <Link

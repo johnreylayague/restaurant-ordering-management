@@ -7,7 +7,7 @@ import {
   PERMISSIONS,
   hasPermission,
 } from "@/features/authentication/constants/permissions";
-import { requireAuthenticatedActor } from "@/features/authentication/services/rbac";
+import { requireAuthenticatedUserAccess } from "@/features/authentication/services/rbac";
 import {
   buildNavTree,
   getUserAccessiblePages,
@@ -21,20 +21,20 @@ export default async function StaffLayout({
 }: {
   children: ReactNode;
 }) {
-  const actor = await requireAuthenticatedActor("/staff/sign-in");
-  if (!hasPermission(actor.permissions, PERMISSIONS.STAFF_ACCESS)) {
+  const userAccess = await requireAuthenticatedUserAccess("/staff/sign-in");
+  if (!hasPermission(userAccess.permissions, PERMISSIONS.STAFF_ACCESS)) {
     redirect("/");
   }
 
-  const isAdmin = hasPermission(actor.permissions, PERMISSIONS.ADMIN_ACCESS);
+  const isAdmin = hasPermission(userAccess.permissions, PERMISSIONS.ADMIN_ACCESS);
   const canAccessDashboard = hasPermission(
-    actor.permissions,
+    userAccess.permissions,
     PERMISSIONS.STAFF_ACCESS,
   );
-  const canAccessPos = hasPermission(actor.permissions, PERMISSIONS.POS_ACCESS);
-  const canAccessKds = hasPermission(actor.permissions, PERMISSIONS.KDS_ACCESS);
+  const canAccessPos = hasPermission(userAccess.permissions, PERMISSIONS.POS_ACCESS);
+  const canAccessKds = hasPermission(userAccess.permissions, PERMISSIONS.KDS_ACCESS);
   const canViewDelivery = hasPermission(
-    actor.permissions,
+    userAccess.permissions,
     PERMISSIONS.DELIVERY_VIEW,
   );
   const staffHomeHref = canAccessDashboard
@@ -45,7 +45,7 @@ export default async function StaffLayout({
         ? "/staff/delivery"
         : "/staff/pos";
   const accessiblePages = await getUserAccessiblePages(
-    actor.userId,
+    userAccess.userId,
     "portal.staff.access",
   );
   const staffNavItems = buildNavTree(
@@ -76,10 +76,10 @@ export default async function StaffLayout({
         <div className="space-y-2 border-t p-3">
           <div className="px-2 py-1">
             <p className="truncate text-xs font-medium text-foreground">
-              {actor.name}
+              {userAccess.name}
             </p>
             <p className="truncate text-xs text-muted-foreground">
-              {actor.email}
+              {userAccess.email}
             </p>
           </div>
           {isAdmin && (

@@ -44,12 +44,12 @@ export async function createDiningTableAction(
 export async function openDiningSessionAction(
   input: z.infer<typeof openSessionSchema>,
 ) {
-  const actor = await assertPermission(PERMISSIONS.TABLES_MANAGE);
+  const userAccess = await assertPermission(PERMISSIONS.TABLES_MANAGE);
   const parsed = openSessionSchema.parse(input);
   const session = await openDiningSession({
     diningTableId: parsed.diningTableId,
     guestCount: parsed.guestCount,
-    openedByUserId: actor.userId,
+    openedByUserId: userAccess.userId,
   });
   revalidatePath("/staff/tables");
   revalidatePath("/staff/pos");
@@ -59,11 +59,11 @@ export async function openDiningSessionAction(
 export async function closeDiningSessionAction(
   input: z.infer<typeof closeSessionSchema>,
 ) {
-  const actor = await assertPermission(PERMISSIONS.TABLES_MANAGE);
+  const userAccess = await assertPermission(PERMISSIONS.TABLES_MANAGE);
   const parsed = closeSessionSchema.parse(input);
   await closeDiningSession({
     diningSessionId: parsed.diningSessionId,
-    closedByUserId: actor.userId,
+    closedByUserId: userAccess.userId,
   });
   revalidatePath("/staff/tables");
   revalidatePath("/staff/pos");

@@ -17,14 +17,14 @@ export async function verifyPortalAccessAction(portal: LoginPortal): Promise<
   | { ok: false; error: string }
 > {
   const parsedPortal = portalSchema.parse(portal);
-  const actor = await getCurrentUserAccess();
+  const userAccess = await getCurrentUserAccess();
 
-  if (!actor) {
+  if (!userAccess) {
     return { ok: false, error: "Authentication session not found." };
   }
 
   if (parsedPortal === "admin") {
-    if (!hasPermission(actor.permissions, PERMISSIONS.ADMIN_ACCESS)) {
+    if (!hasPermission(userAccess.permissions, PERMISSIONS.ADMIN_ACCESS)) {
       return {
         ok: false,
         error: "This portal requires the admin.access permission.",
@@ -34,26 +34,26 @@ export async function verifyPortalAccessAction(portal: LoginPortal): Promise<
   }
 
   if (parsedPortal === "staff") {
-    if (!hasPermission(actor.permissions, PERMISSIONS.STAFF_ACCESS)) {
+    if (!hasPermission(userAccess.permissions, PERMISSIONS.STAFF_ACCESS)) {
       return {
         ok: false,
         error: "This portal requires the staff.access permission.",
       };
     }
 
-    if (actor.roles.includes(ROLE_SLUGS.KITCHEN)) {
+    if (userAccess.roles.includes(ROLE_SLUGS.KITCHEN)) {
       return { ok: true, redirectTo: "/staff/kds" };
     }
-    if (actor.roles.includes(ROLE_SLUGS.CASHIER)) {
+    if (userAccess.roles.includes(ROLE_SLUGS.CASHIER)) {
       return { ok: true, redirectTo: "/staff/pos" };
     }
-    if (actor.roles.includes(ROLE_SLUGS.RIDER)) {
+    if (userAccess.roles.includes(ROLE_SLUGS.RIDER)) {
       return { ok: true, redirectTo: "/staff/delivery" };
     }
     return { ok: true, redirectTo: "/staff" };
   }
 
-  if (!hasPermission(actor.permissions, PERMISSIONS.CUSTOMER_ACCESS)) {
+  if (!hasPermission(userAccess.permissions, PERMISSIONS.CUSTOMER_ACCESS)) {
     return {
       ok: false,
       error: "This portal requires the customer.access permission.",

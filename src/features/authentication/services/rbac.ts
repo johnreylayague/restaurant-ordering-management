@@ -9,7 +9,7 @@ import {
 } from "@/features/authentication/constants/permissions";
 import { getUserEffectiveAccess } from "@/features/rbac/services/evaluator";
 
-export interface AuthenticatedActor {
+export interface AuthenticatedUserAccess {
   userId: string;
   email: string;
   name: string;
@@ -17,7 +17,7 @@ export interface AuthenticatedActor {
   permissions: Set<string>;
 }
 
-export const getCurrentUserAccess = cache(async (): Promise<AuthenticatedActor | null> => {
+export const getCurrentUserAccess = cache(async (): Promise<AuthenticatedUserAccess | null> => {
   const session = await auth.api.getSession({
     headers: await headers(),
   });
@@ -37,36 +37,36 @@ export const getCurrentUserAccess = cache(async (): Promise<AuthenticatedActor |
   };
 });
 
-export async function requireAuthenticatedActor(
+export async function requireAuthenticatedUserAccess(
   redirectTo = "/sign-in",
-): Promise<AuthenticatedActor> {
-  const actor = await getCurrentUserAccess();
-  if (!actor) {
+): Promise<AuthenticatedUserAccess> {
+  const userAccess = await getCurrentUserAccess();
+  if (!userAccess) {
     redirect(redirectTo);
   }
-  return actor;
+  return userAccess;
 }
 
 export async function requirePermissionOrRedirect(
   permission: PermissionCode,
   unauthorizedRedirect = "/",
-): Promise<AuthenticatedActor> {
-  const actor = await requireAuthenticatedActor("/sign-in");
-  if (!hasPermission(actor.permissions, permission)) {
+): Promise<AuthenticatedUserAccess> {
+  const userAccess = await requireAuthenticatedUserAccess("/sign-in");
+  if (!hasPermission(userAccess.permissions, permission)) {
     redirect(unauthorizedRedirect);
   }
-  return actor;
+  return userAccess;
 }
 
 export async function assertPermission(
   permission: PermissionCode,
-): Promise<AuthenticatedActor> {
-  const actor = await getCurrentUserAccess();
-  if (!actor) {
+): Promise<AuthenticatedUserAccess> {
+  const userAccess = await getCurrentUserAccess();
+  if (!userAccess) {
     throw new Error("UNAUTHORIZED: Authentication required.");
   }
-  if (!hasPermission(actor.permissions, permission)) {
+  if (!hasPermission(userAccess.permissions, permission)) {
     throw new Error(`FORBIDDEN: Missing permission ${permission}.`);
   }
-  return actor;
+  return userAccess;
 }

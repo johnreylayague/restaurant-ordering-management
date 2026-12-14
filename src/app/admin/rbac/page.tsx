@@ -24,7 +24,12 @@ function firstString(
 export default async function AdminRbacPage({
   searchParams,
 }: AdminRbacPageProps) {
-  const userAccess = await requirePermissionOrRedirect(PERMISSIONS.RBAC_VIEW, "/");
+  const userAccess = await requirePermissionOrRedirect(
+    PERMISSIONS.RBAC_VIEW,
+    "/403",
+    "/admin/sign-in",
+    "/admin/rbac",
+  );
   const sp = await searchParams;
 
   const data = await getRbacDashboardData({

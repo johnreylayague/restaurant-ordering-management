@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { LuLoader } from "react-icons/lu";
@@ -88,6 +88,12 @@ const PORTAL_META: Record<
 
 export function SignInForm({ portal = "customer" }: { portal?: LoginPortal }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const rawNext = searchParams.get("next");
+  const safeNext =
+    rawNext && rawNext.startsWith("/") && !rawNext.startsWith("//")
+      ? rawNext
+      : null;
   const [serverError, setServerError] = useState<string | null>(null);
   const meta = PORTAL_META[portal];
 
@@ -127,7 +133,7 @@ export function SignInForm({ portal = "customer" }: { portal?: LoginPortal }) {
     }
 
     toast.success("Welcome back!");
-    router.push(portalCheck.redirectTo);
+    router.push(safeNext ?? portalCheck.redirectTo);
     router.refresh();
   }
 

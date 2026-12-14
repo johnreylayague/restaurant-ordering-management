@@ -1,8 +1,9 @@
 import "server-only";
 import { cache } from "react";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { redirect, notFound } from "next/navigation";
 import { auth } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
 import {
   hasPermission,
   type PermissionCode,
@@ -26,6 +27,15 @@ export const getCurrentUserAccess = cache(async (): Promise<AuthenticatedUserAcc
     return null;
   }
 
+  const dbUser = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { isActive: true },
+  });
+
+  if (!dbUser || !dbUser.isActive) {
+    return null;
+  }
+
   const access = await getUserEffectiveAccess(session.user.id);
 
   return {
@@ -37,11 +47,32 @@ export const getCurrentUserAccess = cache(async (): Promise<AuthenticatedUserAcc
   };
 });
 
+export async function requireActivePage(pathPattern: string): Promise<void> {
+  const normalized = pathPattern.endsWith("/") && pathPattern.length > 1
+    ? pathPattern.slice(0, -1)
+    : pathPattern;
+  const page = await prisma.page.findFirst({
+    where: {
+      pathPattern: { in: [pathPattern, normalized, `${normalized}/`] },
+    },
+    select: { isActive: true },
+  });
+
+  if (!page || !page.isActive) {
+    notFound();
+  }
+}
+
 export async function requireAuthenticatedUserAccess(
   redirectTo = "/sign-in",
+  currentPath?: string,
 ): Promise<AuthenticatedUserAccess> {
   const userAccess = await getCurrentUserAccess();
   if (!userAccess) {
+    if (currentPath && currentPath.startsWith("/") && !currentPath.startsWith("//")) {
+      const separator = redirectTo.includes("?") ? "&" : "?";
+      redirect(`${redirectTo}${separator}next=${encodeURIComponent(currentPath)}`);
+    }
     redirect(redirectTo);
   }
   return userAccess;
@@ -49,9 +80,14 @@ export async function requireAuthenticatedUserAccess(
 
 export async function requirePermissionOrRedirect(
   permission: PermissionCode,
-  unauthorizedRedirect = "/",
+  unauthorizedRedirect = "/403",
+  loginRedirect = "/sign-in",
+  currentPath?: string,
 ): Promise<AuthenticatedUserAccess> {
-  const userAccess = await requireAuthenticatedUserAccess("/sign-in");
+  if (currentPath) {
+    await requireActivePage(currentPath);
+  }
+  const userAccess = await requireAuthenticatedUserAccess(loginRedirect, currentPath);
   if (!hasPermission(userAccess.permissions, permission)) {
     redirect(unauthorizedRedirect);
   }

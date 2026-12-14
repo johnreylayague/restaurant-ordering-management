@@ -37,7 +37,12 @@ interface AdminReportsPageProps {
 export default async function AdminReportsPage({
   searchParams,
 }: AdminReportsPageProps) {
-  await requirePermissionOrRedirect(PERMISSIONS.REPORTS_VIEW, "/staff");
+  await requirePermissionOrRedirect(
+    PERMISSIONS.REPORTS_VIEW,
+    "/403",
+    "/sign-in",
+    "/staff/reports",
+  );
   const resolvedSearchParams = await searchParams;
   const { page, pageSize, skip, take } = parsePaginationParams(
     resolvedSearchParams,

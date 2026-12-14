@@ -17,7 +17,12 @@ interface PosPageProps {
 }
 
 export default async function PosPage({ searchParams }: PosPageProps) {
-  await requirePermissionOrRedirect(PERMISSIONS.POS_ACCESS, "/staff");
+  await requirePermissionOrRedirect(
+    PERMISSIONS.POS_ACCESS,
+    "/403",
+    "/sign-in",
+    "/staff/pos",
+  );
   const resolvedSearchParams = await searchParams;
   const { page, pageSize, skip, take } = parsePaginationParams(
     resolvedSearchParams,

@@ -24,7 +24,12 @@ interface KdsPageProps {
 }
 
 export default async function KdsPage({ searchParams }: KdsPageProps) {
-  await requirePermissionOrRedirect(PERMISSIONS.KDS_ACCESS, "/");
+  await requirePermissionOrRedirect(
+    PERMISSIONS.KDS_ACCESS,
+    "/403",
+    "/sign-in",
+    "/staff/kds",
+  );
   const resolvedSearchParams = await searchParams;
   const { page, pageSize, skip, take } = parsePaginationParams(
     resolvedSearchParams,

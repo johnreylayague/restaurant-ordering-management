@@ -21,7 +21,12 @@ interface AdminInventoryPageProps {
 export default async function AdminInventoryPage({
   searchParams,
 }: AdminInventoryPageProps) {
-  await requirePermissionOrRedirect(PERMISSIONS.INVENTORY_VIEW, "/staff");
+  await requirePermissionOrRedirect(
+    PERMISSIONS.INVENTORY_VIEW,
+    "/403",
+    "/sign-in",
+    "/staff/inventory",
+  );
   const resolvedSearchParams = await searchParams;
   const { page, pageSize, skip, take } = parsePaginationParams(
     resolvedSearchParams,

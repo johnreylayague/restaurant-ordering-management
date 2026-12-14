@@ -4,9 +4,9 @@ import { z } from "zod";
 import { getCurrentUserAccess } from "@/features/authentication/services/rbac";
 import {
   PERMISSIONS,
-  ROLE_SLUGS,
   hasPermission,
 } from "@/features/authentication/constants/permissions";
+import { getUserAccessiblePages } from "@/features/rbac/services/evaluator";
 
 const portalSchema = z.enum(["customer", "admin", "staff"]);
 
@@ -30,7 +30,11 @@ export async function verifyPortalAccessAction(portal: LoginPortal): Promise<
         error: "This portal requires the admin.access permission.",
       };
     }
-    return { ok: true, redirectTo: "/admin/staff" };
+    const pages = await getUserAccessiblePages(
+      userAccess.userId,
+      PERMISSIONS.ADMIN_ACCESS,
+    );
+    return { ok: true, redirectTo: pages[0]?.pathPattern ?? "/403" };
   }
 
   if (parsedPortal === "staff") {
@@ -41,16 +45,11 @@ export async function verifyPortalAccessAction(portal: LoginPortal): Promise<
       };
     }
 
-    if (userAccess.roles.includes(ROLE_SLUGS.KITCHEN)) {
-      return { ok: true, redirectTo: "/staff/kds" };
-    }
-    if (userAccess.roles.includes(ROLE_SLUGS.CASHIER)) {
-      return { ok: true, redirectTo: "/staff/pos" };
-    }
-    if (userAccess.roles.includes(ROLE_SLUGS.RIDER)) {
-      return { ok: true, redirectTo: "/staff/delivery" };
-    }
-    return { ok: true, redirectTo: "/staff" };
+    const pages = await getUserAccessiblePages(
+      userAccess.userId,
+      PERMISSIONS.STAFF_ACCESS,
+    );
+    return { ok: true, redirectTo: pages[0]?.pathPattern ?? "/403" };
   }
 
   if (!hasPermission(userAccess.permissions, PERMISSIONS.CUSTOMER_ACCESS)) {

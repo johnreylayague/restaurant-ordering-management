@@ -31,7 +31,12 @@ interface AdminCustomersPageProps {
 export default async function AdminCustomersPage({
   searchParams,
 }: AdminCustomersPageProps) {
-  await requirePermissionOrRedirect(PERMISSIONS.CUSTOMERS_VIEW, "/staff");
+  await requirePermissionOrRedirect(
+    PERMISSIONS.CUSTOMERS_VIEW,
+    "/403",
+    "/sign-in",
+    "/staff/customers",
+  );
   const resolvedSearchParams = await searchParams;
   const { page, pageSize, skip, take } = parsePaginationParams(
     resolvedSearchParams,

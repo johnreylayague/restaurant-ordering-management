@@ -14,7 +14,7 @@
       }
     ]
   },
-  "ts-lint-guard": {
+  "ts-typecheck-lint-guard": {
     "enabled": true,
     "PostToolUse": [
       {
@@ -22,8 +22,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "powershell -ExecutionPolicy Bypass -NoProfile -File ./scripts/ts-lint-guard.ps1",
-            "timeout": 20
+            "command": "powershell -ExecutionPolicy Bypass -NoProfile -File ./scripts/ts-typecheck-lint-guard.ps1",
+            "timeout": 45
           }
         ]
       }

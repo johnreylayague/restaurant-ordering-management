@@ -159,29 +159,50 @@ export const getPublicPages = cache(async (): Promise<EvaluatablePage[]> => {
   }));
 });
 
-/**
- * Pure filter for accessible pages given a user's permission set and optional navScopeKey.
- */
 export function filterAccessiblePages(
   pages: readonly EvaluatablePage[],
   userPermissions: ReadonlySet<string>,
   navScopeKey?: string,
 ): EvaluatablePage[] {
-  return pages.filter((page) => {
-    if (!page.isActive) return false;
+  if (userPermissions.size === 0) {
+    return [];
+  }
 
-    if (navScopeKey) {
-      if (
-        page.navPermissionCodes.length > 0 &&
-        !page.navPermissionCodes.includes(navScopeKey)
-      ) {
-        return false;
-      }
+  if (navScopeKey && !userPermissions.has(navScopeKey)) {
+    return [];
+  }
+
+  return pages.filter((page) => {
+    if (!page.isActive || page.isPublic) {
+      return false;
     }
 
-    if (page.isPublic) return true;
-    if (!page.requiredPermissionCode) return true;
-    return userPermissions.has(page.requiredPermissionCode);
+    const hasRequiredPermission = Boolean(page.requiredPermissionCode);
+    const hasNavPermissions = page.navPermissionCodes.length > 0;
+
+    if (!hasRequiredPermission && !hasNavPermissions) {
+      return false;
+    }
+
+    if (navScopeKey) {
+      if (hasNavPermissions && !page.navPermissionCodes.includes(navScopeKey)) {
+        return false;
+      }
+    } else if (
+      hasNavPermissions &&
+      !page.navPermissionCodes.some((code) => userPermissions.has(code))
+    ) {
+      return false;
+    }
+
+    if (
+      page.requiredPermissionCode &&
+      !userPermissions.has(page.requiredPermissionCode)
+    ) {
+      return false;
+    }
+
+    return true;
   });
 }
 
@@ -189,18 +210,24 @@ export const getUserAccessiblePages = cache(async (
   userId: string,
   navScopeKey?: string,
 ): Promise<EvaluatablePage[]> => {
-  const [permissions, rawPages] = await Promise.all([
-    getUserPermissions(userId),
-    prisma.page.findMany({
-      where: { isActive: true },
-      orderBy: [{ sortOrder: "asc" }, { displayName: "asc" }],
-      include: {
-        requiredPermission: { select: { code: true } },
-        parents: { select: { parentId: true } },
-        navPermissions: { include: { permission: { select: { code: true } } } },
-      },
-    }),
-  ]);
+  const permissions = await getUserPermissions(userId);
+  if (permissions.size === 0) {
+    return [];
+  }
+
+  if (navScopeKey && !permissions.has(navScopeKey)) {
+    return [];
+  }
+
+  const rawPages = await prisma.page.findMany({
+    where: { isActive: true, isPublic: false },
+    orderBy: [{ sortOrder: "asc" }, { displayName: "asc" }],
+    include: {
+      requiredPermission: { select: { code: true } },
+      parents: { select: { parentId: true } },
+      navPermissions: { include: { permission: { select: { code: true } } } },
+    },
+  });
 
   const mapped: EvaluatablePage[] = rawPages.map((p) => ({
     id: p.id,

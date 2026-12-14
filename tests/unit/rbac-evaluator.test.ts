@@ -79,6 +79,32 @@ describe("RBAC Evaluator", () => {
         parentIds: [],
         navPermissionCodes: ["portal.admin.access"],
       },
+      {
+        id: 5,
+        pathPattern: "/orphan",
+        displayName: "Orphan",
+        description: null,
+        sortOrder: 40,
+        isActive: true,
+        isPublic: false,
+        icon: null,
+        requiredPermissionCode: null,
+        parentIds: [],
+        navPermissionCodes: [],
+      },
+      {
+        id: 6,
+        pathPattern: "/staff",
+        displayName: "Staff Home",
+        description: null,
+        sortOrder: 50,
+        isActive: true,
+        isPublic: false,
+        icon: null,
+        requiredPermissionCode: null,
+        parentIds: [],
+        navPermissionCodes: ["portal.staff.access"],
+      },
     ];
 
     const perms = new Set(["portal.admin.access"]);
@@ -90,7 +116,17 @@ describe("RBAC Evaluator", () => {
     expect(adminScoped.map((p) => p.pathPattern)).toEqual(["/admin"]);
 
     const unscoped = filterAccessiblePages(pages, perms);
-    expect(unscoped.map((p) => p.pathPattern)).toEqual(["/admin", "/menu"]);
+    expect(unscoped.map((p) => p.pathPattern)).toEqual(["/admin"]);
+
+    const missingScope = filterAccessiblePages(
+      pages,
+      perms,
+      "portal.staff.access",
+    );
+    expect(missingScope).toEqual([]);
+
+    const emptyPerms = filterAccessiblePages(pages, new Set());
+    expect(emptyPerms).toEqual([]);
   });
 
   it("builds a recursive nav tree with active bubbling and cycle protection", () => {

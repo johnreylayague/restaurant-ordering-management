@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { getCurrentActor } from "@/features/authentication/services/rbac";
+import { getCurrentUserAccess } from "@/features/authentication/services/rbac";
 
 const addressSchema = z.object({
   label: z.string().trim().min(1, "Label is required").max(50),
@@ -19,7 +19,7 @@ const addressSchema = z.object({
 export type CustomerAddressInput = z.infer<typeof addressSchema>;
 
 export async function createCustomerAddressAction(input: CustomerAddressInput) {
-  const actor = await getCurrentActor();
+  const actor = await getCurrentUserAccess();
   if (!actor) {
     throw new Error("UNAUTHORIZED: Authentication required.");
   }
@@ -58,7 +58,7 @@ export async function createCustomerAddressAction(input: CustomerAddressInput) {
 }
 
 export async function deleteCustomerAddressAction(addressId: number) {
-  const actor = await getCurrentActor();
+  const actor = await getCurrentUserAccess();
   if (!actor) {
     throw new Error("UNAUTHORIZED: Authentication required.");
   }

@@ -6,7 +6,7 @@ import {
   PERMISSIONS,
   hasAnyPermission,
 } from "@/features/authentication/constants/permissions";
-import { getCurrentActor } from "@/features/authentication/services/rbac";
+import { getCurrentUserAccess } from "@/features/authentication/services/rbac";
 import { recordAuditLog } from "@/features/authentication/services/audit";
 import { transitionOrderStatus } from "@/features/orders/services/order-lifecycle.service";
 
@@ -27,7 +27,7 @@ const transitionSchema = z.object({
 export async function transitionOrderStatusAction(
   input: z.infer<typeof transitionSchema>,
 ) {
-  const actor = await getCurrentActor();
+  const actor = await getCurrentUserAccess();
   if (!actor) {
     throw new Error("UNAUTHORIZED: Authentication required.");
   }

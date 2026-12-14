@@ -7,7 +7,7 @@ import { logger } from "@/lib/logger";
 import { PERMISSIONS } from "@/features/authentication/constants/permissions";
 import {
   assertPermission,
-  getCurrentActor,
+  getCurrentUserAccess,
 } from "@/features/authentication/services/rbac";
 import { recordAuditLog } from "@/features/authentication/services/audit";
 import { createOrder } from "@/features/orders/services/order-engine";
@@ -23,7 +23,7 @@ import {
 } from "@/features/orders/schemas/order.schema";
 
 export async function placeCustomerOrderAction(input: CustomerCheckoutInput) {
-  const actor = await getCurrentActor();
+  const actor = await getCurrentUserAccess();
   if (!actor) {
     throw new Error("UNAUTHORIZED: Please sign in to place an order.");
   }

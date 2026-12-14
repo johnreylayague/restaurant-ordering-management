@@ -9,14 +9,14 @@ import {
   ROLE_SLUGS,
   hasPermission,
 } from "@/features/authentication/constants/permissions";
-import { getCurrentActor } from "@/features/authentication/services/rbac";
+import { getCurrentUserAccess } from "@/features/authentication/services/rbac";
 
 export default async function AuthLayout({
   children,
 }: {
   children: ReactNode;
 }) {
-  const actor = await getCurrentActor();
+  const actor = await getCurrentUserAccess();
   if (actor) {
     if (hasPermission(actor.permissions, PERMISSIONS.ADMIN_ACCESS)) {
       redirect("/admin/staff");

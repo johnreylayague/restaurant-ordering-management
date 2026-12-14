@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
-import { getCurrentActor } from "@/features/authentication/services/rbac";
+import { getCurrentUserAccess } from "@/features/authentication/services/rbac";
 import { listActiveCategoriesWithProducts } from "@/features/menu/services/menu.service";
 import { CustomerMenuClient } from "@/features/menu/components/customer-menu-client";
 import { PageHeader } from "@/components/shared/page-header";
@@ -35,7 +35,7 @@ export default async function CustomerMenuPage({
 
   const [categories, actor, openSessions] = await Promise.all([
     listActiveCategoriesWithProducts(),
-    getCurrentActor(),
+    getCurrentUserAccess(),
     prisma.diningSession.findMany({
       where: { status: "OPEN" },
       include: { diningTable: { select: { tableNumber: true } } },

@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { prisma } from "@/lib/prisma";
 
 export interface EvaluatablePage {
@@ -52,9 +53,9 @@ export function computeEffectivePermissions(
  * Computes effective roles, groups, and permission union for a user
  * from both direct UserRole assignments and group-inherited UserGroup -> GroupRole assignments.
  */
-export async function getUserEffectiveAccess(
+export const getUserEffectiveAccess = cache(async (
   userId: string,
-): Promise<UserEffectiveAccess> {
+): Promise<UserEffectiveAccess> => {
   const [userRoles, userGroups] = await Promise.all([
     prisma.userRole.findMany({
       where: { userId },
@@ -116,7 +117,7 @@ export async function getUserEffectiveAccess(
     groups,
     permissions: computeEffectivePermissions(directPermCodes, groupPermCodes),
   };
-}
+});
 
 export async function getUserPermissions(userId: string): Promise<Set<string>> {
   const access = await getUserEffectiveAccess(userId);
@@ -132,7 +133,7 @@ export async function getUserGroups(userId: string): Promise<string[]> {
   return rows.map((r) => r.group.name);
 }
 
-export async function getPublicPages(): Promise<EvaluatablePage[]> {
+export const getPublicPages = cache(async (): Promise<EvaluatablePage[]> => {
   const pages = await prisma.page.findMany({
     where: { isActive: true, isPublic: true },
     orderBy: [{ sortOrder: "asc" }, { displayName: "asc" }],
@@ -156,7 +157,7 @@ export async function getPublicPages(): Promise<EvaluatablePage[]> {
     parentIds: p.parents.map((pr) => pr.parentId),
     navPermissionCodes: p.navPermissions.map((np) => np.permission.code),
   }));
-}
+});
 
 /**
  * Pure filter for accessible pages given a user's permission set and optional navScopeKey.
@@ -184,10 +185,10 @@ export function filterAccessiblePages(
   });
 }
 
-export async function getUserAccessiblePages(
+export const getUserAccessiblePages = cache(async (
   userId: string,
   navScopeKey?: string,
-): Promise<EvaluatablePage[]> {
+): Promise<EvaluatablePage[]> => {
   const [permissions, rawPages] = await Promise.all([
     getUserPermissions(userId),
     prisma.page.findMany({
@@ -216,7 +217,7 @@ export async function getUserAccessiblePages(
   }));
 
   return filterAccessiblePages(mapped, permissions, navScopeKey);
-}
+});
 
 /**
  * Recursive nav tree builder with cycle protection (`visited` set)

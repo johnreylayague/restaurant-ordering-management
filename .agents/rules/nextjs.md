@@ -8,6 +8,9 @@ trigger: always_on
 - Prefer **Server Components** by default; add `"use client"` only when client state, event handlers, or browser APIs are required.
 - Keep Route Handlers (`route.ts`) and Server Actions thin: validate input, enforce authorization, and delegate business logic to reusable modules/services.
 - Use strict TypeScript types; avoid `any` unless explicitly justified.
+- **No Experimental Next.js Features:** Never implement or enable experimental Next.js features or flags (e.g., `experimental.authInterrupts`, `forbidden()`); always use stable Next.js APIs.
+- **No Code Comments:** Do not add comments to the code.
+- **Descriptive Naming:** Name functions, files, and types after what they represent or return (e.g., `getCurrentUserAccess` instead of vague terms like `getCurrentActor`).
 - **Client-Side Internal Navigation**: Always use Next.js `<Link>` (not plain `<a>` tags or `window.location`) for internal routes—including inside generated UI components (fall back to a non-navigable `<a>` only when `href` is undefined/disabled)—so layouts persist without full browser reloads.
 
 ## Styling & UI

@@ -44,7 +44,10 @@ export default async function StaffLayout({
       : canViewDelivery
         ? "/staff/delivery"
         : "/staff/pos";
-  const accessiblePages = await getUserAccessiblePages(actor.userId);
+  const accessiblePages = await getUserAccessiblePages(
+    actor.userId,
+    "portal.staff.access",
+  );
   const staffNavItems = buildNavTree(
     accessiblePages.filter(
       (p) => p.pathPattern === "/staff" || p.pathPattern.startsWith("/staff/"),

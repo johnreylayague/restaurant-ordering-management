@@ -7,7 +7,7 @@ import {
   PERMISSIONS,
   hasAnyPermission,
 } from "@/features/authentication/constants/permissions";
-import { getCurrentActor } from "@/features/authentication/services/rbac";
+import { getCurrentUserAccess } from "@/features/authentication/services/rbac";
 import { UserMenu } from "@/features/authentication/components/user-menu";
 
 export default async function CustomerLayout({
@@ -15,7 +15,7 @@ export default async function CustomerLayout({
 }: {
   children: ReactNode;
 }) {
-  const actor = await getCurrentActor();
+  const actor = await getCurrentUserAccess();
   const canAccessStaffPortal = actor
     ? hasAnyPermission(actor.permissions, [
         PERMISSIONS.ADMIN_ACCESS,

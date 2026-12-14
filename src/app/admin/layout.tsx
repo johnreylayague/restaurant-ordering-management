@@ -26,7 +26,10 @@ export default async function AdminLayout({
     redirect("/");
   }
 
-  const accessiblePages = await getUserAccessiblePages(actor.userId);
+  const accessiblePages = await getUserAccessiblePages(
+    actor.userId,
+    "portal.admin.access",
+  );
   const adminNavItems = buildNavTree(
     accessiblePages.filter((p) => p.pathPattern.startsWith("/admin/")),
     "",

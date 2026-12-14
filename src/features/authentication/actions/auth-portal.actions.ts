@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { getCurrentActor } from "@/features/authentication/services/rbac";
+import { getCurrentUserAccess } from "@/features/authentication/services/rbac";
 import {
   PERMISSIONS,
   ROLE_SLUGS,
@@ -17,7 +17,7 @@ export async function verifyPortalAccessAction(portal: LoginPortal): Promise<
   | { ok: false; error: string }
 > {
   const parsedPortal = portalSchema.parse(portal);
-  const actor = await getCurrentActor();
+  const actor = await getCurrentUserAccess();
 
   if (!actor) {
     return { ok: false, error: "Authentication session not found." };

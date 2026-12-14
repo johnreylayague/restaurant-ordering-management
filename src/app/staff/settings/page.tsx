@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { SettingsForm } from "@/features/settings/components/settings-form";
 
 export default async function AdminSettingsPage() {
-  await requirePermissionOrRedirect(PERMISSIONS.SETTINGS_MANAGE, "/staff");
+  await requirePermissionOrRedirect(PERMISSIONS.SETTINGS_VIEW, "/staff");
 
   const settings = await prisma.restaurantSettings.findUnique({
     where: { id: 1 },

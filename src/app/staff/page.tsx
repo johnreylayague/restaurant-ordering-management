@@ -72,7 +72,7 @@ interface AdminDashboardPageProps {
 export default async function AdminDashboardPage({
   searchParams,
 }: AdminDashboardPageProps) {
-  const actor = await requirePermissionOrRedirect(PERMISSIONS.ADMIN_ACCESS, "/");
+  const actor = await requirePermissionOrRedirect(PERMISSIONS.STAFF_ACCESS, "/");
   const resolvedSearchParams = await searchParams;
   const { page, pageSize, skip, take } = parsePaginationParams(
     resolvedSearchParams,

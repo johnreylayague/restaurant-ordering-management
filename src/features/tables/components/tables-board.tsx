@@ -42,9 +42,11 @@ interface TableItem {
 
 export function TablesBoard({
   tables,
+  canManage = true,
   hasActiveFilters = false,
 }: {
   tables: TableItem[];
+  canManage?: boolean;
   hasActiveFilters?: boolean;
 }) {
   const router = useRouter();
@@ -100,49 +102,51 @@ export function TablesBoard({
 
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Add Dining Table</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleCreateTable} className="flex flex-wrap items-end gap-3">
-            <div className="space-y-1">
-              <Label htmlFor="tbl-num">Table Number</Label>
-              <Input
-                id="tbl-num"
-                required
-                value={tableNumber}
-                onChange={(e) => setTableNumber(e.target.value)}
-                placeholder="T-05"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="tbl-cap">Capacity</Label>
-              <Input
-                id="tbl-cap"
-                type="number"
-                min="1"
-                max="50"
-                required
-                value={capacity}
-                onChange={(e) => setCapacity(e.target.value)}
-              />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="tbl-zone">Zone</Label>
-              <Input
-                id="tbl-zone"
-                value={zone}
-                onChange={(e) => setZone(e.target.value)}
-              />
-            </div>
-            <Button type="submit" disabled={isPending}>
-              <LuPlus className="mr-1.5 h-4 w-4" aria-hidden="true" />
-              Add Table
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
+      {canManage && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Add Dining Table</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleCreateTable} className="flex flex-wrap items-end gap-3">
+              <div className="space-y-1">
+                <Label htmlFor="tbl-num">Table Number</Label>
+                <Input
+                  id="tbl-num"
+                  required
+                  value={tableNumber}
+                  onChange={(e) => setTableNumber(e.target.value)}
+                  placeholder="T-05"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="tbl-cap">Capacity</Label>
+                <Input
+                  id="tbl-cap"
+                  type="number"
+                  min="1"
+                  max="50"
+                  required
+                  value={capacity}
+                  onChange={(e) => setCapacity(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="tbl-zone">Zone</Label>
+                <Input
+                  id="tbl-zone"
+                  value={zone}
+                  onChange={(e) => setZone(e.target.value)}
+                />
+              </div>
+              <Button type="submit" disabled={isPending}>
+                <LuPlus className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                Add Table
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      )}
 
       {tables.length === 0 ? (
         <EmptyState
@@ -193,30 +197,32 @@ export function TablesBoard({
                 ? `Active session (${table.guestCount ?? 1} guest(s))`
                 : "Ready for seating"}
             </CardContent>
-            <CardFooter>
-              {table.openSessionId ? (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="w-full"
-                  disabled={isPending}
-                  onClick={() => handleClose(table.openSessionId!)}
-                >
-                  <LuDoorClosed className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                  Close Session
-                </Button>
-              ) : (
-                <Button
-                  size="sm"
-                  className="w-full"
-                  disabled={isPending}
-                  onClick={() => handleOpen(table.id, table.capacity)}
-                >
-                  <LuDoorOpen className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                  Open Session
-                </Button>
-              )}
-            </CardFooter>
+            {canManage && (
+              <CardFooter>
+                {table.openSessionId ? (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="w-full"
+                    disabled={isPending}
+                    onClick={() => handleClose(table.openSessionId!)}
+                  >
+                    <LuDoorClosed className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                    Close Session
+                  </Button>
+                ) : (
+                  <Button
+                    size="sm"
+                    className="w-full"
+                    disabled={isPending}
+                    onClick={() => handleOpen(table.id, table.capacity)}
+                  >
+                    <LuDoorOpen className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                    Open Session
+                  </Button>
+                )}
+              </CardFooter>
+            )}
           </Card>
         ))}
         </div>

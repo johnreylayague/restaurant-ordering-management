@@ -50,7 +50,7 @@ interface StaffDeliveryPageProps {
 export default async function StaffDeliveryPage({
   searchParams,
 }: StaffDeliveryPageProps) {
-  await requirePermissionOrRedirect(PERMISSIONS.DELIVERY_MANAGE, "/staff");
+  await requirePermissionOrRedirect(PERMISSIONS.DELIVERY_VIEW, "/staff");
   const resolvedSearchParams = await searchParams;
   const { page, pageSize, skip, take } = parsePaginationParams(
     resolvedSearchParams,

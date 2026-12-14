@@ -252,7 +252,11 @@ export function AdminMenuManager({
   function handleToggleAvailability(productId: number, current: boolean) {
     startTransition(async () => {
       try {
-        await toggleProductAvailabilityAction(productId, !current);
+        const res = await toggleProductAvailabilityAction(productId, !current);
+        if (!res.ok) {
+          toast.error(res.error ?? "Failed to update availability");
+          return;
+        }
         toast.success(!current ? "Product marked available" : "Product marked unavailable");
         router.refresh();
       } catch (err) {
@@ -337,7 +341,14 @@ export function AdminMenuManager({
                   onValueChange={(val) => val && setProdCategoryId(val)}
                 >
                   <SelectTrigger id="prod-cat" className="w-full">
-                    <SelectValue placeholder="Select category" />
+                    <SelectValue placeholder="Select category">
+                      {categories.find(
+                        (c) =>
+                          String(c.id) ===
+                          (prodCategoryId ||
+                            (categories[0]?.id ? String(categories[0].id) : "")),
+                      )?.name ?? "Select category"}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {categories.map((c) => (
@@ -426,7 +437,14 @@ export function AdminMenuManager({
                   onValueChange={(val) => val && setVarProductId(val)}
                 >
                   <SelectTrigger id="var-prod" className="w-full">
-                    <SelectValue placeholder="Select product" />
+                    <SelectValue placeholder="Select product">
+                      {products.find(
+                        (p) =>
+                          String(p.id) ===
+                          (varProductId ||
+                            (products[0]?.id ? String(products[0].id) : "")),
+                      )?.name ?? "Select product"}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {products.map((p) => (
@@ -540,7 +558,16 @@ export function AdminMenuManager({
                   onValueChange={(val) => val && setAddonGroupId(val)}
                 >
                   <SelectTrigger id="addon-grp" className="w-full">
-                    <SelectValue placeholder="Select add-on group" />
+                    <SelectValue placeholder="Select add-on group">
+                      {addonGroups.find(
+                        (g) =>
+                          String(g.id) ===
+                          (addonGroupId ||
+                            (addonGroups[0]?.id
+                              ? String(addonGroups[0].id)
+                              : "")),
+                      )?.name ?? "Select add-on group"}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {addonGroups.map((g) => (

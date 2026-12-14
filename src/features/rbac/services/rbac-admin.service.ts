@@ -1,0 +1,1003 @@
+import "server-only";
+import crypto from "node:crypto";
+import { hashPassword } from "better-auth/crypto";
+import { prisma } from "@/lib/prisma";
+import {
+  buildPaginatedResult,
+  parsePaginationParams,
+  type PaginationMeta,
+} from "@/lib/pagination";
+import {
+  CODEBASE_PERMISSIONS,
+  CORE_SYSTEM_PERMISSIONS,
+  RBAC_ERROR_CODES,
+  SYSTEM_ROLE_SLUGS,
+} from "@/features/rbac/constants/rbac.constants";
+import {
+  RbacPolicyError,
+  ensurePermissionCanBeDeleted,
+  ensurePermissionCanBeUpdated,
+  ensureRoleCanBeDeleted,
+  ensureRoleCanBeUpdated,
+  hasActiveRbacManager,
+  validateRolePermissionsUpdate,
+  validateUserAccessUpdate,
+} from "@/features/rbac/services/policy";
+import {
+  RBAC_TABS,
+  type CreateGroupInput,
+  type CreatePageInput,
+  type CreatePermissionInput,
+  type CreateRoleInput,
+  type CreateUserInput,
+  type RbacTabKey,
+  type UpdateGroupInput,
+  type UpdatePageInput,
+  type UpdatePermissionInput,
+  type UpdateRoleInput,
+  type UpdateUserAccessInput,
+  type UpdateUserStatusInput,
+} from "@/features/rbac/schemas/rbac.schema";
+
+export interface RbacDashboardQuery {
+  tab?: string;
+  q?: string;
+  page?: string;
+  pageSize?: string;
+  groupId?: string;
+  roleId?: string;
+  isActive?: string;
+  type?: string;
+  module?: string;
+}
+
+export interface RbacDashboardData {
+  activeTab: RbacTabKey;
+  pagination: PaginationMeta;
+  counts: {
+    groups: number;
+    roles: number;
+    permissions: number;
+    users: number;
+    pages: number;
+  };
+  lookups: {
+    groups: { id: number; name: string }[];
+    roles: { id: number; name: string; slug: string }[];
+    permissions: {
+      id: number;
+      code: string;
+      name: string;
+      description: string | null;
+      isCoreSystem: boolean;
+    }[];
+    pages: { id: number; displayName: string; pathPattern: string }[];
+    modules: string[];
+  };
+  groups: {
+    id: number;
+    name: string;
+    description: string | null;
+    roleIds: number[];
+    roleNames: string[];
+    userCount: number;
+  }[];
+  roles: {
+    id: number;
+    name: string;
+    slug: string;
+    description: string | null;
+    isSystem: boolean;
+    permissionIds: number[];
+    groupIds: number[];
+    groupNames: string[];
+    userCount: number;
+    groupCount: number;
+    accessiblePageCount: number;
+  }[];
+  permissions: {
+    id: number;
+    code: string;
+    name: string;
+    description: string | null;
+    isCoreSystem: boolean;
+    isCodebaseLocked: boolean;
+    roleCount: number;
+    roleNames: string[];
+    pageCount: number;
+  }[];
+  users: {
+    id: string;
+    name: string;
+    email: string;
+    isActive: boolean;
+    roleIds: number[];
+    roleNames: string[];
+    groupIds: number[];
+    groupNames: string[];
+  }[];
+  pages: {
+    id: number;
+    pathPattern: string;
+    displayName: string;
+    description: string | null;
+    sortOrder: number;
+    isActive: boolean;
+    isPublic: boolean;
+    icon: string | null;
+    requiredPermissionId: number | null;
+    requiredPermissionCode: string | null;
+    parentIds: number[];
+    parentNames: string[];
+    childCount: number;
+    roleIds: number[];
+    roleNames: string[];
+    navPermissionIds: number[];
+  }[];
+}
+
+function normalizeTab(raw?: string): RbacTabKey {
+  if (raw && (RBAC_TABS as readonly string[]).includes(raw)) {
+    return raw as RbacTabKey;
+  }
+  return "groups";
+}
+
+function paginateArray<T>(
+  items: T[],
+  rawParams: { page?: string; pageSize?: string },
+): { items: T[]; pagination: PaginationMeta } {
+  const parsed = parsePaginationParams(rawParams);
+  const total = items.length;
+  const totalPages = parsed.isAll
+    ? 1
+    : Math.max(1, Math.ceil(total / parsed.pageSize));
+  const clampedPage = parsed.isAll
+    ? 1
+    : Math.min(Math.max(1, parsed.page), totalPages);
+  const slice = parsed.isAll
+    ? items
+    : items.slice(
+        (clampedPage - 1) * parsed.pageSize,
+        clampedPage * parsed.pageSize,
+      );
+  const result = buildPaginatedResult(slice, total, {
+    ...parsed,
+    page: clampedPage,
+  });
+  return { items: result.items, pagination: result.meta };
+}
+
+export async function getRbacDashboardData(
+  query: RbacDashboardQuery = {},
+): Promise<RbacDashboardData> {
+  const activeTab = normalizeTab(query.tab);
+  const q = (query.q ?? "").trim().toLowerCase();
+  const groupIdFilter = query.groupId ? Number(query.groupId) : null;
+  const roleIdFilter = query.roleId ? Number(query.roleId) : null;
+  const isActiveFilter =
+    query.isActive === "true"
+      ? true
+      : query.isActive === "false"
+        ? false
+        : null;
+  const typeFilter = query.type ?? "";
+  const moduleFilter = query.module ?? "";
+
+  const [groups, roles, permissions, users, pages] = await Promise.all([
+    prisma.group.findMany({
+      orderBy: { name: "asc" },
+      include: {
+        groupRoles: { include: { role: { select: { id: true, name: true } } } },
+        _count: { select: { userGroups: true } },
+      },
+    }),
+    prisma.role.findMany({
+      orderBy: [{ isSystem: "desc" }, { name: "asc" }],
+      include: {
+        rolePermissions: { select: { permissionId: true } },
+        groupRoles: { include: { group: { select: { id: true, name: true } } } },
+        _count: { select: { userRoles: true, groupRoles: true } },
+      },
+    }),
+    prisma.permission.findMany({
+      orderBy: { code: "asc" },
+      include: {
+        rolePermissions: { include: { role: { select: { name: true } } } },
+        _count: { select: { rolePermissions: true, pages: true } },
+      },
+    }),
+    prisma.user.findMany({
+      orderBy: [{ createdAt: "desc" }, { name: "asc" }],
+      include: {
+        userRoles: { include: { role: { select: { id: true, name: true } } } },
+        userGroups: { include: { group: { select: { id: true, name: true } } } },
+      },
+    }),
+    prisma.page.findMany({
+      orderBy: [{ sortOrder: "asc" }, { displayName: "asc" }],
+      include: {
+        requiredPermission: { select: { code: true } },
+        parents: {
+          include: { parent: { select: { id: true, displayName: true } } },
+        },
+        _count: { select: { children: true } },
+        navPermissions: { select: { permissionId: true } },
+      },
+    }),
+  ]);
+
+  const allGroups = groups.map((g) => ({
+    id: g.id,
+    name: g.name,
+    description: g.description,
+    roleIds: g.groupRoles.map((gr) => gr.role.id),
+    roleNames: g.groupRoles.map((gr) => gr.role.name),
+    userCount: g._count.userGroups,
+  }));
+
+  const allRoles = roles.map((r) => {
+    const rolePermIds = r.rolePermissions.map((rp) => rp.permissionId);
+    const rolePermSet = new Set(rolePermIds);
+    const accessiblePageCount = pages.filter(
+      (p) =>
+        p.isActive &&
+        (p.isPublic ||
+          p.requiredPermissionId === null ||
+          rolePermSet.has(p.requiredPermissionId)),
+    ).length;
+
+    return {
+      id: r.id,
+      name: r.name,
+      slug: r.slug,
+      description: r.description,
+      isSystem: r.isSystem || SYSTEM_ROLE_SLUGS.has(r.slug),
+      permissionIds: rolePermIds,
+      groupIds: r.groupRoles.map((gr) => gr.group.id),
+      groupNames: r.groupRoles.map((gr) => gr.group.name),
+      userCount: r._count.userRoles,
+      groupCount: r._count.groupRoles,
+      accessiblePageCount,
+    };
+  });
+
+  const allPermissions = permissions.map((p) => ({
+    id: p.id,
+    code: p.code,
+    name: p.name || p.code,
+    description: p.description,
+    isCoreSystem: CORE_SYSTEM_PERMISSIONS.has(p.code),
+    isCodebaseLocked: CODEBASE_PERMISSIONS.has(p.code),
+    roleCount: p._count.rolePermissions,
+    roleNames: p.rolePermissions.map((rp) => rp.role.name).sort(),
+    pageCount: p._count.pages,
+  }));
+
+  const allUsers = users.map((u) => ({
+    id: u.id,
+    name: u.name,
+    email: u.email,
+    isActive: u.isActive,
+    roleIds: u.userRoles.map((ur) => ur.role.id),
+    roleNames: u.userRoles.map((ur) => ur.role.name),
+    groupIds: u.userGroups.map((ug) => ug.group.id),
+    groupNames: u.userGroups.map((ug) => ug.group.name),
+  }));
+
+  const allPages = pages.map((p) => {
+    const matchingRoles = p.requiredPermissionId
+      ? allRoles.filter((r) => r.permissionIds.includes(p.requiredPermissionId!))
+      : [];
+    return {
+      id: p.id,
+      pathPattern: p.pathPattern,
+      displayName: p.displayName,
+      description: p.description,
+      sortOrder: p.sortOrder,
+      isActive: p.isActive,
+      isPublic: p.isPublic,
+      icon: p.icon,
+      requiredPermissionId: p.requiredPermissionId,
+      requiredPermissionCode: p.requiredPermission?.code ?? null,
+      parentIds: p.parents.map((pr) => pr.parent.id),
+      parentNames: p.parents.map((pr) => pr.parent.displayName),
+      childCount: p._count.children,
+      roleIds: matchingRoles.map((r) => r.id),
+      roleNames: matchingRoles.map((r) => r.name),
+      navPermissionIds: p.navPermissions.map((np) => np.permissionId),
+    };
+  });
+
+  const modules = Array.from(
+    new Set(allPermissions.map((p) => p.code.split(".")[0]).filter(Boolean)),
+  ).sort();
+
+  const filteredGroups =
+    activeTab === "groups" && q
+      ? allGroups.filter(
+          (g) =>
+            g.name.toLowerCase().includes(q) ||
+            (g.description ?? "").toLowerCase().includes(q),
+        )
+      : allGroups;
+
+  const filteredRoles =
+    activeTab === "roles"
+      ? allRoles.filter((r) => {
+          if (
+            q &&
+            !r.name.toLowerCase().includes(q) &&
+            !r.slug.toLowerCase().includes(q) &&
+            !(r.description ?? "").toLowerCase().includes(q)
+          ) {
+            return false;
+          }
+          if (typeFilter === "system" && !r.isSystem) return false;
+          if (typeFilter === "custom" && r.isSystem) return false;
+          return true;
+        })
+      : allRoles;
+
+  const filteredPermissions =
+    activeTab === "permissions"
+      ? allPermissions.filter((p) => {
+          if (
+            q &&
+            !p.code.toLowerCase().includes(q) &&
+            !p.name.toLowerCase().includes(q) &&
+            !(p.description ?? "").toLowerCase().includes(q)
+          ) {
+            return false;
+          }
+          if (moduleFilter && p.code.split(".")[0] !== moduleFilter) {
+            return false;
+          }
+          return true;
+        })
+      : allPermissions;
+
+  const filteredUsers =
+    activeTab === "users"
+      ? allUsers.filter((u) => {
+          if (
+            q &&
+            !u.name.toLowerCase().includes(q) &&
+            !u.email.toLowerCase().includes(q)
+          ) {
+            return false;
+          }
+          if (groupIdFilter && !u.groupIds.includes(groupIdFilter)) {
+            return false;
+          }
+          if (roleIdFilter && !u.roleIds.includes(roleIdFilter)) {
+            return false;
+          }
+          if (isActiveFilter !== null && u.isActive !== isActiveFilter) {
+            return false;
+          }
+          return true;
+        })
+      : allUsers;
+
+  const filteredPages =
+    activeTab === "pages"
+      ? allPages.filter((p) => {
+          if (
+            q &&
+            !p.displayName.toLowerCase().includes(q) &&
+            !p.pathPattern.toLowerCase().includes(q) &&
+            !(p.description ?? "").toLowerCase().includes(q)
+          ) {
+            return false;
+          }
+          if (isActiveFilter !== null && p.isActive !== isActiveFilter) {
+            return false;
+          }
+          return true;
+        })
+      : allPages;
+
+  const pageParams = { page: query.page, pageSize: query.pageSize };
+  const pagedGroups =
+    activeTab === "groups" ? paginateArray(filteredGroups, pageParams) : null;
+  const pagedRoles =
+    activeTab === "roles" ? paginateArray(filteredRoles, pageParams) : null;
+  const pagedPermissions =
+    activeTab === "permissions"
+      ? paginateArray(filteredPermissions, pageParams)
+      : null;
+  const pagedUsers =
+    activeTab === "users" ? paginateArray(filteredUsers, pageParams) : null;
+  const pagedPages =
+    activeTab === "pages" ? paginateArray(filteredPages, pageParams) : null;
+
+  const activePagination =
+    pagedGroups?.pagination ??
+    pagedRoles?.pagination ??
+    pagedPermissions?.pagination ??
+    pagedUsers?.pagination ??
+    pagedPages?.pagination ??
+    buildPaginatedResult([], 0, parsePaginationParams({})).meta;
+
+  return {
+    activeTab,
+    pagination: activePagination,
+    counts: {
+      groups: allGroups.length,
+      roles: allRoles.length,
+      permissions: allPermissions.length,
+      users: allUsers.length,
+      pages: allPages.length,
+    },
+    lookups: {
+      groups: allGroups.map((g) => ({ id: g.id, name: g.name })),
+      roles: allRoles.map((r) => ({ id: r.id, name: r.name, slug: r.slug })),
+      permissions: allPermissions.map((p) => ({
+        id: p.id,
+        code: p.code,
+        name: p.name,
+        description: p.description,
+        isCoreSystem: p.isCoreSystem,
+      })),
+      pages: allPages.map((p) => ({
+        id: p.id,
+        displayName: p.displayName,
+        pathPattern: p.pathPattern,
+      })),
+      modules,
+    },
+    groups: pagedGroups ? pagedGroups.items : allGroups,
+    roles: pagedRoles ? pagedRoles.items : allRoles,
+    permissions: pagedPermissions ? pagedPermissions.items : allPermissions,
+    users: pagedUsers ? pagedUsers.items : allUsers,
+    pages: pagedPages ? pagedPages.items : allPages,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Groups
+// ---------------------------------------------------------------------------
+
+export async function createGroup(actorId: string, input: CreateGroupInput) {
+  return prisma.$transaction(async (tx) => {
+    const group = await tx.group.create({
+      data: {
+        name: input.name,
+        description: input.description ?? null,
+        groupRoles: {
+          create: input.roleIds.map((roleId) => ({ roleId })),
+        },
+      },
+    });
+    await tx.auditLog.create({
+      data: {
+        actorId,
+        action: "rbac.group.create",
+        entityType: "Group",
+        entityId: String(group.id),
+        metadata: { name: group.name, roleIds: input.roleIds },
+      },
+    });
+    return group;
+  });
+}
+
+export async function updateGroup(actorId: string, input: UpdateGroupInput) {
+  return prisma.$transaction(async (tx) => {
+    const group = await tx.group.update({
+      where: { id: input.id },
+      data: {
+        name: input.name,
+        description: input.description ?? null,
+        groupRoles: {
+          deleteMany: {},
+          create: input.roleIds.map((roleId) => ({ roleId })),
+        },
+      },
+    });
+    await tx.auditLog.create({
+      data: {
+        actorId,
+        action: "rbac.group.update",
+        entityType: "Group",
+        entityId: String(group.id),
+        metadata: { name: group.name, roleIds: input.roleIds },
+      },
+    });
+    return group;
+  });
+}
+
+export async function deleteGroup(actorId: string, id: number) {
+  return prisma.$transaction(async (tx) => {
+    const existing = await tx.group.findUniqueOrThrow({ where: { id } });
+    await tx.group.delete({ where: { id } });
+    await tx.auditLog.create({
+      data: {
+        actorId,
+        action: "rbac.group.delete",
+        entityType: "Group",
+        entityId: String(id),
+        metadata: { name: existing.name },
+      },
+    });
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Roles
+// ---------------------------------------------------------------------------
+
+export async function createRole(actorId: string, input: CreateRoleInput) {
+  return prisma.$transaction(async (tx) => {
+    const role = await tx.role.create({
+      data: {
+        name: input.name,
+        slug: input.slug,
+        description: input.description ?? null,
+        isSystem: false,
+        rolePermissions: {
+          create: input.permissionIds.map((permissionId) => ({ permissionId })),
+        },
+        groupRoles: {
+          create: input.groupIds.map((groupId) => ({ groupId })),
+        },
+      },
+    });
+    await tx.auditLog.create({
+      data: {
+        actorId,
+        action: "rbac.role.create",
+        entityType: "Role",
+        entityId: String(role.id),
+        metadata: {
+          slug: role.slug,
+          permissionIds: input.permissionIds,
+          groupIds: input.groupIds,
+        },
+      },
+    });
+    return role;
+  });
+}
+
+export async function updateRole(actorId: string, input: UpdateRoleInput) {
+  const existing = await prisma.role.findUniqueOrThrow({
+    where: { id: input.id },
+  });
+  ensureRoleCanBeUpdated(existing.slug, input.slug);
+  await validateRolePermissionsUpdate(existing, input.permissionIds);
+
+  return prisma.$transaction(async (tx) => {
+    const role = await tx.role.update({
+      where: { id: input.id },
+      data: {
+        name: input.name,
+        slug: input.slug,
+        description: input.description ?? null,
+        rolePermissions: {
+          deleteMany: {},
+          create: input.permissionIds.map((permissionId) => ({ permissionId })),
+        },
+        groupRoles: {
+          deleteMany: {},
+          create: input.groupIds.map((groupId) => ({ groupId })),
+        },
+      },
+    });
+    await tx.auditLog.create({
+      data: {
+        actorId,
+        action: "rbac.role.update",
+        entityType: "Role",
+        entityId: String(role.id),
+        metadata: {
+          slug: role.slug,
+          permissionIds: input.permissionIds,
+          groupIds: input.groupIds,
+        },
+      },
+    });
+    return role;
+  });
+}
+
+export async function deleteRole(actorId: string, id: number) {
+  const existing = await prisma.role.findUniqueOrThrow({ where: { id } });
+  ensureRoleCanBeDeleted(existing.slug);
+
+  return prisma.$transaction(async (tx) => {
+    await tx.role.delete({ where: { id } });
+    await tx.auditLog.create({
+      data: {
+        actorId,
+        action: "rbac.role.delete",
+        entityType: "Role",
+        entityId: String(id),
+        metadata: { slug: existing.slug },
+      },
+    });
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Permissions
+// ---------------------------------------------------------------------------
+
+export async function createPermission(
+  actorId: string,
+  input: CreatePermissionInput,
+) {
+  return prisma.$transaction(async (tx) => {
+    const perm = await tx.permission.create({
+      data: {
+        code: input.code,
+        name: input.name,
+        description: input.description ?? null,
+      },
+    });
+    await tx.auditLog.create({
+      data: {
+        actorId,
+        action: "rbac.permission.create",
+        entityType: "Permission",
+        entityId: String(perm.id),
+        metadata: { code: perm.code },
+      },
+    });
+    return perm;
+  });
+}
+
+export async function updatePermission(
+  actorId: string,
+  input: UpdatePermissionInput,
+) {
+  const existing = await prisma.permission.findUniqueOrThrow({
+    where: { id: input.id },
+  });
+  ensurePermissionCanBeUpdated(existing.code, input.code);
+
+  return prisma.$transaction(async (tx) => {
+    const perm = await tx.permission.update({
+      where: { id: input.id },
+      data: {
+        code: input.code,
+        name: input.name,
+        description: input.description ?? null,
+      },
+    });
+    await tx.auditLog.create({
+      data: {
+        actorId,
+        action: "rbac.permission.update",
+        entityType: "Permission",
+        entityId: String(perm.id),
+        metadata: { code: perm.code },
+      },
+    });
+    return perm;
+  });
+}
+
+export async function deletePermission(actorId: string, id: number) {
+  const existing = await prisma.permission.findUniqueOrThrow({
+    where: { id },
+    include: { _count: { select: { pages: true } } },
+  });
+  ensurePermissionCanBeDeleted(existing.code);
+  if (existing._count.pages > 0) {
+    throw new RbacPolicyError(
+      RBAC_ERROR_CODES.PERMISSION_IN_USE,
+      `Permission "${existing.code}" is required by ${existing._count.pages} page(s) and cannot be deleted.`,
+    );
+  }
+
+  return prisma.$transaction(async (tx) => {
+    await tx.permission.delete({ where: { id } });
+    await tx.auditLog.create({
+      data: {
+        actorId,
+        action: "rbac.permission.delete",
+        entityType: "Permission",
+        entityId: String(id),
+        metadata: { code: existing.code },
+      },
+    });
+  });
+}
+
+// ---------------------------------------------------------------------------
+// User Access
+// ---------------------------------------------------------------------------
+
+export async function createUser(
+  actorId: string,
+  input: CreateUserInput,
+): Promise<{ userId: string; generatedPassword?: string }> {
+  const normalizedEmail = input.email.toLowerCase();
+  const existing = await prisma.user.findUnique({
+    where: { email: normalizedEmail },
+    select: { id: true },
+  });
+  if (existing) {
+    throw new RbacPolicyError(
+      RBAC_ERROR_CODES.DUPLICATE_EMAIL,
+      `A user with email "${normalizedEmail}" already exists.`,
+    );
+  }
+
+  const customPassword = (input.password ?? "").trim();
+  const rawPassword =
+    customPassword.length > 0
+      ? customPassword
+      : crypto.randomBytes(12).toString("base64url");
+  const hashedPassword = await hashPassword(rawPassword);
+
+  const user = await prisma.$transaction(async (tx) => {
+    const created = await tx.user.create({
+      data: {
+        name: input.name,
+        email: normalizedEmail,
+        emailVerified: true,
+        isActive: input.isActive,
+        accounts: {
+          create: {
+            accountId: normalizedEmail,
+            providerId: "credential",
+            password: hashedPassword,
+          },
+        },
+        userRoles: {
+          create: input.roleIds.map((roleId) => ({ roleId })),
+        },
+        userGroups: {
+          create: input.groupIds.map((groupId) => ({ groupId })),
+        },
+      },
+    });
+
+    await tx.auditLog.create({
+      data: {
+        actorId,
+        action: "rbac.user.create",
+        entityType: "User",
+        entityId: created.id,
+        metadata: {
+          email: normalizedEmail,
+          isActive: input.isActive,
+          roleIds: input.roleIds,
+          groupIds: input.groupIds,
+        },
+      },
+    });
+
+    return created;
+  });
+
+  return {
+    userId: user.id,
+    ...(customPassword.length === 0 ? { generatedPassword: rawPassword } : {}),
+  };
+}
+
+export async function updateUserStatus(
+  actorId: string,
+  input: UpdateUserStatusInput,
+) {
+  if (!input.isActive) {
+    if (actorId === input.userId) {
+      throw new RbacPolicyError(
+        RBAC_ERROR_CODES.SELF_LOCKOUT_PREVENTED,
+        "You cannot deactivate your own account.",
+      );
+    }
+    const stillHasManager = await hasActiveRbacManager(input.userId);
+    if (!stillHasManager) {
+      throw new RbacPolicyError(
+        RBAC_ERROR_CODES.LAST_RBAC_MANAGER_PREVENTED,
+        "Cannot deactivate the last active RBAC manager.",
+      );
+    }
+  }
+
+  return prisma.$transaction(async (tx) => {
+    await tx.user.update({
+      where: { id: input.userId },
+      data: { isActive: input.isActive },
+    });
+    await tx.auditLog.create({
+      data: {
+        actorId,
+        action: "rbac.user_status.update",
+        entityType: "User",
+        entityId: input.userId,
+        metadata: { isActive: input.isActive },
+      },
+    });
+  });
+}
+
+export async function updateUserAccess(
+  actorId: string,
+  input: UpdateUserAccessInput,
+) {
+  await validateUserAccessUpdate(
+    actorId,
+    input.userId,
+    input.roleIds,
+    input.groupIds,
+  );
+
+  return prisma.$transaction(async (tx) => {
+    await tx.userRole.deleteMany({ where: { userId: input.userId } });
+    if (input.roleIds.length > 0) {
+      await tx.userRole.createMany({
+        data: input.roleIds.map((roleId) => ({
+          userId: input.userId,
+          roleId,
+        })),
+      });
+    }
+
+    await tx.userGroup.deleteMany({ where: { userId: input.userId } });
+    if (input.groupIds.length > 0) {
+      await tx.userGroup.createMany({
+        data: input.groupIds.map((groupId) => ({
+          userId: input.userId,
+          groupId,
+        })),
+      });
+    }
+
+    await tx.auditLog.create({
+      data: {
+        actorId,
+        action: "rbac.user_access.update",
+        entityType: "User",
+        entityId: input.userId,
+        metadata: { roleIds: input.roleIds, groupIds: input.groupIds },
+      },
+    });
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Pages
+// ---------------------------------------------------------------------------
+
+async function syncPagePermissionRoles(
+  tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0],
+  requiredPermissionId: number | null | undefined,
+  roleIds: number[],
+) {
+  if (!requiredPermissionId) return;
+
+  const perm = await tx.permission.findUnique({
+    where: { id: requiredPermissionId },
+    select: { code: true },
+  });
+  if (!perm) return;
+
+  const isCoreAdminPerm = CORE_SYSTEM_PERMISSIONS.has(perm.code);
+
+  if (roleIds.length > 0) {
+    await tx.rolePermission.createMany({
+      data: roleIds.map((roleId) => ({
+        roleId,
+        permissionId: requiredPermissionId,
+      })),
+      skipDuplicates: true,
+    });
+  }
+
+  await tx.rolePermission.deleteMany({
+    where: {
+      permissionId: requiredPermissionId,
+      roleId: { notIn: roleIds },
+      ...(isCoreAdminPerm ? { role: { slug: { not: "admin" } } } : {}),
+    },
+  });
+}
+
+export async function createPage(actorId: string, input: CreatePageInput) {
+  return prisma.$transaction(async (tx) => {
+    const page = await tx.page.create({
+      data: {
+        pathPattern: input.pathPattern,
+        displayName: input.displayName,
+        description: input.description ?? null,
+        sortOrder: input.sortOrder,
+        isActive: input.isActive,
+        isPublic: input.isPublic,
+        icon: input.icon ?? null,
+        requiredPermissionId: input.requiredPermissionId ?? null,
+        parents: {
+          create: input.parentIds.map((parentId) => ({ parentId })),
+        },
+        navPermissions: {
+          create: input.navPermissionIds.map((permissionId) => ({
+            permissionId,
+          })),
+        },
+      },
+    });
+    await syncPagePermissionRoles(tx, input.requiredPermissionId, input.roleIds);
+    await tx.auditLog.create({
+      data: {
+        actorId,
+        action: "rbac.page.create",
+        entityType: "Page",
+        entityId: String(page.id),
+        metadata: {
+          pathPattern: page.pathPattern,
+          parentIds: input.parentIds,
+          roleIds: input.roleIds,
+        },
+      },
+    });
+    return page;
+  });
+}
+
+export async function updatePage(actorId: string, input: UpdatePageInput) {
+  const safeParentIds = input.parentIds.filter((pid) => pid !== input.id);
+
+  return prisma.$transaction(async (tx) => {
+    const page = await tx.page.update({
+      where: { id: input.id },
+      data: {
+        pathPattern: input.pathPattern,
+        displayName: input.displayName,
+        description: input.description ?? null,
+        sortOrder: input.sortOrder,
+        isActive: input.isActive,
+        isPublic: input.isPublic,
+        icon: input.icon ?? null,
+        requiredPermissionId: input.requiredPermissionId ?? null,
+        parents: {
+          deleteMany: {},
+          create: safeParentIds.map((parentId) => ({ parentId })),
+        },
+        navPermissions: {
+          deleteMany: {},
+          create: input.navPermissionIds.map((permissionId) => ({
+            permissionId,
+          })),
+        },
+      },
+    });
+    await syncPagePermissionRoles(tx, input.requiredPermissionId, input.roleIds);
+    await tx.auditLog.create({
+      data: {
+        actorId,
+        action: "rbac.page.update",
+        entityType: "Page",
+        entityId: String(page.id),
+        metadata: {
+          pathPattern: page.pathPattern,
+          parentIds: safeParentIds,
+          roleIds: input.roleIds,
+        },
+      },
+    });
+    return page;
+  });
+}
+
+export async function deletePage(actorId: string, id: number) {
+  return prisma.$transaction(async (tx) => {
+    const existing = await tx.page.findUniqueOrThrow({ where: { id } });
+    await tx.page.delete({ where: { id } });
+    await tx.auditLog.create({
+      data: {
+        actorId,
+        action: "rbac.page.delete",
+        entityType: "Page",
+        entityId: String(id),
+        metadata: { pathPattern: existing.pathPattern },
+      },
+    });
+  });
+}

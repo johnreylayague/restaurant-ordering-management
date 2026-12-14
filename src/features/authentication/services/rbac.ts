@@ -2,11 +2,11 @@ import "server-only";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
 import {
   hasPermission,
   type PermissionCode,
 } from "@/features/authentication/constants/permissions";
+import { getUserEffectiveAccess } from "@/features/rbac/services/evaluator";
 
 export interface AuthenticatedActor {
   userId: string;
@@ -25,35 +25,14 @@ export async function getCurrentActor(): Promise<AuthenticatedActor | null> {
     return null;
   }
 
-  const userRoles = await prisma.userRole.findMany({
-    where: { userId: session.user.id },
-    include: {
-      role: {
-        include: {
-          rolePermissions: {
-            include: { permission: true },
-          },
-        },
-      },
-    },
-  });
-
-  const roles: string[] = [];
-  const permissions = new Set<string>();
-
-  for (const ur of userRoles) {
-    roles.push(ur.role.slug);
-    for (const rp of ur.role.rolePermissions) {
-      permissions.add(rp.permission.code);
-    }
-  }
+  const access = await getUserEffectiveAccess(session.user.id);
 
   return {
     userId: session.user.id,
     email: session.user.email,
     name: session.user.name,
-    roles,
-    permissions,
+    roles: access.roles,
+    permissions: access.permissions,
   };
 }
 

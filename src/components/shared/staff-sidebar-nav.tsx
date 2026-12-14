@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import type { IconType } from "react-icons";
 import {
   LuBoxes,
   LuChartBar,
   LuChefHat,
   LuClipboardList,
+  LuFileCode2,
   LuLayoutDashboard,
   LuMonitor,
   LuSettings,
@@ -15,126 +17,95 @@ import {
   LuUsers,
   LuUtensils,
 } from "react-icons/lu";
+import type { NavTreeNode } from "@/features/rbac/services/evaluator";
 import { cn } from "@/lib/utils";
-import {
-  PERMISSIONS,
-  hasPermission,
-  type PermissionCode,
-} from "@/features/authentication/constants/permissions";
 
-interface StaffNavItem {
-  href: string;
-  label: string;
-  icon: typeof LuLayoutDashboard;
-  permission: PermissionCode;
-  exact?: boolean;
+const STAFF_ICONS: Record<string, IconType> = {
+  "/staff": LuLayoutDashboard,
+  "/staff/orders": LuShoppingBag,
+  "/staff/pos": LuMonitor,
+  "/staff/kds": LuChefHat,
+  "/staff/menu": LuUtensils,
+  "/staff/inventory": LuBoxes,
+  "/staff/tables": LuClipboardList,
+  "/staff/delivery": LuTruck,
+  "/staff/customers": LuUsers,
+  "/staff/reports": LuChartBar,
+  "/staff/settings": LuSettings,
+  LuLayoutDashboard,
+  LuShoppingBag,
+  LuMonitor,
+  LuChefHat,
+  LuUtensils,
+  LuBoxes,
+  LuClipboardList,
+  LuTruck,
+  LuUsers,
+  LuChartBar,
+  LuSettings,
+};
+
+function resolveIcon(node: NavTreeNode): IconType {
+  if (node.icon && STAFF_ICONS[node.icon]) return STAFF_ICONS[node.icon];
+  if (STAFF_ICONS[node.pathPattern]) return STAFF_ICONS[node.pathPattern];
+  return LuFileCode2;
 }
 
-const navItems: StaffNavItem[] = [
-  {
-    href: "/staff",
-    label: "Dashboard",
-    icon: LuLayoutDashboard,
-    permission: PERMISSIONS.ADMIN_ACCESS,
-    exact: true,
-  },
-  {
-    href: "/staff/orders",
-    label: "Orders",
-    icon: LuShoppingBag,
-    permission: PERMISSIONS.ORDERS_MANAGE,
-  },
-  {
-    href: "/staff/pos",
-    label: "POS",
-    icon: LuMonitor,
-    permission: PERMISSIONS.POS_ACCESS,
-  },
-  {
-    href: "/staff/kds",
-    label: "Kitchen Display",
-    icon: LuChefHat,
-    permission: PERMISSIONS.KDS_ACCESS,
-  },
-  {
-    href: "/staff/menu",
-    label: "Menu & Catalog",
-    icon: LuUtensils,
-    permission: PERMISSIONS.MENU_MANAGE,
-  },
-  {
-    href: "/staff/inventory",
-    label: "Inventory",
-    icon: LuBoxes,
-    permission: PERMISSIONS.INVENTORY_VIEW,
-  },
-  {
-    href: "/staff/tables",
-    label: "Tables",
-    icon: LuClipboardList,
-    permission: PERMISSIONS.TABLES_MANAGE,
-  },
-  {
-    href: "/staff/delivery",
-    label: "Delivery",
-    icon: LuTruck,
-    permission: PERMISSIONS.DELIVERY_MANAGE,
-  },
-  {
-    href: "/staff/customers",
-    label: "Customers",
-    icon: LuUsers,
-    permission: PERMISSIONS.CUSTOMERS_VIEW,
-  },
-  {
-    href: "/staff/reports",
-    label: "Reports",
-    icon: LuChartBar,
-    permission: PERMISSIONS.REPORTS_VIEW,
-  },
-  {
-    href: "/staff/settings",
-    label: "Settings",
-    icon: LuSettings,
-    permission: PERMISSIONS.SETTINGS_MANAGE,
-  },
-];
-
-export function StaffSidebarNav({
-  permissions,
+function StaffNavNodeList({
+  items,
+  pathname,
+  depth = 0,
 }: {
-  permissions: readonly string[];
+  items: NavTreeNode[];
+  pathname: string;
+  depth?: number;
 }) {
-  const pathname = usePathname();
-  const visibleItems = navItems.filter((item) =>
-    hasPermission(permissions, item.permission),
+  return (
+    <>
+      {items.map((item) => {
+        const Icon = resolveIcon(item);
+        const exact = item.pathPattern === "/staff";
+        const isActive = exact
+          ? pathname === item.pathPattern
+          : pathname === item.pathPattern ||
+            pathname.startsWith(`${item.pathPattern}/`);
+
+        return (
+          <div key={item.id} className="space-y-1">
+            <Link
+              href={item.pathPattern}
+              aria-current={isActive ? "page" : undefined}
+              style={depth > 0 ? { paddingLeft: `${depth * 12 + 12}px` } : undefined}
+              className={cn(
+                "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                isActive
+                  ? "bg-primary text-primary-foreground shadow-xs"
+                  : "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+              )}
+            >
+              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{item.displayName}</span>
+            </Link>
+            {item.children.length > 0 && (
+              <StaffNavNodeList
+                items={item.children}
+                pathname={pathname}
+                depth={depth + 1}
+              />
+            )}
+          </div>
+        );
+      })}
+    </>
   );
+}
+
+export function StaffSidebarNav({ items }: { items: NavTreeNode[] }) {
+  const pathname = usePathname();
 
   return (
     <nav aria-label="Staff navigation" className="flex-1 space-y-1 p-3">
-      {visibleItems.map((item) => {
-        const Icon = item.icon;
-        const isActive = item.exact
-          ? pathname === item.href
-          : pathname === item.href || pathname.startsWith(`${item.href}/`);
-
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            aria-current={isActive ? "page" : undefined}
-            className={cn(
-              "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-              isActive
-                ? "bg-primary text-primary-foreground shadow-xs"
-                : "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-            )}
-          >
-            <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{item.label}</span>
-          </Link>
-        );
-      })}
+      <StaffNavNodeList items={items} pathname={pathname} />
     </nav>
   );
 }

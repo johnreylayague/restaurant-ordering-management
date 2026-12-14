@@ -4,6 +4,7 @@ import { PrismaClient } from "@prisma/client";
 import { hashPassword } from "better-auth/crypto";
 import {
   DEFAULT_ROLE_PERMISSIONS,
+  PERMISSION_DESCRIPTIONS,
   PERMISSIONS,
   type RoleSlug,
 } from "../src/features/authentication/constants/permissions";
@@ -57,13 +58,25 @@ async function main() {
     },
   });
 
-  // 2. Upsert all permissions
+  // 2. Clean cutover: remove any legacy colon-syntax permissions and upsert dot-syntax permissions
+  await prisma.permission.deleteMany({
+    where: { code: { contains: ":" } },
+  });
+
+  const formatPermissionName = (code: string) =>
+    code
+      .split(".")
+      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+      .join(" ");
+
   const permissionMap = new Map<string, number>();
   for (const code of Object.values(PERMISSIONS)) {
+    const name = formatPermissionName(code);
+    const description = PERMISSION_DESCRIPTIONS[code];
     const perm = await prisma.permission.upsert({
       where: { code },
-      update: {},
-      create: { code, description: `Permission: ${code}` },
+      update: { name, description },
+      create: { code, name, description },
     });
     permissionMap.set(code, perm.id);
   }
@@ -464,7 +477,156 @@ async function main() {
     });
   }
 
-  // 6. Seed sample dining tables
+  // 6. Seed default RBAC groups & initial Page registry
+  const adminGroup = await prisma.group.upsert({
+    where: { name: "Administrators" },
+    update: { description: "Full platform administration group" },
+    create: {
+      name: "Administrators",
+      description: "Full platform administration group",
+    },
+  });
+
+  const opsGroup = await prisma.group.upsert({
+    where: { name: "Restaurant Operations" },
+    update: { description: "Front-of-house, kitchen, and daily operations" },
+    create: {
+      name: "Restaurant Operations",
+      description: "Front-of-house, kitchen, and daily operations",
+    },
+  });
+
+  await prisma.groupRole.upsert({
+    where: { groupId_roleId: { groupId: adminGroup.id, roleId: adminRole.id } },
+    update: {},
+    create: { groupId: adminGroup.id, roleId: adminRole.id },
+  });
+
+  const opsRoleSlugs: RoleSlug[] = ["manager", "cashier", "kitchen"];
+  for (const slug of opsRoleSlugs) {
+    const r = await prisma.role.findUnique({ where: { slug } });
+    if (!r) continue;
+    await prisma.groupRole.upsert({
+      where: { groupId_roleId: { groupId: opsGroup.id, roleId: r.id } },
+      update: {},
+      create: { groupId: opsGroup.id, roleId: r.id },
+    });
+  }
+
+  await prisma.userGroup.upsert({
+    where: { userId_groupId: { userId: adminUserId, groupId: adminGroup.id } },
+    update: {},
+    create: { userId: adminUserId, groupId: adminGroup.id },
+  });
+
+  const adminAccessPermId = permissionMap.get(PERMISSIONS.ADMIN_ACCESS);
+  const customerAccessPermId = permissionMap.get(PERMISSIONS.CUSTOMER_ACCESS);
+  // Remove stale non-existent /admin/* operational routes if present
+  await prisma.page.deleteMany({
+    where: {
+      pathPattern: {
+        in: [
+          "/admin",
+          "/admin/orders",
+          "/admin/pos",
+          "/admin/kds",
+          "/admin/menu",
+          "/admin/inventory",
+          "/admin/tables",
+          "/admin/delivery",
+          "/admin/customers",
+          "/admin/reports",
+          "/admin/settings",
+        ],
+      },
+    },
+  });
+
+  const initialPages: {
+    pathPattern: string;
+    displayName: string;
+    sortOrder: number;
+    icon: string;
+    permissionCode: string | null;
+    isPublic: boolean;
+    navScope: "customer" | "admin";
+  }[] = [
+    // Customer Portal (only Home & Menu are public)
+    { pathPattern: "/", displayName: "Home", sortOrder: 1, icon: "LuHouse", permissionCode: null, isPublic: true, navScope: "customer" },
+    { pathPattern: "/menu", displayName: "Menu", sortOrder: 2, icon: "LuUtensils", permissionCode: null, isPublic: true, navScope: "customer" },
+    { pathPattern: "/orders", displayName: "My Orders", sortOrder: 3, icon: "LuReceipt", permissionCode: PERMISSIONS.CUSTOMER_ACCESS, isPublic: false, navScope: "customer" },
+    { pathPattern: "/orders/[id]", displayName: "Order Details", sortOrder: 4, icon: "LuFileText", permissionCode: PERMISSIONS.CUSTOMER_ACCESS, isPublic: false, navScope: "customer" },
+    { pathPattern: "/profile", displayName: "My Profile", sortOrder: 5, icon: "LuUser", permissionCode: PERMISSIONS.CUSTOMER_ACCESS, isPublic: false, navScope: "customer" },
+    // Auth Routes (publicly accessible when signed out)
+    { pathPattern: "/sign-in", displayName: "Customer Sign In", sortOrder: 6, icon: "LuLogIn", permissionCode: null, isPublic: true, navScope: "customer" },
+    { pathPattern: "/sign-up", displayName: "Customer Sign Up", sortOrder: 7, icon: "LuUserPlus", permissionCode: null, isPublic: true, navScope: "customer" },
+    { pathPattern: "/staff/sign-in", displayName: "Staff Sign In", sortOrder: 8, icon: "LuLogIn", permissionCode: null, isPublic: true, navScope: "customer" },
+    { pathPattern: "/admin/sign-in", displayName: "Admin Sign In", sortOrder: 9, icon: "LuLogIn", permissionCode: null, isPublic: true, navScope: "customer" },
+    // Staff & Admin Portals (all private)
+    { pathPattern: "/staff", displayName: "Dashboard", sortOrder: 10, icon: "LuLayoutDashboard", permissionCode: PERMISSIONS.STAFF_ACCESS, isPublic: false, navScope: "admin" },
+    { pathPattern: "/staff/orders", displayName: "Orders", sortOrder: 20, icon: "LuShoppingBag", permissionCode: PERMISSIONS.ORDERS_VIEW, isPublic: false, navScope: "admin" },
+    { pathPattern: "/staff/pos", displayName: "POS", sortOrder: 30, icon: "LuMonitor", permissionCode: PERMISSIONS.POS_ACCESS, isPublic: false, navScope: "admin" },
+    { pathPattern: "/staff/kds", displayName: "Kitchen (KDS)", sortOrder: 40, icon: "LuChefHat", permissionCode: PERMISSIONS.KDS_ACCESS, isPublic: false, navScope: "admin" },
+    { pathPattern: "/staff/menu", displayName: "Menu Management", sortOrder: 50, icon: "LuUtensils", permissionCode: PERMISSIONS.MENU_VIEW, isPublic: false, navScope: "admin" },
+    { pathPattern: "/staff/inventory", displayName: "Inventory", sortOrder: 60, icon: "LuBoxes", permissionCode: PERMISSIONS.INVENTORY_VIEW, isPublic: false, navScope: "admin" },
+    { pathPattern: "/staff/tables", displayName: "Tables", sortOrder: 70, icon: "LuClipboardList", permissionCode: PERMISSIONS.TABLES_VIEW, isPublic: false, navScope: "admin" },
+    { pathPattern: "/staff/delivery", displayName: "Delivery", sortOrder: 80, icon: "LuTruck", permissionCode: PERMISSIONS.DELIVERY_VIEW, isPublic: false, navScope: "admin" },
+    { pathPattern: "/staff/customers", displayName: "Customers", sortOrder: 90, icon: "LuUsers", permissionCode: PERMISSIONS.CUSTOMERS_VIEW, isPublic: false, navScope: "admin" },
+    { pathPattern: "/staff/reports", displayName: "Reports", sortOrder: 100, icon: "LuChartBar", permissionCode: PERMISSIONS.REPORTS_VIEW, isPublic: false, navScope: "admin" },
+    { pathPattern: "/staff/settings", displayName: "Settings", sortOrder: 110, icon: "LuSettings", permissionCode: PERMISSIONS.SETTINGS_VIEW, isPublic: false, navScope: "admin" },
+    { pathPattern: "/admin/staff", displayName: "Staff Directory", sortOrder: 120, icon: "LuUserCheck", permissionCode: PERMISSIONS.STAFF_VIEW, isPublic: false, navScope: "admin" },
+    { pathPattern: "/admin/rbac", displayName: "Access Control (RBAC)", sortOrder: 130, icon: "LuShieldCheck", permissionCode: PERMISSIONS.RBAC_VIEW, isPublic: false, navScope: "admin" },
+  ];
+
+  for (const p of initialPages) {
+    const requiredPermissionId = p.permissionCode
+      ? (permissionMap.get(p.permissionCode) ?? null)
+      : null;
+    const page = await prisma.page.upsert({
+      where: { pathPattern: p.pathPattern },
+      update: {
+        displayName: p.displayName,
+        sortOrder: p.sortOrder,
+        icon: p.icon,
+        requiredPermissionId,
+        isActive: true,
+        isPublic: p.isPublic,
+      },
+      create: {
+        pathPattern: p.pathPattern,
+        displayName: p.displayName,
+        sortOrder: p.sortOrder,
+        icon: p.icon,
+        requiredPermissionId,
+        isActive: true,
+        isPublic: p.isPublic,
+      },
+    });
+    const navPermId =
+      p.navScope === "admin" ? adminAccessPermId : customerAccessPermId;
+    if (navPermId) {
+      await prisma.pageNavPermission.upsert({
+        where: {
+          pageId_permissionId: {
+            pageId: page.id,
+            permissionId: navPermId,
+          },
+        },
+        update: {},
+        create: {
+          pageId: page.id,
+          permissionId: navPermId,
+        },
+      });
+    }
+  }
+
+  // Clean cutover: remove any legacy 2-part permissions no longer in canonical PERMISSIONS
+  await prisma.permission.deleteMany({
+    where: { code: { notIn: Object.values(PERMISSIONS) } },
+  });
+
+  // 7. Seed sample dining tables
   for (const tbl of [
     { tableNumber: "T-01", capacity: 2 },
     { tableNumber: "T-02", capacity: 4 },

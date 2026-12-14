@@ -1,0 +1,672 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import type { IconType } from "react-icons";
+import {
+  LuBoxes,
+  LuChartBar,
+  LuChefHat,
+  LuClipboardList,
+  LuFileCode2,
+  LuGlobe,
+  LuKeyRound,
+  LuLayers,
+  LuLayoutDashboard,
+  LuLock,
+  LuMonitor,
+  LuPencil,
+  LuPlus,
+  LuSettings,
+  LuShieldCheck,
+  LuShoppingBag,
+  LuTrash2,
+  LuTruck,
+  LuUserCheck,
+  LuUsers,
+  LuUtensils,
+} from "react-icons/lu";
+import type { RbacDashboardData } from "@/features/rbac/services/rbac-admin.service";
+import type { PaginationMeta } from "@/lib/pagination";
+import {
+  createPageAction,
+  deletePageAction,
+  updatePageAction,
+} from "@/features/rbac/actions/rbac.actions";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/shared/empty-state";
+import { TableToolbar } from "@/components/shared/table-toolbar";
+import { PaginationControls } from "@/components/shared/pagination-controls";
+
+interface PagesTabProps {
+  pages: RbacDashboardData["pages"];
+  allPages: RbacDashboardData["lookups"]["pages"];
+  roles: RbacDashboardData["lookups"]["roles"];
+  permissions: RbacDashboardData["lookups"]["permissions"];
+  pagination: PaginationMeta;
+  searchParams: Record<string, string | string[] | undefined>;
+  canCreate: boolean;
+  canUpdate: boolean;
+  canDelete: boolean;
+}
+
+const NO_PERMISSION_VALUE = "__NONE__";
+const NO_ICON_VALUE = "__AUTO__";
+
+const PAGE_ICON_OPTIONS: { value: string; label: string; icon: IconType }[] = [
+  { value: "LuLayoutDashboard", label: "Dashboard", icon: LuLayoutDashboard },
+  { value: "LuShoppingBag", label: "Orders", icon: LuShoppingBag },
+  { value: "LuMonitor", label: "POS / Monitor", icon: LuMonitor },
+  { value: "LuChefHat", label: "Kitchen", icon: LuChefHat },
+  { value: "LuUtensils", label: "Menu / Utensils", icon: LuUtensils },
+  { value: "LuBoxes", label: "Inventory", icon: LuBoxes },
+  { value: "LuClipboardList", label: "Tables / List", icon: LuClipboardList },
+  { value: "LuTruck", label: "Delivery", icon: LuTruck },
+  { value: "LuUsers", label: "Customers / Users", icon: LuUsers },
+  { value: "LuUserCheck", label: "Staff Directory", icon: LuUserCheck },
+  { value: "LuShieldCheck", label: "Access Control", icon: LuShieldCheck },
+  { value: "LuLayers", label: "Groups / Layers", icon: LuLayers },
+  { value: "LuKeyRound", label: "Permissions / Key", icon: LuKeyRound },
+  { value: "LuChartBar", label: "Reports / Chart", icon: LuChartBar },
+  { value: "LuSettings", label: "Settings", icon: LuSettings },
+  { value: "LuFileCode2", label: "Page / File", icon: LuFileCode2 },
+];
+
+const PATH_FALLBACK_ICONS: Record<string, IconType> = {
+  "/admin/staff": LuUserCheck,
+  "/admin/rbac": LuShieldCheck,
+  "/staff": LuLayoutDashboard,
+  "/staff/orders": LuShoppingBag,
+  "/staff/pos": LuMonitor,
+  "/staff/kds": LuChefHat,
+  "/staff/menu": LuUtensils,
+  "/staff/inventory": LuBoxes,
+  "/staff/tables": LuClipboardList,
+  "/staff/delivery": LuTruck,
+  "/staff/customers": LuUsers,
+  "/staff/reports": LuChartBar,
+  "/staff/settings": LuSettings,
+};
+
+function resolvePageIcon(iconName: string | null, pathPattern: string): IconType {
+  if (iconName) {
+    const match = PAGE_ICON_OPTIONS.find((opt) => opt.value === iconName);
+    if (match) return match.icon;
+  }
+  return PATH_FALLBACK_ICONS[pathPattern] ?? LuFileCode2;
+}
+
+export function PagesTab({
+  pages,
+  allPages,
+  roles,
+  permissions,
+  pagination,
+  searchParams,
+  canCreate,
+  canUpdate,
+  canDelete,
+}: PagesTabProps) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editingPage, setEditingPage] = useState<
+    RbacDashboardData["pages"][number] | null
+  >(null);
+  const [deletingPage, setDeletingPage] = useState<
+    RbacDashboardData["pages"][number] | null
+  >(null);
+  const [pathPattern, setPathPattern] = useState("");
+  const [displayName, setDisplayName] = useState("");
+  const [description, setDescription] = useState("");
+  const [sortOrder, setSortOrder] = useState(0);
+  const [isActive, setIsActive] = useState(true);
+  const [isPublic, setIsPublic] = useState(false);
+  const [icon, setIcon] = useState<string>(NO_ICON_VALUE);
+  const [requiredPermissionId, setRequiredPermissionId] =
+    useState<string>(NO_PERMISSION_VALUE);
+  const [parentIds, setParentIds] = useState<number[]>([]);
+  const [selectedRoleIds, setSelectedRoleIds] = useState<number[]>([]);
+
+  const openCreate = () => {
+    setEditingPage(null);
+    setPathPattern("/admin/");
+    setDisplayName("");
+    setDescription("");
+    setSortOrder(0);
+    setIsActive(true);
+    setIsPublic(false);
+    setIcon(NO_ICON_VALUE);
+    setRequiredPermissionId(NO_PERMISSION_VALUE);
+    setParentIds([]);
+    setSelectedRoleIds([]);
+    setDialogOpen(true);
+  };
+
+  const openEdit = (p: RbacDashboardData["pages"][number]) => {
+    setEditingPage(p);
+    setPathPattern(p.pathPattern);
+    setDisplayName(p.displayName);
+    setDescription(p.description ?? "");
+    setSortOrder(p.sortOrder);
+    setIsActive(p.isActive);
+    setIsPublic(p.isPublic);
+    setIcon(p.icon ?? NO_ICON_VALUE);
+    setRequiredPermissionId(
+      p.requiredPermissionId ? String(p.requiredPermissionId) : NO_PERMISSION_VALUE,
+    );
+    setParentIds(p.parentIds);
+    setSelectedRoleIds(p.roleIds);
+    setDialogOpen(true);
+  };
+
+  const toggleParent = (id: number) => {
+    setParentIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+    );
+  };
+
+  const toggleRole = (id: number) => {
+    setSelectedRoleIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+    );
+  };
+
+  const handleSave = () => {
+    startTransition(async () => {
+      const payload = {
+        pathPattern,
+        displayName,
+        description: description || null,
+        sortOrder: Number(sortOrder) || 0,
+        isActive,
+        isPublic,
+        icon: icon && icon !== NO_ICON_VALUE ? icon : null,
+        requiredPermissionId:
+          requiredPermissionId && requiredPermissionId !== NO_PERMISSION_VALUE
+            ? Number(requiredPermissionId)
+            : null,
+        parentIds,
+        roleIds: selectedRoleIds,
+        navPermissionIds: editingPage?.navPermissionIds ?? [],
+      };
+
+      const res = editingPage
+        ? await updatePageAction({ ...payload, id: editingPage.id })
+        : await createPageAction(payload);
+
+      if (!res.ok) {
+        toast.error(res.error ?? "Failed to save page.");
+        return;
+      }
+      toast.success(editingPage ? "Page updated." : "Page created.");
+      setDialogOpen(false);
+      router.refresh();
+    });
+  };
+
+  const confirmDelete = () => {
+    if (!deletingPage) return;
+    const target = deletingPage;
+    startTransition(async () => {
+      const res = await deletePageAction(target.id);
+      if (!res.ok) {
+        toast.error(
+          res.error ?? `Failed to delete page "${target.displayName}".`,
+        );
+        setDeletingPage(null);
+        return;
+      }
+      toast.success(`Page "${target.displayName}" deleted.`);
+      setDeletingPage(null);
+      router.refresh();
+    });
+  };
+
+  const selectedPermLabel =
+    requiredPermissionId === NO_PERMISSION_VALUE
+      ? "None (Public / Authenticated)"
+      : (() => {
+          const found = permissions.find(
+            (p) => String(p.id) === requiredPermissionId,
+          );
+          return found ? `${found.code} — ${found.name}` : "None";
+        })();
+
+  const selectedIconOption = PAGE_ICON_OPTIONS.find((o) => o.value === icon);
+  const selectedIconLabel = selectedIconOption
+    ? `${selectedIconOption.label} (${selectedIconOption.value})`
+    : "Auto (by path)";
+
+  const availableParents = allPages.filter((p) => p.id !== editingPage?.id);
+
+  return (
+    <Card>
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4 border-b bg-muted/20 pb-4">
+        <div className="flex items-center gap-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <LuFileCode2 className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <div>
+            <CardTitle className="text-base font-semibold">Pages &amp; Navigation</CardTitle>
+            <p className="text-xs text-muted-foreground">
+              Register route patterns, parent hierarchy, and required permissions.
+            </p>
+          </div>
+        </div>
+        {canCreate && (
+          <Button onClick={openCreate} disabled={isPending}>
+            <LuPlus className="mr-1.5 h-4 w-4" aria-hidden="true" />
+            New Page
+          </Button>
+        )}
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <TableToolbar
+          searchPlaceholder="Search pages by name, path, or description..."
+          searchAriaLabel="Search pages"
+          filters={[
+            {
+              key: "isActive",
+              label: "Status",
+              allLabel: "All Statuses",
+              options: [
+                { value: "true", label: "Active" },
+                { value: "false", label: "Inactive" },
+              ],
+            },
+          ]}
+        />
+
+        {pages.length === 0 ? (
+          <EmptyState
+            icon={<LuFileCode2 className="h-6 w-6" aria-hidden="true" />}
+            title="No pages found"
+            description="Try adjusting your search or status filter, or register a new page."
+          />
+        ) : (
+          <div className="overflow-x-auto rounded-md border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Display Name</TableHead>
+                  <TableHead>Path Pattern</TableHead>
+                  <TableHead>Hierarchy</TableHead>
+                  <TableHead>Required Permission</TableHead>
+                  <TableHead>Assigned Roles</TableHead>
+                  <TableHead>Access</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Order</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {pages.map((p) => {
+                  const PageIcon = resolvePageIcon(p.icon, p.pathPattern);
+                  return (
+                    <TableRow key={p.id}>
+                      <TableCell className="font-medium">
+                        <div className="flex items-center gap-2.5">
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+                            <PageIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                          </span>
+                          <span>{p.displayName}</span>
+                        </div>
+                      </TableCell>
+                    <TableCell className="font-mono text-xs">
+                      {p.pathPattern}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-wrap gap-1">
+                        {p.parentNames.map((pn) => (
+                          <Badge key={pn} variant="secondary" className="text-xs">
+                            ↳ {pn}
+                          </Badge>
+                        ))}
+                        {p.childCount > 0 && (
+                          <Badge variant="outline" className="text-xs">
+                            {p.childCount} {p.childCount === 1 ? "child" : "children"}
+                          </Badge>
+                        )}
+                        {p.parentNames.length === 0 && p.childCount === 0 && (
+                          <span className="text-xs text-muted-foreground">Root</span>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      {p.requiredPermissionCode ? (
+                        <Badge variant="outline" className="font-mono text-xs">
+                          {p.requiredPermissionCode}
+                        </Badge>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">
+                          None
+                        </span>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-wrap gap-1">
+                        {p.roleNames.length === 0 ? (
+                          <span className="text-xs text-muted-foreground">
+                            {p.isPublic ? "All" : "None"}
+                          </span>
+                        ) : (
+                          p.roleNames.map((rn) => (
+                            <Badge key={rn} variant="secondary" className="text-xs">
+                              {rn}
+                            </Badge>
+                          ))
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={p.isPublic ? "default" : "outline"}
+                        className="gap-1"
+                      >
+                        {p.isPublic ? (
+                          <LuGlobe className="h-3 w-3" aria-hidden="true" />
+                        ) : (
+                          <LuLock className="h-3 w-3" aria-hidden="true" />
+                        )}
+                        {p.isPublic ? "Public" : "Protected"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={p.isActive ? "default" : "secondary"}>
+                        {p.isActive ? "Active" : "Inactive"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right">{p.sortOrder}</TableCell>
+                    <TableCell className="text-right">
+                      <div className="inline-flex items-center gap-2">
+                        {canUpdate && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => openEdit(p)}
+                            disabled={isPending}
+                          >
+                            <LuPencil className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                            Edit
+                          </Button>
+                        )}
+                        {canDelete && (
+                          <Button
+                            variant="destructive"
+                            size="sm"
+                            onClick={() => setDeletingPage(p)}
+                            disabled={isPending}
+                            aria-label={`Delete page ${p.displayName}`}
+                          >
+                            <LuTrash2 className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                            Delete
+                          </Button>
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+
+        <PaginationControls
+          meta={pagination}
+          pathname="/admin/rbac"
+          searchParams={{ ...searchParams, tab: "pages" }}
+          itemLabel="pages"
+        />
+      </CardContent>
+
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>
+              {editingPage ? "Edit Page" : "Register Page"}
+            </DialogTitle>
+            <DialogDescription>
+              Register a route pattern and its required RBAC permission.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="max-h-[70vh] space-y-4 overflow-y-auto py-2 pr-1">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="page-name">Display Name</Label>
+                <Input
+                  id="page-name"
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  placeholder="e.g. Reports"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="page-path">Path Pattern</Label>
+                <Input
+                  id="page-path"
+                  value={pathPattern}
+                  onChange={(e) => setPathPattern(e.target.value)}
+                  placeholder="/admin/reports"
+                />
+              </div>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="page-order">Sort Order</Label>
+                <Input
+                  id="page-order"
+                  type="number"
+                  value={sortOrder}
+                  onChange={(e) => setSortOrder(Number(e.target.value))}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="page-perm">Required Permission</Label>
+                <Select
+                  value={requiredPermissionId}
+                  onValueChange={(val) =>
+                    setRequiredPermissionId(val ?? NO_PERMISSION_VALUE)
+                  }
+                >
+                  <SelectTrigger id="page-perm" className="w-full">
+                    <SelectValue>{selectedPermLabel}</SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NO_PERMISSION_VALUE}>
+                      None (Public / Authenticated)
+                    </SelectItem>
+                    {permissions.map((perm) => (
+                      <SelectItem key={perm.id} value={String(perm.id)}>
+                        {perm.code} — {perm.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="page-icon">Sidebar Icon</Label>
+                <Select
+                  value={icon}
+                  onValueChange={(val) => setIcon(val ?? NO_ICON_VALUE)}
+                >
+                  <SelectTrigger id="page-icon" className="w-full">
+                    <SelectValue>{selectedIconLabel}</SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NO_ICON_VALUE}>Auto (by path)</SelectItem>
+                    {PAGE_ICON_OPTIONS.map((opt) => {
+                      const OptIcon = opt.icon;
+                      return (
+                        <SelectItem key={opt.value} value={opt.value}>
+                          <span className="inline-flex items-center gap-2">
+                            <OptIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>{opt.label}</span>
+                          </span>
+                        </SelectItem>
+                      );
+                    })}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="page-desc">Description</Label>
+                <Input
+                  id="page-desc"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Optional description"
+                />
+              </div>
+            </div>
+
+            {availableParents.length > 0 && (
+              <div className="space-y-2">
+                <Label>Parent Pages (Nest as sub-child)</Label>
+                <div className="max-h-32 space-y-2 overflow-y-auto rounded-md border p-3">
+                  {availableParents.map((parent) => (
+                    <label
+                      key={parent.id}
+                      className="flex cursor-pointer items-center gap-2.5 text-sm"
+                    >
+                      <Checkbox
+                        checked={parentIds.includes(parent.id)}
+                        onCheckedChange={() => toggleParent(parent.id)}
+                      />
+                      <span>{parent.displayName}</span>
+                      <span className="font-mono text-xs text-muted-foreground">
+                        ({parent.pathPattern})
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-2">
+              <Label>Assigned Roles ({selectedRoleIds.length})</Label>
+              {requiredPermissionId === NO_PERMISSION_VALUE ? (
+                <p className="rounded-md border border-dashed p-3 text-xs text-muted-foreground">
+                  Select a Required Permission above to assign specific roles to
+                  this page.
+                </p>
+              ) : (
+                <div className="max-h-36 space-y-2 overflow-y-auto rounded-md border p-3">
+                  {roles.map((role) => (
+                    <label
+                      key={role.id}
+                      className="flex cursor-pointer items-center gap-2.5 text-sm"
+                    >
+                      <Checkbox
+                        checked={selectedRoleIds.includes(role.id)}
+                        onCheckedChange={() => toggleRole(role.id)}
+                      />
+                      <span>{role.name}</span>
+                      <span className="text-xs text-muted-foreground">
+                        ({role.slug})
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center gap-6">
+              <label className="flex cursor-pointer items-center gap-2 text-sm">
+                <Checkbox
+                  checked={isActive}
+                  onCheckedChange={(checked) => setIsActive(Boolean(checked))}
+                />
+                <span>Active</span>
+              </label>
+              <label className="flex cursor-pointer items-center gap-2 text-sm">
+                <Checkbox
+                  checked={isPublic}
+                  onCheckedChange={(checked) => setIsPublic(Boolean(checked))}
+                />
+                <span>Public</span>
+              </label>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setDialogOpen(false)}
+              disabled={isPending}
+            >
+              Cancel
+            </Button>
+            <Button onClick={handleSave} disabled={isPending}>
+              {isPending ? "Saving..." : "Save Page"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(deletingPage)}
+        onOpenChange={(open) => {
+          if (!open) setDeletingPage(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Delete Page</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete page &ldquo;
+              {deletingPage?.displayName}&rdquo;?
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setDeletingPage(null)}
+              disabled={isPending}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={confirmDelete}
+              disabled={isPending}
+            >
+              {isPending ? "Deleting..." : "Confirm Delete"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </Card>
+  );
+}

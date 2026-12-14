@@ -5,10 +5,13 @@ import { LuClipboardList, LuShield, LuUtensilsCrossed } from "react-icons/lu";
 import { buttonVariants } from "@/components/ui/button";
 import {
   PERMISSIONS,
-  hasAnyPermission,
   hasPermission,
 } from "@/features/authentication/constants/permissions";
 import { requireAuthenticatedActor } from "@/features/authentication/services/rbac";
+import {
+  buildNavTree,
+  getUserAccessiblePages,
+} from "@/features/rbac/services/evaluator";
 import { SignOutButton } from "@/features/authentication/components/sign-out-button";
 import { ModeToggle } from "@/components/shared/mode-toggle";
 import { StaffSidebarNav } from "@/components/shared/staff-sidebar-nav";
@@ -19,36 +22,35 @@ export default async function StaffLayout({
   children: ReactNode;
 }) {
   const actor = await requireAuthenticatedActor("/staff/sign-in");
-  if (
-    !hasAnyPermission(actor.permissions, [
-      PERMISSIONS.ADMIN_ACCESS,
-      PERMISSIONS.POS_ACCESS,
-      PERMISSIONS.KDS_ACCESS,
-      PERMISSIONS.DELIVERY_MANAGE,
-    ])
-  ) {
+  if (!hasPermission(actor.permissions, PERMISSIONS.STAFF_ACCESS)) {
     redirect("/");
   }
 
-  const isAdmin = hasPermission(actor.permissions, PERMISSIONS.STAFF_MANAGE);
+  const isAdmin = hasPermission(actor.permissions, PERMISSIONS.ADMIN_ACCESS);
   const canAccessDashboard = hasPermission(
     actor.permissions,
-    PERMISSIONS.ADMIN_ACCESS,
+    PERMISSIONS.STAFF_ACCESS,
   );
   const canAccessPos = hasPermission(actor.permissions, PERMISSIONS.POS_ACCESS);
   const canAccessKds = hasPermission(actor.permissions, PERMISSIONS.KDS_ACCESS);
-  const canManageDelivery = hasPermission(
+  const canViewDelivery = hasPermission(
     actor.permissions,
-    PERMISSIONS.DELIVERY_MANAGE,
+    PERMISSIONS.DELIVERY_VIEW,
   );
   const staffHomeHref = canAccessDashboard
     ? "/staff"
     : canAccessKds
       ? "/staff/kds"
-      : canManageDelivery
+      : canViewDelivery
         ? "/staff/delivery"
         : "/staff/pos";
-  const serializedPermissions = Array.from(actor.permissions);
+  const accessiblePages = await getUserAccessiblePages(actor.userId);
+  const staffNavItems = buildNavTree(
+    accessiblePages.filter(
+      (p) => p.pathPattern === "/staff" || p.pathPattern.startsWith("/staff/"),
+    ),
+    "",
+  );
 
   return (
     <div className="flex min-h-screen bg-muted/20">
@@ -66,7 +68,7 @@ export default async function StaffLayout({
           <ModeToggle />
         </div>
 
-        <StaffSidebarNav permissions={serializedPermissions} />
+        <StaffSidebarNav items={staffNavItems} />
 
         <div className="space-y-2 border-t p-3">
           <div className="px-2 py-1">

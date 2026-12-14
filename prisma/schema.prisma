@@ -37,6 +37,7 @@ model User {
   sessions        Session[]
   accounts        Account[]
   userRoles       UserRole[]
+  userGroups      UserGroup[]
   customerProfile CustomerProfile?
   auditLogs       AuditLog[]       @relation("AuditActor")
 
@@ -107,6 +108,7 @@ model Role {
 
   rolePermissions RolePermission[]
   userRoles       UserRole[]
+  groupRoles      GroupRole[]
 
   @@map("rbac_role")
 }
@@ -114,10 +116,13 @@ model Role {
 model Permission {
   id          Int      @id @default(autoincrement())
   code        String   @unique @db.VarChar(100)
+  name        String   @default("") @db.VarChar(150)
   description String?  @db.VarChar(255)
   createdAt   DateTime @default(now())
 
   rolePermissions RolePermission[]
+  pages           Page[]
+  navPages        PageNavPermission[]
 
   @@map("rbac_permission")
 }
@@ -145,6 +150,92 @@ model UserRole {
   @@id([userId, roleId])
   @@index([roleId])
   @@map("rbac_user_role")
+}
+
+model Group {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique @db.VarChar(100)
+  description String?  @db.VarChar(255)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  groupRoles GroupRole[]
+  userGroups UserGroup[]
+
+  @@map("rbac_group")
+}
+
+model GroupRole {
+  groupId   Int
+  roleId    Int
+  createdAt DateTime @default(now())
+
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  role  Role  @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([groupId, roleId])
+  @@index([roleId])
+  @@map("rbac_group_role")
+}
+
+model UserGroup {
+  userId    String
+  groupId   Int
+  createdAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@id([userId, groupId])
+  @@index([groupId])
+  @@map("rbac_user_group")
+}
+
+model Page {
+  id                   Int      @id @default(autoincrement())
+  pathPattern          String   @unique @db.VarChar(191)
+  displayName          String   @db.VarChar(120)
+  description          String?  @db.VarChar(255)
+  sortOrder            Int      @default(0)
+  isActive             Boolean  @default(true)
+  isPublic             Boolean  @default(false)
+  icon                 String?  @db.VarChar(64)
+  requiredPermissionId Int?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  requiredPermission Permission?         @relation(fields: [requiredPermissionId], references: [id], onDelete: Restrict)
+  parents            PageParent[]        @relation("ChildPage")
+  children           PageParent[]        @relation("ParentPage")
+  navPermissions     PageNavPermission[]
+
+  @@index([isActive, sortOrder])
+  @@index([requiredPermissionId])
+  @@map("rbac_page")
+}
+
+model PageParent {
+  childId  Int
+  parentId Int
+
+  child  Page @relation("ChildPage", fields: [childId], references: [id], onDelete: Cascade)
+  parent Page @relation("ParentPage", fields: [parentId], references: [id], onDelete: Cascade)
+
+  @@id([childId, parentId])
+  @@index([parentId])
+  @@map("rbac_page_parents")
+}
+
+model PageNavPermission {
+  pageId       Int
+  permissionId Int
+
+  page       Page       @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([pageId, permissionId])
+  @@index([permissionId])
+  @@map("rbac_page_nav_permission")
 }
 
 model CustomerProfile {

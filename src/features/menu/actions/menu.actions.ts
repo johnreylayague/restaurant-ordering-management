@@ -108,8 +108,25 @@ export async function createProductAction(input: ProductInput) {
 export async function toggleProductAvailabilityAction(
   productId: number,
   isAvailable: boolean,
-) {
-  const actor = await assertPermission(PERMISSIONS.MENU_MANAGE);
+): Promise<{ ok: boolean; error?: string }> {
+  let actor;
+  try {
+    actor = await assertPermission(PERMISSIONS.MENU_MANAGE);
+  } catch (err) {
+    if (err instanceof Error && err.message.startsWith("FORBIDDEN:")) {
+      return {
+        ok: false,
+        error: "You do not have permission to perform this action.",
+      };
+    }
+    if (err instanceof Error && err.message.startsWith("UNAUTHORIZED:")) {
+      return {
+        ok: false,
+        error: "Your session has expired. Please sign in again.",
+      };
+    }
+    throw err;
+  }
   const parsed = toggleProductAvailabilitySchema.parse({
     productId,
     isAvailable,
@@ -134,6 +151,7 @@ export async function toggleProductAvailabilityAction(
 
   revalidatePath("/staff/menu");
   revalidatePath("/menu");
+  return { ok: true };
 }
 
 export async function createVariantAction(input: VariantInput) {

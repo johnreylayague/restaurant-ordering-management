@@ -32,7 +32,7 @@ interface AdminStaffPageProps {
 export default async function AdminStaffPage({
   searchParams,
 }: AdminStaffPageProps) {
-  await requirePermissionOrRedirect(PERMISSIONS.STAFF_MANAGE, "/admin");
+  await requirePermissionOrRedirect(PERMISSIONS.STAFF_VIEW, "/admin");
   const resolvedSearchParams = await searchParams;
   const { page, pageSize, skip, take } = parsePaginationParams(
     resolvedSearchParams,

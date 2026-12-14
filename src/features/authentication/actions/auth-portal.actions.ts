@@ -2,7 +2,11 @@
 
 import { z } from "zod";
 import { getCurrentActor } from "@/features/authentication/services/rbac";
-import { ROLE_SLUGS } from "@/features/authentication/constants/permissions";
+import {
+  PERMISSIONS,
+  ROLE_SLUGS,
+  hasPermission,
+} from "@/features/authentication/constants/permissions";
 
 const portalSchema = z.enum(["customer", "admin", "staff"]);
 
@@ -20,30 +24,20 @@ export async function verifyPortalAccessAction(portal: LoginPortal): Promise<
   }
 
   if (parsedPortal === "admin") {
-    if (!actor.roles.includes(ROLE_SLUGS.ADMIN)) {
+    if (!hasPermission(actor.permissions, PERMISSIONS.ADMIN_ACCESS)) {
       return {
         ok: false,
-        error: "This portal is restricted to Administrators.",
+        error: "This portal requires the admin.access permission.",
       };
     }
     return { ok: true, redirectTo: "/admin/staff" };
   }
 
   if (parsedPortal === "staff") {
-    const staffRoles = [
-      ROLE_SLUGS.ADMIN,
-      ROLE_SLUGS.MANAGER,
-      ROLE_SLUGS.CASHIER,
-      ROLE_SLUGS.KITCHEN,
-      ROLE_SLUGS.RIDER,
-    ];
-    const hasStaffRole = actor.roles.some((r) =>
-      staffRoles.includes(r as (typeof staffRoles)[number]),
-    );
-    if (!hasStaffRole) {
+    if (!hasPermission(actor.permissions, PERMISSIONS.STAFF_ACCESS)) {
       return {
         ok: false,
-        error: "This portal is restricted to restaurant staff.",
+        error: "This portal requires the staff.access permission.",
       };
     }
 
@@ -57,6 +51,13 @@ export async function verifyPortalAccessAction(portal: LoginPortal): Promise<
       return { ok: true, redirectTo: "/staff/delivery" };
     }
     return { ok: true, redirectTo: "/staff" };
+  }
+
+  if (!hasPermission(actor.permissions, PERMISSIONS.CUSTOMER_ACCESS)) {
+    return {
+      ok: false,
+      error: "This portal requires the customer.access permission.",
+    };
   }
 
   return { ok: true, redirectTo: "/" };

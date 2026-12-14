@@ -8,6 +8,10 @@ import {
   hasPermission,
 } from "@/features/authentication/constants/permissions";
 import { requireAuthenticatedActor } from "@/features/authentication/services/rbac";
+import {
+  buildNavTree,
+  getUserAccessiblePages,
+} from "@/features/rbac/services/evaluator";
 import { SignOutButton } from "@/features/authentication/components/sign-out-button";
 import { ModeToggle } from "@/components/shared/mode-toggle";
 import { AdminSidebarNav } from "@/components/shared/admin-sidebar-nav";
@@ -18,9 +22,15 @@ export default async function AdminLayout({
   children: ReactNode;
 }) {
   const actor = await requireAuthenticatedActor("/admin/sign-in");
-  if (!hasPermission(actor.permissions, PERMISSIONS.STAFF_MANAGE)) {
+  if (!hasPermission(actor.permissions, PERMISSIONS.ADMIN_ACCESS)) {
     redirect("/");
   }
+
+  const accessiblePages = await getUserAccessiblePages(actor.userId);
+  const adminNavItems = buildNavTree(
+    accessiblePages.filter((p) => p.pathPattern.startsWith("/admin/")),
+    "",
+  );
 
   return (
     <div className="flex min-h-screen bg-muted/20">
@@ -38,7 +48,7 @@ export default async function AdminLayout({
           <ModeToggle />
         </div>
 
-        <AdminSidebarNav />
+        <AdminSidebarNav items={adminNavItems} />
 
         <div className="space-y-2 border-t p-3">
           <div className="px-2 py-1">

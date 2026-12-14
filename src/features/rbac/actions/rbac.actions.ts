@@ -1,0 +1,286 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { ZodError } from "zod";
+import { PERMISSIONS } from "@/features/authentication/constants/permissions";
+import { assertPermission } from "@/features/authentication/services/rbac";
+import { RbacPolicyError } from "@/features/rbac/services/policy";
+import {
+  createGroupSchema,
+  createPageSchema,
+  createPermissionSchema,
+  createRoleSchema,
+  createUserSchema,
+  deleteByIdSchema,
+  updateGroupSchema,
+  updatePageSchema,
+  updatePermissionSchema,
+  updateRoleSchema,
+  updateUserAccessSchema,
+  updateUserStatusSchema,
+  type CreateGroupInput,
+  type CreatePageInput,
+  type CreatePermissionInput,
+  type CreateRoleInput,
+  type CreateUserInput,
+  type UpdateGroupInput,
+  type UpdatePageInput,
+  type UpdatePermissionInput,
+  type UpdateRoleInput,
+  type UpdateUserAccessInput,
+  type UpdateUserStatusInput,
+} from "@/features/rbac/schemas/rbac.schema";
+import {
+  createGroup,
+  createPage,
+  createPermission,
+  createRole,
+  createUser,
+  deleteGroup,
+  deletePage,
+  deletePermission,
+  deleteRole,
+  updateGroup,
+  updatePage,
+  updatePermission,
+  updateRole,
+  updateUserAccess,
+  updateUserStatus,
+} from "@/features/rbac/services/rbac-admin.service";
+
+export interface RbacActionResult {
+  ok: boolean;
+  error?: string;
+  code?: string;
+  generatedPassword?: string;
+}
+
+function handleActionError(err: unknown): RbacActionResult {
+  if (err instanceof RbacPolicyError) {
+    return { ok: false, error: err.message, code: err.code };
+  }
+  if (err instanceof ZodError) {
+    return {
+      ok: false,
+      error: err.issues[0]?.message ?? "Invalid input.",
+      code: "VALIDATION_ERROR",
+    };
+  }
+  if (err instanceof Error && err.message.startsWith("FORBIDDEN:")) {
+    return { ok: false, error: err.message, code: "FORBIDDEN" };
+  }
+  if (err instanceof Error && err.message.startsWith("UNAUTHORIZED:")) {
+    return { ok: false, error: err.message, code: "UNAUTHORIZED" };
+  }
+  return {
+    ok: false,
+    error: "Operation failed. Please check for duplicate names/codes and try again.",
+  };
+}
+
+export async function createGroupAction(
+  input: CreateGroupInput,
+): Promise<RbacActionResult> {
+  try {
+    const actor = await assertPermission(PERMISSIONS.RBAC_CREATE);
+    const parsed = createGroupSchema.parse(input);
+    await createGroup(actor.userId, parsed);
+    revalidatePath("/admin/rbac");
+    return { ok: true };
+  } catch (err) {
+    return handleActionError(err);
+  }
+}
+
+export async function updateGroupAction(
+  input: UpdateGroupInput,
+): Promise<RbacActionResult> {
+  try {
+    const actor = await assertPermission(PERMISSIONS.RBAC_UPDATE);
+    const parsed = updateGroupSchema.parse(input);
+    await updateGroup(actor.userId, parsed);
+    revalidatePath("/admin/rbac");
+    return { ok: true };
+  } catch (err) {
+    return handleActionError(err);
+  }
+}
+
+export async function deleteGroupAction(id: number): Promise<RbacActionResult> {
+  try {
+    const actor = await assertPermission(PERMISSIONS.RBAC_DELETE);
+    const parsed = deleteByIdSchema.parse({ id });
+    await deleteGroup(actor.userId, parsed.id);
+    revalidatePath("/admin/rbac");
+    return { ok: true };
+  } catch (err) {
+    return handleActionError(err);
+  }
+}
+
+export async function createRoleAction(
+  input: CreateRoleInput,
+): Promise<RbacActionResult> {
+  try {
+    const actor = await assertPermission(PERMISSIONS.RBAC_CREATE);
+    const parsed = createRoleSchema.parse(input);
+    await createRole(actor.userId, parsed);
+    revalidatePath("/admin/rbac");
+    return { ok: true };
+  } catch (err) {
+    return handleActionError(err);
+  }
+}
+
+export async function updateRoleAction(
+  input: UpdateRoleInput,
+): Promise<RbacActionResult> {
+  try {
+    const actor = await assertPermission(PERMISSIONS.RBAC_UPDATE);
+    const parsed = updateRoleSchema.parse(input);
+    await updateRole(actor.userId, parsed);
+    revalidatePath("/admin/rbac");
+    return { ok: true };
+  } catch (err) {
+    return handleActionError(err);
+  }
+}
+
+export async function deleteRoleAction(id: number): Promise<RbacActionResult> {
+  try {
+    const actor = await assertPermission(PERMISSIONS.RBAC_DELETE);
+    const parsed = deleteByIdSchema.parse({ id });
+    await deleteRole(actor.userId, parsed.id);
+    revalidatePath("/admin/rbac");
+    return { ok: true };
+  } catch (err) {
+    return handleActionError(err);
+  }
+}
+
+export async function createPermissionAction(
+  input: CreatePermissionInput,
+): Promise<RbacActionResult> {
+  try {
+    const actor = await assertPermission(PERMISSIONS.RBAC_CREATE);
+    const parsed = createPermissionSchema.parse(input);
+    await createPermission(actor.userId, parsed);
+    revalidatePath("/admin/rbac");
+    return { ok: true };
+  } catch (err) {
+    return handleActionError(err);
+  }
+}
+
+export async function updatePermissionAction(
+  input: UpdatePermissionInput,
+): Promise<RbacActionResult> {
+  try {
+    const actor = await assertPermission(PERMISSIONS.RBAC_UPDATE);
+    const parsed = updatePermissionSchema.parse(input);
+    await updatePermission(actor.userId, parsed);
+    revalidatePath("/admin/rbac");
+    return { ok: true };
+  } catch (err) {
+    return handleActionError(err);
+  }
+}
+
+export async function deletePermissionAction(
+  id: number,
+): Promise<RbacActionResult> {
+  try {
+    const actor = await assertPermission(PERMISSIONS.RBAC_DELETE);
+    const parsed = deleteByIdSchema.parse({ id });
+    await deletePermission(actor.userId, parsed.id);
+    revalidatePath("/admin/rbac");
+    return { ok: true };
+  } catch (err) {
+    return handleActionError(err);
+  }
+}
+
+export async function createUserAction(
+  input: CreateUserInput,
+): Promise<RbacActionResult> {
+  try {
+    const actor = await assertPermission(PERMISSIONS.RBAC_CREATE);
+    const parsed = createUserSchema.parse(input);
+    const result = await createUser(actor.userId, parsed);
+    revalidatePath("/admin/rbac");
+    revalidatePath("/admin/staff");
+    return { ok: true, generatedPassword: result.generatedPassword };
+  } catch (err) {
+    return handleActionError(err);
+  }
+}
+
+export async function updateUserStatusAction(
+  input: UpdateUserStatusInput,
+): Promise<RbacActionResult> {
+  try {
+    const actor = await assertPermission(PERMISSIONS.RBAC_UPDATE);
+    const parsed = updateUserStatusSchema.parse(input);
+    await updateUserStatus(actor.userId, parsed);
+    revalidatePath("/admin/rbac");
+    revalidatePath("/admin/staff");
+    return { ok: true };
+  } catch (err) {
+    return handleActionError(err);
+  }
+}
+
+export async function updateUserAccessAction(
+  input: UpdateUserAccessInput,
+): Promise<RbacActionResult> {
+  try {
+    const actor = await assertPermission(PERMISSIONS.RBAC_UPDATE);
+    const parsed = updateUserAccessSchema.parse(input);
+    await updateUserAccess(actor.userId, parsed);
+    revalidatePath("/admin/rbac");
+    revalidatePath("/admin/staff");
+    return { ok: true };
+  } catch (err) {
+    return handleActionError(err);
+  }
+}
+
+export async function createPageAction(
+  input: CreatePageInput,
+): Promise<RbacActionResult> {
+  try {
+    const actor = await assertPermission(PERMISSIONS.RBAC_CREATE);
+    const parsed = createPageSchema.parse(input);
+    await createPage(actor.userId, parsed);
+    revalidatePath("/admin/rbac");
+    return { ok: true };
+  } catch (err) {
+    return handleActionError(err);
+  }
+}
+
+export async function updatePageAction(
+  input: UpdatePageInput,
+): Promise<RbacActionResult> {
+  try {
+    const actor = await assertPermission(PERMISSIONS.RBAC_UPDATE);
+    const parsed = updatePageSchema.parse(input);
+    await updatePage(actor.userId, parsed);
+    revalidatePath("/admin/rbac");
+    return { ok: true };
+  } catch (err) {
+    return handleActionError(err);
+  }
+}
+
+export async function deletePageAction(id: number): Promise<RbacActionResult> {
+  try {
+    const actor = await assertPermission(PERMISSIONS.RBAC_DELETE);
+    const parsed = deleteByIdSchema.parse({ id });
+    await deletePage(actor.userId, parsed.id);
+    revalidatePath("/admin/rbac");
+    return { ok: true };
+  } catch (err) {
+    return handleActionError(err);
+  }
+}

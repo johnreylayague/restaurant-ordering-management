@@ -1,20 +1,36 @@
 export const PERMISSIONS = {
-  ADMIN_ACCESS: "admin:access",
-  POS_ACCESS: "pos:access",
-  KDS_ACCESS: "kds:access",
-  MENU_MANAGE: "menu:manage",
-  ORDERS_VIEW: "orders:view",
-  ORDERS_MANAGE: "orders:manage",
-  PAYMENTS_MANAGE: "payments:manage",
-  PAYMENTS_REFUND: "payments:refund",
-  INVENTORY_VIEW: "inventory:view",
-  INVENTORY_ADJUST: "inventory:adjust",
-  TABLES_MANAGE: "tables:manage",
-  DELIVERY_MANAGE: "delivery:manage",
-  CUSTOMERS_VIEW: "customers:view",
-  STAFF_MANAGE: "staff:manage",
-  REPORTS_VIEW: "reports:view",
-  SETTINGS_MANAGE: "settings:manage",
+  // Portal Access Permissions
+  CUSTOMER_ACCESS: "portal.customer.access",
+  ADMIN_ACCESS: "portal.admin.access",
+  STAFF_ACCESS: "portal.staff.access",
+
+  // Admin Permissions
+  RBAC_VIEW: "admin.rbac.view",
+  RBAC_CREATE: "admin.rbac.create",
+  RBAC_UPDATE: "admin.rbac.update",
+  RBAC_DELETE: "admin.rbac.delete",
+  STAFF_VIEW: "admin.staff.view",
+  STAFF_MANAGE: "admin.staff.manage",
+  SETTINGS_VIEW: "admin.settings.view",
+  SETTINGS_MANAGE: "admin.settings.manage",
+
+  // Staff Permissions
+  POS_ACCESS: "staff.pos.access",
+  KDS_ACCESS: "staff.kds.access",
+  MENU_VIEW: "staff.menu.view",
+  MENU_MANAGE: "staff.menu.manage",
+  ORDERS_VIEW: "staff.orders.view",
+  ORDERS_MANAGE: "staff.orders.manage",
+  PAYMENTS_MANAGE: "staff.payments.manage",
+  PAYMENTS_REFUND: "staff.payments.refund",
+  INVENTORY_VIEW: "staff.inventory.view",
+  INVENTORY_ADJUST: "staff.inventory.adjust",
+  TABLES_VIEW: "staff.tables.view",
+  TABLES_MANAGE: "staff.tables.manage",
+  DELIVERY_VIEW: "staff.delivery.view",
+  DELIVERY_MANAGE: "staff.delivery.manage",
+  CUSTOMERS_VIEW: "staff.customers.view",
+  REPORTS_VIEW: "staff.reports.view",
 } as const;
 
 export type PermissionCode = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -30,12 +46,115 @@ export const ROLE_SLUGS = {
 
 export type RoleSlug = (typeof ROLE_SLUGS)[keyof typeof ROLE_SLUGS];
 
+export const SYSTEM_ROLE_SLUGS: ReadonlySet<string> = new Set<string>(
+  Object.values(ROLE_SLUGS),
+);
+
+export const CORE_SYSTEM_PERMISSIONS: ReadonlySet<string> = new Set<string>([
+  PERMISSIONS.ADMIN_ACCESS,
+  PERMISSIONS.RBAC_VIEW,
+  PERMISSIONS.RBAC_CREATE,
+  PERMISSIONS.RBAC_UPDATE,
+  PERMISSIONS.RBAC_DELETE,
+]);
+
+export const CODEBASE_PERMISSIONS: ReadonlySet<string> = new Set<string>(
+  Object.values(PERMISSIONS),
+);
+
+export const PERMISSION_DESCRIPTIONS: Record<PermissionCode, string> = {
+  [PERMISSIONS.CUSTOMER_ACCESS]:
+    "Sign in to the Customer Portal to browse the menu, place orders, and track order history.",
+  [PERMISSIONS.ADMIN_ACCESS]:
+    "Sign in to the Admin Portal and access administrative tools.",
+  [PERMISSIONS.RBAC_VIEW]:
+    "View roles, permissions, groups, and page access rules in the RBAC dashboard.",
+  [PERMISSIONS.RBAC_CREATE]:
+    "Create new roles, permissions, groups, and page access rules.",
+  [PERMISSIONS.RBAC_UPDATE]:
+    "Edit roles, assign permissions, and update page access rules.",
+  [PERMISSIONS.RBAC_DELETE]:
+    "Delete non-system roles, permissions, groups, and page rules.",
+  [PERMISSIONS.STAFF_VIEW]:
+    "View staff directory, user accounts, and assigned roles.",
+  [PERMISSIONS.STAFF_MANAGE]:
+    "Create, edit, activate, or deactivate staff accounts and assign their roles.",
+  [PERMISSIONS.SETTINGS_VIEW]:
+    "View restaurant-wide settings such as tax rate, delivery fee, and stock rules.",
+  [PERMISSIONS.SETTINGS_MANAGE]:
+    "Update restaurant-wide settings such as tax rate, delivery fee, and stock rules.",
+  [PERMISSIONS.STAFF_ACCESS]:
+    "Sign in to the Staff Portal and view the staff dashboard.",
+  [PERMISSIONS.POS_ACCESS]:
+    "Use the Point of Sale (POS) terminal to take walk-in and dine-in orders.",
+  [PERMISSIONS.KDS_ACCESS]:
+    "View and update incoming kitchen tickets on the Kitchen Display System (KDS).",
+  [PERMISSIONS.ORDERS_VIEW]:
+    "View customer and POS orders, order details, and live status.",
+  [PERMISSIONS.ORDERS_MANAGE]:
+    "Update order statuses, prepare orders, and handle order cancellations.",
+  [PERMISSIONS.PAYMENTS_MANAGE]:
+    "Record cash/online payments and verify payment statuses.",
+  [PERMISSIONS.PAYMENTS_REFUND]:
+    "Issue payment refunds for cancelled or disputed orders.",
+  [PERMISSIONS.MENU_VIEW]:
+    "View menu categories, products, variants, add-on groups, and availability.",
+  [PERMISSIONS.MENU_MANAGE]:
+    "Create, edit, and toggle availability of menu categories and products.",
+  [PERMISSIONS.INVENTORY_VIEW]:
+    "View ingredient stock levels, low-stock alerts, and recipes.",
+  [PERMISSIONS.INVENTORY_ADJUST]:
+    "Adjust ingredient quantities, log restocks, and record stock wastage.",
+  [PERMISSIONS.TABLES_VIEW]:
+    "View restaurant tables, seating status, and active dining sessions.",
+  [PERMISSIONS.TABLES_MANAGE]:
+    "Create tables and open or close active dining sessions.",
+  [PERMISSIONS.DELIVERY_VIEW]:
+    "View delivery orders, addresses, and delivery dispatch statuses.",
+  [PERMISSIONS.DELIVERY_MANAGE]:
+    "Assign riders and update delivery statuses for outgoing orders.",
+  [PERMISSIONS.CUSTOMERS_VIEW]:
+    "View customer profiles, contact details, and order history.",
+  [PERMISSIONS.REPORTS_VIEW]:
+    "View sales summaries, revenue reports, and operational analytics.",
+};
+
+export interface PermissionScopeGroup {
+  id: "portal" | "admin" | "staff" | "customer";
+  label: string;
+  description: string;
+}
+
+export const PERMISSION_SCOPE_GROUPS: readonly PermissionScopeGroup[] = [
+  {
+    id: "portal",
+    label: "Portal",
+    description: "Sign-in access to Customer, Admin, and Staff portals",
+  },
+  {
+    id: "admin",
+    label: "Admin",
+    description: "RBAC, staff accounts, and restaurant-wide settings",
+  },
+  {
+    id: "staff",
+    label: "Staff",
+    description: "Daily restaurant operations, POS, KDS, menu, orders, and reports",
+  },
+  {
+    id: "customer",
+    label: "Customer",
+    description: "Customer-facing account and ordering actions",
+  },
+] as const;
+
 export const DEFAULT_ROLE_PERMISSIONS: Record<RoleSlug, PermissionCode[]> = {
   admin: Object.values(PERMISSIONS),
   manager: [
-    PERMISSIONS.ADMIN_ACCESS,
+    PERMISSIONS.STAFF_ACCESS,
     PERMISSIONS.POS_ACCESS,
     PERMISSIONS.KDS_ACCESS,
+    PERMISSIONS.MENU_VIEW,
     PERMISSIONS.MENU_MANAGE,
     PERMISSIONS.ORDERS_VIEW,
     PERMISSIONS.ORDERS_MANAGE,
@@ -43,23 +162,35 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<RoleSlug, PermissionCode[]> = {
     PERMISSIONS.PAYMENTS_REFUND,
     PERMISSIONS.INVENTORY_VIEW,
     PERMISSIONS.INVENTORY_ADJUST,
+    PERMISSIONS.TABLES_VIEW,
     PERMISSIONS.TABLES_MANAGE,
+    PERMISSIONS.DELIVERY_VIEW,
     PERMISSIONS.DELIVERY_MANAGE,
     PERMISSIONS.CUSTOMERS_VIEW,
     PERMISSIONS.REPORTS_VIEW,
   ],
   cashier: [
-    PERMISSIONS.ADMIN_ACCESS,
+    PERMISSIONS.STAFF_ACCESS,
     PERMISSIONS.POS_ACCESS,
     PERMISSIONS.ORDERS_VIEW,
     PERMISSIONS.ORDERS_MANAGE,
     PERMISSIONS.PAYMENTS_MANAGE,
+    PERMISSIONS.TABLES_VIEW,
     PERMISSIONS.TABLES_MANAGE,
     PERMISSIONS.CUSTOMERS_VIEW,
   ],
-  kitchen: [PERMISSIONS.KDS_ACCESS, PERMISSIONS.ORDERS_VIEW],
-  rider: [PERMISSIONS.DELIVERY_MANAGE, PERMISSIONS.ORDERS_VIEW],
-  customer: [],
+  kitchen: [
+    PERMISSIONS.STAFF_ACCESS,
+    PERMISSIONS.KDS_ACCESS,
+    PERMISSIONS.ORDERS_VIEW,
+  ],
+  rider: [
+    PERMISSIONS.STAFF_ACCESS,
+    PERMISSIONS.DELIVERY_VIEW,
+    PERMISSIONS.DELIVERY_MANAGE,
+    PERMISSIONS.ORDERS_VIEW,
+  ],
+  customer: [PERMISSIONS.CUSTOMER_ACCESS],
 };
 
 export function hasPermission(

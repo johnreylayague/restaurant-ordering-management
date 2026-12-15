@@ -4,6 +4,10 @@ import { revalidatePath } from "next/cache";
 import { ZodError } from "zod";
 import { PERMISSIONS } from "@/features/authentication/constants/permissions";
 import { assertPermission } from "@/features/authentication/services/rbac";
+import {
+  InvalidPageParentError,
+  PageHasChildrenError,
+} from "@/features/rbac/services/page-hierarchy";
 import { RbacPolicyError } from "@/features/rbac/services/policy";
 import {
   createGroupSchema,
@@ -56,6 +60,12 @@ export interface RbacActionResult {
 }
 
 function handleActionError(err: unknown): RbacActionResult {
+  if (
+    err instanceof InvalidPageParentError ||
+    err instanceof PageHasChildrenError
+  ) {
+    return { ok: false, error: err.message };
+  }
   if (err instanceof RbacPolicyError) {
     return { ok: false, error: err.message, code: err.code };
   }
@@ -253,6 +263,8 @@ export async function createPageAction(
     const parsed = createPageSchema.parse(input);
     await createPage(userAccess.userId, parsed);
     revalidatePath("/admin/rbac");
+    revalidatePath("/admin/pages");
+    revalidatePath("/", "layout");
     return { ok: true };
   } catch (err) {
     return handleActionError(err);
@@ -267,6 +279,8 @@ export async function updatePageAction(
     const parsed = updatePageSchema.parse(input);
     await updatePage(userAccess.userId, parsed);
     revalidatePath("/admin/rbac");
+    revalidatePath("/admin/pages");
+    revalidatePath("/", "layout");
     return { ok: true };
   } catch (err) {
     return handleActionError(err);
@@ -279,6 +293,8 @@ export async function deletePageAction(id: number): Promise<RbacActionResult> {
     const parsed = deleteByIdSchema.parse({ id });
     await deletePage(userAccess.userId, parsed.id);
     revalidatePath("/admin/rbac");
+    revalidatePath("/admin/pages");
+    revalidatePath("/", "layout");
     return { ok: true };
   } catch (err) {
     return handleActionError(err);

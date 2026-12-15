@@ -40,6 +40,7 @@ export default async function AdminRbacPage({
     groupId: firstString(sp.groupId),
     roleId: firstString(sp.roleId),
     isActive: firstString(sp.isActive),
+    showInNav: firstString(sp.showInNav),
     type: firstString(sp.type),
     module: firstString(sp.module),
   });

@@ -115,6 +115,7 @@ export const createPageSchema = z.object({
   sortOrder: z.number().int().min(0).max(9999).default(0),
   isActive: z.boolean().default(true),
   isPublic: z.boolean().default(false),
+  showInNav: z.boolean().default(true),
   icon: z.string().trim().max(64).optional().nullable(),
   requiredPermissionId: z.number().int().positive().nullable().optional(),
   parentIds: z.array(z.number().int().positive()).default([]),

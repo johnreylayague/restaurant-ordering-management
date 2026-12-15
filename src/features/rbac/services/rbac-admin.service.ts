@@ -1,6 +1,12 @@
 import "server-only";
 import crypto from "node:crypto";
 import { hashPassword } from "better-auth/crypto";
+import {
+  assertPageHasNoChildren,
+  assertValidPageParents,
+  resolvePortalScope,
+  type PortalNavScope,
+} from "@/features/rbac/services/page-hierarchy";
 import { prisma } from "@/lib/prisma";
 import {
   buildPaginatedResult,
@@ -47,6 +53,7 @@ export interface RbacDashboardQuery {
   groupId?: string;
   roleId?: string;
   isActive?: string;
+  showInNav?: string;
   type?: string;
   module?: string;
 }
@@ -71,7 +78,14 @@ export interface RbacDashboardData {
       description: string | null;
       isCoreSystem: boolean;
     }[];
-    pages: { id: number; displayName: string; pathPattern: string }[];
+    pages: {
+      id: number;
+      displayName: string;
+      pathPattern: string;
+      parentIds: number[];
+      sortOrder: number;
+      portalScope: PortalNavScope;
+    }[];
     modules: string[];
   };
   groups: {
@@ -124,12 +138,15 @@ export interface RbacDashboardData {
     sortOrder: number;
     isActive: boolean;
     isPublic: boolean;
+    showInNav: boolean;
     icon: string | null;
     requiredPermissionId: number | null;
     requiredPermissionCode: string | null;
     parentIds: number[];
     parentNames: string[];
+    portalScope: PortalNavScope;
     childCount: number;
+    childNames: string[];
     roleIds: number[];
     roleNames: string[];
     navPermissionIds: number[];
@@ -181,6 +198,12 @@ export async function getRbacDashboardData(
       : query.isActive === "false"
         ? false
         : null;
+  const showInNavFilter =
+    query.showInNav === "true"
+      ? true
+      : query.showInNav === "false"
+        ? false
+        : null;
   const typeFilter = query.type ?? "";
   const moduleFilter = query.module ?? "";
 
@@ -220,6 +243,9 @@ export async function getRbacDashboardData(
         requiredPermission: { select: { code: true } },
         parents: {
           include: { parent: { select: { id: true, displayName: true } } },
+        },
+        children: {
+          include: { child: { select: { displayName: true } } },
         },
         _count: { select: { children: true } },
         navPermissions: { select: { permissionId: true } },
@@ -297,12 +323,21 @@ export async function getRbacDashboardData(
       sortOrder: p.sortOrder,
       isActive: p.isActive,
       isPublic: p.isPublic,
+      showInNav: p.showInNav,
       icon: p.icon,
       requiredPermissionId: p.requiredPermissionId,
       requiredPermissionCode: p.requiredPermission?.code ?? null,
       parentIds: p.parents.map((pr) => pr.parent.id),
       parentNames: p.parents.map((pr) => pr.parent.displayName),
+      portalScope: resolvePortalScope(
+        p.navPermissions
+          .map((np) => allPermissions.find((perm) => perm.id === np.permissionId)?.code)
+          .filter((code): code is string => Boolean(code)),
+      ),
       childCount: p._count.children,
+      childNames: (p.children ?? [])
+        .map((ch) => ch.child?.displayName)
+        .filter((name): name is string => Boolean(name)),
       roleIds: matchingRoles.map((r) => r.id),
       roleNames: matchingRoles.map((r) => r.name),
       navPermissionIds: p.navPermissions.map((np) => np.permissionId),
@@ -394,6 +429,12 @@ export async function getRbacDashboardData(
           if (isActiveFilter !== null && p.isActive !== isActiveFilter) {
             return false;
           }
+          if (showInNavFilter !== null && p.showInNav !== showInNavFilter) {
+            return false;
+          }
+          if (roleIdFilter && !p.roleIds.includes(roleIdFilter)) {
+            return false;
+          }
           return true;
         })
       : allPages;
@@ -444,6 +485,9 @@ export async function getRbacDashboardData(
         id: p.id,
         displayName: p.displayName,
         pathPattern: p.pathPattern,
+        parentIds: p.parentIds,
+        sortOrder: p.sortOrder,
+        portalScope: p.portalScope,
       })),
       modules,
     },
@@ -903,6 +947,19 @@ async function syncPagePermissionRoles(
 
 export async function createPage(actorId: string, input: CreatePageInput) {
   return prisma.$transaction(async (tx) => {
+    const navPerms =
+      input.navPermissionIds.length > 0
+        ? await tx.permission.findMany({
+            where: { id: { in: input.navPermissionIds } },
+            select: { code: true },
+          })
+        : [];
+    const targetScope = resolvePortalScope(navPerms.map((p) => p.code));
+    const validParentIds = await assertValidPageParents(tx, {
+      parentIds: input.parentIds,
+      targetScope,
+    });
+
     const page = await tx.page.create({
       data: {
         pathPattern: input.pathPattern,
@@ -911,11 +968,16 @@ export async function createPage(actorId: string, input: CreatePageInput) {
         sortOrder: input.sortOrder,
         isActive: input.isActive,
         isPublic: input.isPublic,
+        showInNav: input.showInNav,
         icon: input.icon ?? null,
         requiredPermissionId: input.requiredPermissionId ?? null,
-        parents: {
-          create: input.parentIds.map((parentId) => ({ parentId })),
-        },
+        ...(validParentIds.length > 0
+          ? {
+              parents: {
+                create: validParentIds.map((parentId) => ({ parentId })),
+              },
+            }
+          : {}),
         navPermissions: {
           create: input.navPermissionIds.map((permissionId) => ({
             permissionId,
@@ -932,7 +994,8 @@ export async function createPage(actorId: string, input: CreatePageInput) {
         entityId: String(page.id),
         metadata: {
           pathPattern: page.pathPattern,
-          parentIds: input.parentIds,
+          parentIds: validParentIds,
+          showInNav: input.showInNav,
           roleIds: input.roleIds,
         },
       },
@@ -942,9 +1005,21 @@ export async function createPage(actorId: string, input: CreatePageInput) {
 }
 
 export async function updatePage(actorId: string, input: UpdatePageInput) {
-  const safeParentIds = input.parentIds.filter((pid) => pid !== input.id);
-
   return prisma.$transaction(async (tx) => {
+    const navPerms =
+      input.navPermissionIds.length > 0
+        ? await tx.permission.findMany({
+            where: { id: { in: input.navPermissionIds } },
+            select: { code: true },
+          })
+        : [];
+    const targetScope = resolvePortalScope(navPerms.map((p) => p.code));
+    const validParentIds = await assertValidPageParents(tx, {
+      pageId: input.id,
+      parentIds: input.parentIds,
+      targetScope,
+    });
+
     const page = await tx.page.update({
       where: { id: input.id },
       data: {
@@ -954,11 +1029,14 @@ export async function updatePage(actorId: string, input: UpdatePageInput) {
         sortOrder: input.sortOrder,
         isActive: input.isActive,
         isPublic: input.isPublic,
+        showInNav: input.showInNav,
         icon: input.icon ?? null,
         requiredPermissionId: input.requiredPermissionId ?? null,
         parents: {
           deleteMany: {},
-          create: safeParentIds.map((parentId) => ({ parentId })),
+          ...(validParentIds.length > 0
+            ? { create: validParentIds.map((parentId) => ({ parentId })) }
+            : {}),
         },
         navPermissions: {
           deleteMany: {},
@@ -977,7 +1055,8 @@ export async function updatePage(actorId: string, input: UpdatePageInput) {
         entityId: String(page.id),
         metadata: {
           pathPattern: page.pathPattern,
-          parentIds: safeParentIds,
+          parentIds: validParentIds,
+          showInNav: input.showInNav,
           roleIds: input.roleIds,
         },
       },
@@ -989,6 +1068,7 @@ export async function updatePage(actorId: string, input: UpdatePageInput) {
 export async function deletePage(actorId: string, id: number) {
   return prisma.$transaction(async (tx) => {
     const existing = await tx.page.findUniqueOrThrow({ where: { id } });
+    await assertPageHasNoChildren(tx, id);
     await tx.page.delete({ where: { id } });
     await tx.auditLog.create({
       data: {

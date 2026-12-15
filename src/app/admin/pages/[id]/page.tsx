@@ -2,7 +2,10 @@ import { notFound } from "next/navigation";
 import { PERMISSIONS } from "@/features/authentication/constants/permissions";
 import { requirePermissionOrRedirect } from "@/features/authentication/services/rbac";
 import { CmsPageForm } from "@/features/cms/components/cms-page-form";
-import { getCmsPageById } from "@/features/cms/services/cms-page.service";
+import {
+  getCmsPageById,
+  listCustomerScopeParentOptions,
+} from "@/features/cms/services/cms-page.service";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +24,10 @@ export default async function EditCmsPageRoute({
   );
 
   const { id } = await params;
-  const page = await getCmsPageById(id);
+  const [page, parentOptions] = await Promise.all([
+    getCmsPageById(id),
+    listCustomerScopeParentOptions(),
+  ]);
   if (!page) {
     notFound();
   }
@@ -29,8 +35,10 @@ export default async function EditCmsPageRoute({
   return (
     <CmsPageForm
       mode="edit"
+      parentOptions={parentOptions}
       initialData={{
         id: page.id,
+        pageId: page.pageId,
         title: page.title,
         slug: page.slug,
         heading: page.heading,
@@ -39,6 +47,7 @@ export default async function EditCmsPageRoute({
         metaTitle: page.metaTitle,
         metaDescription: page.metaDescription,
         isActive: page.isActive,
+        parentIds: page.parentIds,
         sortOrder: page.sortOrder,
       }}
     />

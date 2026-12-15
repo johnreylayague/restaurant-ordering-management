@@ -200,6 +200,7 @@ model Page {
   sortOrder            Int      @default(0)
   isActive             Boolean  @default(true)
   isPublic             Boolean  @default(false)
+  showInNav            Boolean  @default(true)
   icon                 String?  @db.VarChar(64)
   requiredPermissionId Int?
   createdAt            DateTime @default(now())
@@ -221,7 +222,7 @@ model PageParent {
   parentId Int
 
   child  Page @relation("ChildPage", fields: [childId], references: [id], onDelete: Cascade)
-  parent Page @relation("ParentPage", fields: [parentId], references: [id], onDelete: Cascade)
+  parent Page @relation("ParentPage", fields: [parentId], references: [id], onDelete: Restrict)
 
   @@id([childId, parentId])
   @@index([parentId])

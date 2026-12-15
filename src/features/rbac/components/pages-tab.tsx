@@ -62,8 +62,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/shared/empty-state";
+import { PageParentSelect } from "@/components/shared/page-parent-select";
 import { TableToolbar } from "@/components/shared/table-toolbar";
 import { PaginationControls } from "@/components/shared/pagination-controls";
 
@@ -151,6 +158,7 @@ export function PagesTab({
   const [sortOrder, setSortOrder] = useState(0);
   const [isActive, setIsActive] = useState(true);
   const [isPublic, setIsPublic] = useState(false);
+  const [showInNav, setShowInNav] = useState(true);
   const [icon, setIcon] = useState<string>(NO_ICON_VALUE);
   const [requiredPermissionId, setRequiredPermissionId] =
     useState<string>(NO_PERMISSION_VALUE);
@@ -159,12 +167,13 @@ export function PagesTab({
 
   const openCreate = () => {
     setEditingPage(null);
-    setPathPattern("/admin/");
+    setPathPattern("");
     setDisplayName("");
     setDescription("");
     setSortOrder(0);
     setIsActive(true);
     setIsPublic(false);
+    setShowInNav(true);
     setIcon(NO_ICON_VALUE);
     setRequiredPermissionId(NO_PERMISSION_VALUE);
     setParentIds([]);
@@ -180,6 +189,7 @@ export function PagesTab({
     setSortOrder(p.sortOrder);
     setIsActive(p.isActive);
     setIsPublic(p.isPublic);
+    setShowInNav(p.showInNav);
     setIcon(p.icon ?? NO_ICON_VALUE);
     setRequiredPermissionId(
       p.requiredPermissionId ? String(p.requiredPermissionId) : NO_PERMISSION_VALUE,
@@ -187,12 +197,6 @@ export function PagesTab({
     setParentIds(p.parentIds);
     setSelectedRoleIds(p.roleIds);
     setDialogOpen(true);
-  };
-
-  const toggleParent = (id: number) => {
-    setParentIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
-    );
   };
 
   const toggleRole = (id: number) => {
@@ -210,6 +214,7 @@ export function PagesTab({
         sortOrder: Number(sortOrder) || 0,
         isActive,
         isPublic,
+        showInNav,
         icon: icon && icon !== NO_ICON_VALUE ? icon : null,
         requiredPermissionId:
           requiredPermissionId && requiredPermissionId !== NO_PERMISSION_VALUE
@@ -267,7 +272,8 @@ export function PagesTab({
     ? `${selectedIconOption.label} (${selectedIconOption.value})`
     : "Auto (by path)";
 
-  const availableParents = allPages.filter((p) => p.id !== editingPage?.id);
+  const editingScope = editingPage?.portalScope ?? "customer";
+  const sameScopePages = allPages.filter((p) => p.portalScope === editingScope);
 
   return (
     <Card>
@@ -304,6 +310,24 @@ export function PagesTab({
                 { value: "false", label: "Inactive" },
               ],
             },
+            {
+              key: "showInNav",
+              label: "Navigation",
+              allLabel: "All Navigation",
+              options: [
+                { value: "true", label: "Shown in Nav" },
+                { value: "false", label: "Hidden from Nav" },
+              ],
+            },
+            {
+              key: "roleId",
+              label: "Assigned Role",
+              allLabel: "All Roles",
+              options: roles.map((r) => ({
+                value: String(r.id),
+                label: r.name,
+              })),
+            },
           ]}
         />
 
@@ -324,6 +348,7 @@ export function PagesTab({
                   <TableHead>Required Permission</TableHead>
                   <TableHead>Assigned Roles</TableHead>
                   <TableHead>Access</TableHead>
+                  <TableHead>Navigation</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="text-right">Order</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
@@ -346,21 +371,67 @@ export function PagesTab({
                       {p.pathPattern}
                     </TableCell>
                     <TableCell>
-                      <div className="flex flex-wrap gap-1">
-                        {p.parentNames.map((pn) => (
-                          <Badge key={pn} variant="secondary" className="text-xs">
-                            ↳ {pn}
-                          </Badge>
-                        ))}
-                        {p.childCount > 0 && (
-                          <Badge variant="outline" className="text-xs">
-                            {p.childCount} {p.childCount === 1 ? "child" : "children"}
-                          </Badge>
-                        )}
-                        {p.parentNames.length === 0 && p.childCount === 0 && (
-                          <span className="text-xs text-muted-foreground">Root</span>
-                        )}
-                      </div>
+                      <TooltipProvider>
+                        <div className="flex flex-wrap gap-1">
+                          {p.parentNames.map((pn) => (
+                            <Tooltip key={pn}>
+                              <TooltipTrigger
+                                render={
+                                  <Badge
+                                    variant="secondary"
+                                    className="cursor-help text-xs"
+                                  />
+                                }
+                              >
+                                ↳ {pn}
+                              </TooltipTrigger>
+                              <TooltipContent className="max-w-xs">
+                                Under: <strong>{pn}</strong>
+                              </TooltipContent>
+                            </Tooltip>
+                          ))}
+                          {p.childCount > 0 && (
+                            <Tooltip>
+                              <TooltipTrigger
+                                render={
+                                  <Badge
+                                    variant="outline"
+                                    className="cursor-help text-xs"
+                                  />
+                                }
+                              >
+                                Dropdown ({p.childCount})
+                              </TooltipTrigger>
+                              <TooltipContent className="max-w-xs">
+                                <p className="font-medium">
+                                  Inside this dropdown:
+                                </p>
+                                {p.childNames.length > 0 && (
+                                  <ul className="mt-1 list-disc pl-4">
+                                    {p.childNames.map((cn) => (
+                                      <li key={cn}>{cn}</li>
+                                    ))}
+                                  </ul>
+                                )}
+                              </TooltipContent>
+                            </Tooltip>
+                          )}
+                          {p.parentNames.length === 0 && p.childCount === 0 && (
+                            <Tooltip>
+                              <TooltipTrigger
+                                render={
+                                  <span className="cursor-help text-xs text-muted-foreground" />
+                                }
+                              >
+                                Top level
+                              </TooltipTrigger>
+                              <TooltipContent className="max-w-xs">
+                                Shown in the top bar
+                              </TooltipContent>
+                            </Tooltip>
+                          )}
+                        </div>
+                      </TooltipProvider>
                     </TableCell>
                     <TableCell>
                       {p.requiredPermissionCode ? (
@@ -399,6 +470,11 @@ export function PagesTab({
                           <LuLock className="h-3 w-3" aria-hidden="true" />
                         )}
                         {p.isPublic ? "Public" : "Protected"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={p.showInNav ? "default" : "outline"}>
+                        {p.showInNav ? "Shown" : "Hidden"}
                       </Badge>
                     </TableCell>
                     <TableCell>
@@ -552,28 +628,14 @@ export function PagesTab({
               </div>
             </div>
 
-            {availableParents.length > 0 && (
-              <div className="space-y-2">
-                <Label>Parent Pages (Nest as sub-child)</Label>
-                <div className="max-h-32 space-y-2 overflow-y-auto rounded-md border p-3">
-                  {availableParents.map((parent) => (
-                    <label
-                      key={parent.id}
-                      className="flex cursor-pointer items-center gap-2.5 text-sm"
-                    >
-                      <Checkbox
-                        checked={parentIds.includes(parent.id)}
-                        onCheckedChange={() => toggleParent(parent.id)}
-                      />
-                      <span>{parent.displayName}</span>
-                      <span className="font-mono text-xs text-muted-foreground">
-                        ({parent.pathPattern})
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-            )}
+            <PageParentSelect
+              id="rbac-page-parent"
+              pages={sameScopePages}
+              excludePageId={editingPage?.id}
+              value={parentIds}
+              onChange={setParentIds}
+              disabled={isPending}
+            />
 
             <div className="space-y-2">
               <Label>Assigned Roles ({selectedRoleIds.length})</Label>
@@ -617,6 +679,13 @@ export function PagesTab({
                   onCheckedChange={(checked) => setIsPublic(Boolean(checked))}
                 />
                 <span>Public</span>
+              </label>
+              <label className="flex cursor-pointer items-center gap-2 text-sm">
+                <Checkbox
+                  checked={showInNav}
+                  onCheckedChange={(checked) => setShowInNav(Boolean(checked))}
+                />
+                <span>Show in navigation</span>
               </label>
             </div>
           </div>

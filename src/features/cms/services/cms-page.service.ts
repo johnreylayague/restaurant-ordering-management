@@ -3,6 +3,12 @@ import { cache } from "react";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import type { CmsPageValidatedInput } from "@/features/cms/schemas/cms-page.schema";
+import {
+  assertPageHasNoChildren,
+  assertValidPageParents,
+  resolvePortalScope,
+} from "@/features/rbac/services/page-hierarchy";
+import type { PageHierarchyItem } from "@/features/rbac/services/page-hierarchy.utils";
 
 function toCmsPathPattern(slug: string): string {
   return `/${slug}`;
@@ -28,6 +34,9 @@ export interface CmsPageListItem {
   heading: string;
   isActive: boolean;
   sortOrder: number;
+  parentIds: number[];
+  parentNames: string[];
+  childCount: number;
   publishedAt: Date | null;
   updatedAt: Date;
 }
@@ -49,13 +58,6 @@ export interface PaginatedCmsPagesResult {
   totalPages: number;
 }
 
-export interface CustomerNavCmsPage {
-  id: number;
-  pathPattern: string;
-  slug: string;
-  title: string;
-}
-
 function mapCmsPageRecord(record: {
   id: string;
   pageId: number;
@@ -73,8 +75,11 @@ function mapCmsPageRecord(record: {
     displayName: string;
     isActive: boolean;
     sortOrder: number;
+    parents?: { parent: { id: number; displayName: string } }[];
+    _count?: { children: number };
   };
 }): CmsPageRecord {
+  const parents = record.page.parents ?? [];
   return {
     id: record.id,
     pageId: record.pageId,
@@ -88,6 +93,9 @@ function mapCmsPageRecord(record: {
     metaDescription: record.metaDescription,
     isActive: record.page.isActive,
     sortOrder: record.page.sortOrder,
+    parentIds: parents.map((pr) => pr.parent.id),
+    parentNames: parents.map((pr) => pr.parent.displayName),
+    childCount: record.page._count?.children ?? 0,
     publishedAt: record.publishedAt,
     updatedById: record.updatedById,
     createdAt: record.createdAt,
@@ -132,6 +140,12 @@ export async function listCmsPages(
             displayName: true,
             isActive: true,
             sortOrder: true,
+            parents: {
+              select: {
+                parent: { select: { id: true, displayName: true } },
+              },
+            },
+            _count: { select: { children: true } },
           },
         },
       },
@@ -148,6 +162,9 @@ export async function listCmsPages(
     heading: row.heading,
     isActive: row.page.isActive,
     sortOrder: row.page.sortOrder,
+    parentIds: row.page.parents.map((pr) => pr.parent.id),
+    parentNames: row.page.parents.map((pr) => pr.parent.displayName),
+    childCount: row.page._count.children,
     publishedAt: row.publishedAt,
     updatedAt: row.updatedAt,
   }));
@@ -173,6 +190,12 @@ export async function getCmsPageById(id: string): Promise<CmsPageRecord | null> 
           displayName: true,
           isActive: true,
           sortOrder: true,
+          parents: {
+            select: {
+              parent: { select: { id: true, displayName: true } },
+            },
+          },
+          _count: { select: { children: true } },
         },
       },
     },
@@ -212,36 +235,44 @@ export const getPublishedCmsPageBySlug = cache(
   },
 );
 
-export const getPublishedNavigationCmsPages = cache(
-  async (): Promise<CustomerNavCmsPage[]> => {
-    const pages = await prisma.page.findMany({
-      where: {
-        isActive: true,
-        isPublic: true,
-        cmsPage: { isNot: null },
-      },
-      orderBy: [{ sortOrder: "asc" }, { displayName: "asc" }],
-      select: {
-        id: true,
-        pathPattern: true,
-        displayName: true,
-      },
-    });
-
-    return pages.map((page) => ({
-      id: page.id,
-      pathPattern: page.pathPattern,
-      slug: extractSlugFromPathPattern(page.pathPattern),
-      title: page.displayName,
-    }));
-  },
-);
-
 export class DuplicateCmsSlugError extends Error {
   constructor() {
     super("A page with this URL slug already exists.");
     this.name = "DuplicateCmsSlugError";
   }
+}
+
+export async function listCustomerScopeParentOptions(): Promise<
+  PageHierarchyItem[]
+> {
+  const pages = await prisma.page.findMany({
+    where: { showInNav: true },
+    orderBy: [{ sortOrder: "asc" }, { displayName: "asc" }],
+    select: {
+      id: true,
+      displayName: true,
+      pathPattern: true,
+      sortOrder: true,
+      parents: { select: { parentId: true } },
+      navPermissions: {
+        include: { permission: { select: { code: true } } },
+      },
+    },
+  });
+
+  return pages
+    .filter(
+      (p) =>
+        resolvePortalScope(p.navPermissions.map((np) => np.permission.code)) ===
+        "customer",
+    )
+    .map((p) => ({
+      id: p.id,
+      displayName: p.displayName,
+      pathPattern: p.pathPattern,
+      parentIds: p.parents.map((pr) => pr.parentId),
+      sortOrder: p.sortOrder,
+    }));
 }
 
 export async function createCmsPage(
@@ -252,6 +283,11 @@ export async function createCmsPage(
 
   try {
     return await prisma.$transaction(async (tx) => {
+      const validParentIds = await assertValidPageParents(tx, {
+        parentIds: input.parentIds,
+        targetScope: "customer",
+      });
+
       const createdPage = await tx.page.create({
         data: {
           pathPattern,
@@ -259,6 +295,20 @@ export async function createCmsPage(
           sortOrder: input.sortOrder,
           isActive: input.isActive,
           isPublic: true,
+          showInNav: true,
+          ...(validParentIds.length > 0
+            ? {
+                parents: {
+                  create: validParentIds.map((parentId) => ({ parentId })),
+                },
+              }
+            : {}),
+        },
+        include: {
+          parents: {
+            select: { parent: { select: { id: true, displayName: true } } },
+          },
+          _count: { select: { children: true } },
         },
       });
 
@@ -286,18 +336,14 @@ export async function createCmsPage(
             pathPattern: createdPage.pathPattern,
             title: createdPage.displayName,
             isActive: createdPage.isActive,
+            parentIds: validParentIds,
           },
         },
       });
 
       return mapCmsPageRecord({
         ...createdCmsPage,
-        page: {
-          pathPattern: createdPage.pathPattern,
-          displayName: createdPage.displayName,
-          isActive: createdPage.isActive,
-          sortOrder: createdPage.sortOrder,
-        },
+        page: createdPage,
       });
     });
   } catch (error) {
@@ -341,6 +387,12 @@ export async function updateCmsPage(
 
   try {
     return await prisma.$transaction(async (tx) => {
+      const validParentIds = await assertValidPageParents(tx, {
+        pageId: existing.pageId,
+        parentIds: input.parentIds,
+        targetScope: "customer",
+      });
+
       const updatedPage = await tx.page.update({
         where: { id: existing.pageId },
         data: {
@@ -348,6 +400,20 @@ export async function updateCmsPage(
           displayName: input.title,
           sortOrder: input.sortOrder,
           isActive: input.isActive,
+          parents: {
+            deleteMany: {},
+            ...(validParentIds.length > 0
+              ? {
+                  create: validParentIds.map((parentId) => ({ parentId })),
+                }
+              : {}),
+          },
+        },
+        include: {
+          parents: {
+            select: { parent: { select: { id: true, displayName: true } } },
+          },
+          _count: { select: { children: true } },
         },
       });
 
@@ -377,6 +443,7 @@ export async function updateCmsPage(
             title: updatedPage.displayName,
             previousIsActive: existing.page.isActive,
             isActive: updatedPage.isActive,
+            parentIds: validParentIds,
           },
         },
       });
@@ -384,12 +451,7 @@ export async function updateCmsPage(
       return {
         updated: mapCmsPageRecord({
           ...updatedCmsPage,
-          page: {
-            pathPattern: updatedPage.pathPattern,
-            displayName: updatedPage.displayName,
-            isActive: updatedPage.isActive,
-            sortOrder: updatedPage.sortOrder,
-          },
+          page: updatedPage,
         }),
         previousSlug,
       };
@@ -425,6 +487,7 @@ export async function deleteCmsPage(id: string, actorUserId: string) {
   const slug = extractSlugFromPathPattern(existing.page.pathPattern);
 
   return prisma.$transaction(async (tx) => {
+    await assertPageHasNoChildren(tx, existing.pageId);
     await tx.page.delete({ where: { id: existing.pageId } });
 
     await tx.auditLog.create({

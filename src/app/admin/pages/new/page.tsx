@@ -1,6 +1,7 @@
 import { PERMISSIONS } from "@/features/authentication/constants/permissions";
 import { requirePermissionOrRedirect } from "@/features/authentication/services/rbac";
 import { CmsPageForm } from "@/features/cms/components/cms-page-form";
+import { listCustomerScopeParentOptions } from "@/features/cms/services/cms-page.service";
 
 export const dynamic = "force-dynamic";
 
@@ -12,5 +13,7 @@ export default async function NewCmsPageRoute() {
     "/admin/pages",
   );
 
-  return <CmsPageForm mode="create" />;
+  const parentOptions = await listCustomerScopeParentOptions();
+
+  return <CmsPageForm mode="create" parentOptions={parentOptions} />;
 }

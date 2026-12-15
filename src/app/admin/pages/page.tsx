@@ -174,6 +174,7 @@ export default async function AdminCmsPagesPage({
                   <TableRow>
                     <TableHead>Title</TableHead>
                     <TableHead>Public URL</TableHead>
+                    <TableHead>Parent</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Updated</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
@@ -194,6 +195,21 @@ export default async function AdminCmsPagesPage({
                         <code className="rounded bg-muted px-1.5 py-0.5 text-xs">
                           /{item.slug}
                         </code>
+                      </TableCell>
+                      <TableCell>
+                        {item.parentNames.length > 0 ? (
+                          <div className="flex flex-wrap gap-1">
+                            {item.parentNames.map((pn) => (
+                              <Badge key={pn} variant="secondary" className="text-xs">
+                                ↳ {pn}
+                              </Badge>
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">
+                            Top level
+                          </span>
+                        )}
                       </TableCell>
                       <TableCell>
                         {item.isActive ? (

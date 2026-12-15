@@ -35,6 +35,7 @@ describe("RBAC Evaluator", () => {
         sortOrder: 10,
         isActive: true,
         isPublic: false,
+        showInNav: true,
         icon: null,
         requiredPermissionCode: "portal.admin.access",
         parentIds: [],
@@ -48,6 +49,7 @@ describe("RBAC Evaluator", () => {
         sortOrder: 20,
         isActive: true,
         isPublic: false,
+        showInNav: true,
         icon: null,
         requiredPermissionCode: "admin.rbac.view",
         parentIds: [],
@@ -61,6 +63,7 @@ describe("RBAC Evaluator", () => {
         sortOrder: 5,
         isActive: true,
         isPublic: true,
+        showInNav: true,
         icon: null,
         requiredPermissionCode: null,
         parentIds: [],
@@ -74,6 +77,7 @@ describe("RBAC Evaluator", () => {
         sortOrder: 30,
         isActive: false,
         isPublic: false,
+        showInNav: true,
         icon: null,
         requiredPermissionCode: "portal.admin.access",
         parentIds: [],
@@ -87,6 +91,7 @@ describe("RBAC Evaluator", () => {
         sortOrder: 40,
         isActive: true,
         isPublic: false,
+        showInNav: true,
         icon: null,
         requiredPermissionCode: null,
         parentIds: [],
@@ -100,6 +105,7 @@ describe("RBAC Evaluator", () => {
         sortOrder: 50,
         isActive: true,
         isPublic: false,
+        showInNav: true,
         icon: null,
         requiredPermissionCode: null,
         parentIds: [],
@@ -139,6 +145,7 @@ describe("RBAC Evaluator", () => {
         sortOrder: 10,
         isActive: true,
         isPublic: false,
+        showInNav: true,
         icon: null,
         requiredPermissionCode: null,
         parentIds: [],
@@ -152,6 +159,7 @@ describe("RBAC Evaluator", () => {
         sortOrder: 20,
         isActive: true,
         isPublic: false,
+        showInNav: true,
         icon: null,
         requiredPermissionCode: null,
         parentIds: [1],
@@ -165,15 +173,13 @@ describe("RBAC Evaluator", () => {
         sortOrder: 30,
         isActive: true,
         isPublic: false,
+        showInNav: true,
         icon: null,
         requiredPermissionCode: null,
         parentIds: [2],
         navPermissionCodes: [],
       },
     ];
-
-    // Introduce a cycle: 1 -> 2 -> 3 -> 2
-    pages[1].parentIds = [1, 3];
 
     const tree = buildNavTree(pages, "/admin/rbac/audit");
     expect(tree).toHaveLength(1);

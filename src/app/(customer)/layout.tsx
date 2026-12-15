@@ -9,17 +9,17 @@ import {
 } from "@/features/authentication/constants/permissions";
 import { getCurrentUserAccess } from "@/features/authentication/services/rbac";
 import { UserMenu } from "@/features/authentication/components/user-menu";
-import { getPublishedNavigationCmsPages } from "@/features/cms/services/cms-page.service";
+import { CustomerNav } from "@/features/navigation/components/customer-nav";
+import { MobileNav } from "@/features/navigation/components/mobile-nav";
+import { getCustomerNavTree } from "@/features/navigation/services/customer-nav.service";
 
 export default async function CustomerLayout({
   children,
 }: {
   children: ReactNode;
 }) {
-  const [userAccess, cmsNavPages] = await Promise.all([
-    getCurrentUserAccess(),
-    getPublishedNavigationCmsPages(),
-  ]);
+  const userAccess = await getCurrentUserAccess();
+  const navTree = await getCustomerNavTree(userAccess?.userId ?? null);
   const canAccessStaffPortal = userAccess
     ? hasAnyPermission(userAccess.permissions, [
         PERMISSIONS.ADMIN_ACCESS,
@@ -30,52 +30,23 @@ export default async function CustomerLayout({
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/80">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <Link
-            href="/"
-            className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-foreground"
-          >
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-              <LuUtensilsCrossed className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <span>Kusina Central</span>
-          </Link>
-
-          <nav
-            aria-label="Customer navigation"
-            className="hidden items-center gap-6 text-sm font-medium text-muted-foreground md:flex"
-          >
-            <Link href="/" className="transition-colors hover:text-foreground">
-              Home
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
+          <div className="flex shrink-0 items-center gap-2">
+            <MobileNav items={navTree} showStaffPortal={canAccessStaffPortal} />
+            <Link
+              href="/"
+              className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-foreground"
+            >
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                <LuUtensilsCrossed className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <span>Kusina Central</span>
             </Link>
-            <Link href="/menu" className="transition-colors hover:text-foreground">
-              Menu
-            </Link>
-            {cmsNavPages.map((page) => (
-              <Link
-                key={page.id}
-                href={page.pathPattern}
-                className="transition-colors hover:text-foreground"
-              >
-                {page.title}
-              </Link>
-            ))}
-            {userAccess && (
-              <Link href="/orders" className="transition-colors hover:text-foreground">
-                Orders
-              </Link>
-            )}
-            {canAccessStaffPortal && (
-              <Link
-                href="/staff"
-                className="transition-colors hover:text-foreground"
-              >
-                Staff Portal
-              </Link>
-            )}
-          </nav>
+          </div>
 
-          <div className="flex items-center gap-2">
+          <CustomerNav items={navTree} showStaffPortal={canAccessStaffPortal} />
+
+          <div className="flex shrink-0 items-center gap-2">
             <ModeToggle />
             {userAccess ? (
               <UserMenu name={userAccess.name} email={userAccess.email} />

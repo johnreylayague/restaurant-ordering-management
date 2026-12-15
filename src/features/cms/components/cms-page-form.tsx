@@ -14,6 +14,7 @@ import {
   LuSearch,
 } from "react-icons/lu";
 import { toast } from "sonner";
+import { PageParentSelect } from "@/components/shared/page-parent-select";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
@@ -37,9 +38,11 @@ import {
   updateCmsPageAction,
 } from "@/features/cms/actions/cms-page.actions";
 import { normalizeSlug } from "@/features/cms/schemas/cms-page.schema";
+import type { PageHierarchyItem } from "@/features/rbac/services/page-hierarchy.utils";
 
 export interface CmsPageInitialData {
   id: string;
+  pageId: number;
   title: string;
   slug: string;
   heading: string;
@@ -48,12 +51,14 @@ export interface CmsPageInitialData {
   metaTitle: string | null;
   metaDescription: string | null;
   isActive: boolean;
+  parentIds: number[];
   sortOrder: number;
 }
 
 interface CmsPageFormProps {
   mode: "create" | "edit";
   initialData?: CmsPageInitialData;
+  parentOptions: PageHierarchyItem[];
 }
 
 const STATUS_LABELS = {
@@ -61,7 +66,11 @@ const STATUS_LABELS = {
   PUBLISHED: "Published (Live)",
 } as const;
 
-export function CmsPageForm({ mode, initialData }: CmsPageFormProps) {
+export function CmsPageForm({
+  mode,
+  initialData,
+  parentOptions,
+}: CmsPageFormProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
@@ -76,6 +85,9 @@ export function CmsPageForm({ mode, initialData }: CmsPageFormProps) {
     initialData?.metaDescription ?? "",
   );
   const [isActive, setIsActive] = useState(initialData?.isActive ?? false);
+  const [parentIds, setParentIds] = useState<number[]>(
+    initialData?.parentIds ?? [],
+  );
   const [sortOrder, setSortOrder] = useState(
     String(initialData?.sortOrder ?? 0),
   );
@@ -108,6 +120,7 @@ export function CmsPageForm({ mode, initialData }: CmsPageFormProps) {
       metaTitle,
       metaDescription,
       isActive,
+      parentIds,
       sortOrder: Number.parseInt(sortOrder, 10) || 0,
     };
 
@@ -297,8 +310,18 @@ export function CmsPageForm({ mode, initialData }: CmsPageFormProps) {
             </div>
           ) : null}
 
-          <div className="border-t pt-4">
-            <div className="max-w-xs space-y-2">
+          <div className="grid gap-4 border-t pt-4 sm:grid-cols-2">
+            <PageParentSelect
+              id="cms-parent-page"
+              label="Parent Pages"
+              pages={parentOptions}
+              excludePageId={initialData?.pageId}
+              value={parentIds}
+              onChange={setParentIds}
+              disabled={isPending}
+              error={fieldErrors.parentIds?.[0]}
+            />
+            <div className="space-y-1.5">
               <Label htmlFor="cms-sort-order">Navigation Sort Order</Label>
               <Input
                 id="cms-sort-order"

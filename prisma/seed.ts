@@ -550,19 +550,18 @@ async function main() {
     icon: string;
     permissionCode: string | null;
     isPublic: boolean;
+    showInNav?: boolean;
     navScope: "customer" | "staff" | "admin";
   }[] = [
-    // Customer Portal (only Home & Menu are public)
     { pathPattern: "/", displayName: "Home", sortOrder: 1, icon: "LuHouse", permissionCode: null, isPublic: true, navScope: "customer" },
     { pathPattern: "/menu", displayName: "Menu", sortOrder: 2, icon: "LuUtensils", permissionCode: null, isPublic: true, navScope: "customer" },
     { pathPattern: "/orders", displayName: "My Orders", sortOrder: 3, icon: "LuReceipt", permissionCode: PERMISSIONS.CUSTOMER_ACCESS, isPublic: false, navScope: "customer" },
-    { pathPattern: "/orders/[id]", displayName: "Order Details", sortOrder: 4, icon: "LuFileText", permissionCode: PERMISSIONS.CUSTOMER_ACCESS, isPublic: false, navScope: "customer" },
+    { pathPattern: "/orders/[id]", displayName: "Order Details", sortOrder: 4, icon: "LuFileText", permissionCode: PERMISSIONS.CUSTOMER_ACCESS, isPublic: false, showInNav: false, navScope: "customer" },
     { pathPattern: "/profile", displayName: "My Profile", sortOrder: 5, icon: "LuUser", permissionCode: PERMISSIONS.CUSTOMER_ACCESS, isPublic: false, navScope: "customer" },
-    // Auth Routes (publicly accessible when signed out)
-    { pathPattern: "/sign-in", displayName: "Customer Sign In", sortOrder: 6, icon: "LuLogIn", permissionCode: null, isPublic: true, navScope: "customer" },
-    { pathPattern: "/sign-up", displayName: "Customer Sign Up", sortOrder: 7, icon: "LuUserPlus", permissionCode: null, isPublic: true, navScope: "customer" },
-    { pathPattern: "/staff/sign-in", displayName: "Staff Sign In", sortOrder: 8, icon: "LuLogIn", permissionCode: null, isPublic: true, navScope: "customer" },
-    { pathPattern: "/admin/sign-in", displayName: "Admin Sign In", sortOrder: 9, icon: "LuLogIn", permissionCode: null, isPublic: true, navScope: "customer" },
+    { pathPattern: "/sign-in", displayName: "Customer Sign In", sortOrder: 6, icon: "LuLogIn", permissionCode: null, isPublic: true, showInNav: false, navScope: "customer" },
+    { pathPattern: "/sign-up", displayName: "Customer Sign Up", sortOrder: 7, icon: "LuUserPlus", permissionCode: null, isPublic: true, showInNav: false, navScope: "customer" },
+    { pathPattern: "/staff/sign-in", displayName: "Staff Sign In", sortOrder: 8, icon: "LuLogIn", permissionCode: null, isPublic: true, showInNav: false, navScope: "customer" },
+    { pathPattern: "/admin/sign-in", displayName: "Admin Sign In", sortOrder: 9, icon: "LuLogIn", permissionCode: null, isPublic: true, showInNav: false, navScope: "customer" },
     // Staff & Admin Portals (all private)
     { pathPattern: "/staff", displayName: "Dashboard", sortOrder: 10, icon: "LuLayoutDashboard", permissionCode: PERMISSIONS.STAFF_ACCESS, isPublic: false, navScope: "staff" },
     { pathPattern: "/staff/orders", displayName: "Orders", sortOrder: 20, icon: "LuShoppingBag", permissionCode: PERMISSIONS.ORDERS_VIEW, isPublic: false, navScope: "staff" },
@@ -593,6 +592,7 @@ async function main() {
         requiredPermissionId,
         isActive: true,
         isPublic: p.isPublic,
+        showInNav: p.showInNav ?? true,
       },
       create: {
         pathPattern: p.pathPattern,
@@ -602,6 +602,7 @@ async function main() {
         requiredPermissionId,
         isActive: true,
         isPublic: p.isPublic,
+        showInNav: p.showInNav ?? true,
       },
     });
     const navPermId =

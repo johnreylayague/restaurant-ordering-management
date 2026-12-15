@@ -76,6 +76,7 @@ export const cmsPageInputSchema = z.object({
     .optional()
     .transform((value) => (value && value.length > 0 ? value : null)),
   isActive: z.boolean().default(false),
+  parentIds: z.array(z.number().int().positive()).optional().default([]),
   sortOrder: z.coerce
     .number()
     .int("Sort order must be a whole number.")

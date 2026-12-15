@@ -10,6 +10,7 @@ export interface EvaluatablePage {
   sortOrder: number;
   isActive: boolean;
   isPublic: boolean;
+  showInNav: boolean;
   icon: string | null;
   requiredPermissionCode: string | null;
   parentIds: number[];
@@ -152,6 +153,7 @@ export const getPublicPages = cache(async (): Promise<EvaluatablePage[]> => {
     sortOrder: p.sortOrder,
     isActive: p.isActive,
     isPublic: p.isPublic,
+    showInNav: p.showInNav,
     icon: p.icon,
     requiredPermissionCode: p.requiredPermission?.code ?? null,
     parentIds: p.parents.map((pr) => pr.parentId),
@@ -237,6 +239,7 @@ export const getUserAccessiblePages = cache(async (
     sortOrder: p.sortOrder,
     isActive: p.isActive,
     isPublic: p.isPublic,
+    showInNav: p.showInNav,
     icon: p.icon,
     requiredPermissionCode: p.requiredPermission?.code ?? null,
     parentIds: p.parents.map((pr) => pr.parentId),
@@ -263,14 +266,15 @@ export function buildNavTree(
 
   const rootPages: EvaluatablePage[] = [];
   for (const page of pages) {
-    const validParents = page.parentIds.filter((pid) => pageById.has(pid));
-    if (validParents.length === 0) {
+    if (page.parentIds.length === 0) {
       rootPages.push(page);
     } else {
-      for (const pid of validParents) {
-        const list = childrenByParentId.get(pid) ?? [];
-        list.push(page);
-        childrenByParentId.set(pid, list);
+      for (const pid of page.parentIds) {
+        if (pageById.has(pid)) {
+          const list = childrenByParentId.get(pid) ?? [];
+          list.push(page);
+          childrenByParentId.set(pid, list);
+        }
       }
     }
   }

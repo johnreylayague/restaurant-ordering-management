@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import type { IconType } from "react-icons";
 import {
   LuFileCode2,
+  LuFileText,
   LuShieldCheck,
   LuUserCheck,
 } from "react-icons/lu";
@@ -14,8 +15,10 @@ import { cn } from "@/lib/utils";
 const ADMIN_ICONS: Record<string, IconType> = {
   "/admin/staff": LuUserCheck,
   "/admin/rbac": LuShieldCheck,
+  "/admin/pages": LuFileText,
   LuUserCheck,
   LuShieldCheck,
+  LuFileText,
 };
 
 function resolveIcon(node: NavTreeNode): IconType {

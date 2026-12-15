@@ -40,6 +40,7 @@ model User {
   userGroups      UserGroup[]
   customerProfile CustomerProfile?
   auditLogs       AuditLog[]       @relation("AuditActor")
+  updatedCmsPages CmsPage[]        @relation("CmsPageUpdatedBy")
 
   @@map("user")
 }
@@ -193,7 +194,7 @@ model UserGroup {
 
 model Page {
   id                   Int      @id @default(autoincrement())
-  pathPattern          String   @unique @db.VarChar(191)
+  pathPattern          String   @unique @db.VarChar(255)
   displayName          String   @db.VarChar(120)
   description          String?  @db.VarChar(255)
   sortOrder            Int      @default(0)
@@ -208,6 +209,7 @@ model Page {
   parents            PageParent[]        @relation("ChildPage")
   children           PageParent[]        @relation("ParentPage")
   navPermissions     PageNavPermission[]
+  cmsPage            CmsPage?
 
   @@index([isActive, sortOrder])
   @@index([requiredPermissionId])
@@ -764,4 +766,23 @@ model Notification {
 
   @@index([userId, isRead, createdAt])
   @@map("core_notification")
+}
+
+model CmsPage {
+  id              String    @id @default(cuid())
+  pageId          Int       @unique
+  heading         String    @db.VarChar(160)
+  subtitle        String?   @db.VarChar(255)
+  body            String    @db.Text
+  metaTitle       String?   @db.VarChar(160)
+  metaDescription String?   @db.VarChar(320)
+  publishedAt     DateTime?
+  updatedById     String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  page      Page  @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  updatedBy User? @relation("CmsPageUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@map("cms_page")
 }

@@ -9,13 +9,17 @@ import {
 } from "@/features/authentication/constants/permissions";
 import { getCurrentUserAccess } from "@/features/authentication/services/rbac";
 import { UserMenu } from "@/features/authentication/components/user-menu";
+import { getPublishedNavigationCmsPages } from "@/features/cms/services/cms-page.service";
 
 export default async function CustomerLayout({
   children,
 }: {
   children: ReactNode;
 }) {
-  const userAccess = await getCurrentUserAccess();
+  const [userAccess, cmsNavPages] = await Promise.all([
+    getCurrentUserAccess(),
+    getPublishedNavigationCmsPages(),
+  ]);
   const canAccessStaffPortal = userAccess
     ? hasAnyPermission(userAccess.permissions, [
         PERMISSIONS.ADMIN_ACCESS,
@@ -47,6 +51,15 @@ export default async function CustomerLayout({
             <Link href="/menu" className="transition-colors hover:text-foreground">
               Menu
             </Link>
+            {cmsNavPages.map((page) => (
+              <Link
+                key={page.id}
+                href={page.pathPattern}
+                className="transition-colors hover:text-foreground"
+              >
+                {page.title}
+              </Link>
+            ))}
             {userAccess && (
               <Link href="/orders" className="transition-colors hover:text-foreground">
                 Orders
@@ -89,7 +102,7 @@ export default async function CustomerLayout({
       </main>
 
       <footer className="border-t bg-muted/30">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:px-6">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:px-6">
           <p>© {new Date().getFullYear()} Kusina Central. All rights reserved.</p>
           <p>Prices in Philippine Peso (₱ PHP) • Delivery, Pickup &amp; Dine-in</p>
         </div>

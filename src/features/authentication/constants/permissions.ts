@@ -13,6 +13,9 @@ export const PERMISSIONS = {
   STAFF_MANAGE: "admin.staff.manage",
   SETTINGS_VIEW: "admin.settings.view",
   SETTINGS_MANAGE: "admin.settings.manage",
+  CMS_VIEW: "admin.cms.view",
+  CMS_MANAGE: "admin.cms.manage",
+  CMS_DELETE: "admin.cms.delete",
 
   // Staff Permissions
   POS_ACCESS: "staff.pos.access",
@@ -83,6 +86,12 @@ export const PERMISSION_DESCRIPTIONS: Record<PermissionCode, string> = {
     "View restaurant-wide settings such as tax rate, delivery fee, and stock rules.",
   [PERMISSIONS.SETTINGS_MANAGE]:
     "Update restaurant-wide settings such as tax rate, delivery fee, and stock rules.",
+  [PERMISSIONS.CMS_VIEW]:
+    "View custom CMS pages, their URLs, visibility status, and SEO meta tags.",
+  [PERMISSIONS.CMS_MANAGE]:
+    "Create, edit, publish, and unpublish custom customer-facing CMS pages.",
+  [PERMISSIONS.CMS_DELETE]:
+    "Permanently delete custom CMS pages.",
   [PERMISSIONS.STAFF_ACCESS]:
     "Sign in to the Staff Portal and view the staff dashboard.",
   [PERMISSIONS.POS_ACCESS]:

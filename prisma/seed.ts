@@ -577,6 +577,7 @@ async function main() {
     { pathPattern: "/staff/settings", displayName: "Settings", sortOrder: 110, icon: "LuSettings", permissionCode: PERMISSIONS.SETTINGS_VIEW, isPublic: false, navScope: "staff" },
     { pathPattern: "/admin/staff", displayName: "Staff Directory", sortOrder: 120, icon: "LuUserCheck", permissionCode: PERMISSIONS.STAFF_VIEW, isPublic: false, navScope: "admin" },
     { pathPattern: "/admin/rbac", displayName: "Access Control (RBAC)", sortOrder: 130, icon: "LuShieldCheck", permissionCode: PERMISSIONS.RBAC_VIEW, isPublic: false, navScope: "admin" },
+    { pathPattern: "/admin/pages", displayName: "CMS Pages", sortOrder: 140, icon: "LuFileText", permissionCode: PERMISSIONS.CMS_VIEW, isPublic: false, navScope: "admin" },
   ];
 
   for (const p of initialPages) {

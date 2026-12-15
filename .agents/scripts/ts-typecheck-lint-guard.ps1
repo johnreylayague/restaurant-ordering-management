@@ -25,16 +25,33 @@ try {
             }
 
             try {
-                $devResp = Invoke-WebRequest -Uri "http://localhost:3000/" -UseBasicParsing -TimeoutSec 3 -ErrorAction Stop
-                $body = $devResp.Content
-                if ($body -match '__next_error__|Module not found|Unhandled Runtime Error|Build Error') {
-                    $errors += "[Dev Server error on http://localhost:3000/]`nNext.js returned an error overlay or build error in the HTML response."
+                $mcpBody = @{
+                    jsonrpc = "2.0"
+                    id      = 1
+                    method  = "tools/call"
+                    params  = @{
+                        name      = "get_errors"
+                        arguments = @{}
+                    }
+                } | ConvertTo-Json -Depth 5 -Compress
+
+                $mcpResp = Invoke-WebRequest -Uri "http://localhost:3000/_next/mcp" -Method Post -ContentType "application/json" -Headers @{ Accept = "application/json, text/event-stream" } -Body $mcpBody -UseBasicParsing -TimeoutSec 5 -ErrorAction Stop
+                $rawContent = $mcpResp.Content
+                $jsonLine = ($rawContent -split "`r?`n" | Where-Object { $_ -match '^data:\s*' } | Select-Object -First 1)
+                if ($jsonLine) {
+                    $rpc = ($jsonLine -replace '^data:\s*', '') | ConvertFrom-Json
+                } else {
+                    $rpc = $rawContent | ConvertFrom-Json
                 }
-            } catch [System.Net.WebException] {
-                $httpResp = $_.Exception.Response
-                if ($httpResp -and ([int]$httpResp.StatusCode -ge 500)) {
-                    $statusCode = [int]$httpResp.StatusCode
-                    $errors += "[Dev Server HTTP $statusCode on http://localhost:3000/]`n$($_.Exception.Message)"
+
+                $textPayload = $rpc.result.content[0].text
+                if ($textPayload) {
+                    $mcpErrors = $textPayload | ConvertFrom-Json
+                    $hasConfigErrors = $mcpErrors.configErrors -and ($mcpErrors.configErrors.Count -gt 0)
+                    $hasSessionErrors = $mcpErrors.sessionErrors -and ($mcpErrors.sessionErrors.Count -gt 0)
+                    if ($hasConfigErrors -or $hasSessionErrors) {
+                        $errors += "[Next.js MCP get_errors]`n$textPayload"
+                    }
                 }
             } catch {
             }

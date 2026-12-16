@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
+import NextTopLoader from "nextjs-toploader";
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/components/shared/theme-provider";
 import "./globals.css";
@@ -43,6 +44,12 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
+          <NextTopLoader
+            color="var(--primary)"
+            height={3}
+            showSpinner={false}
+            shadow={false}
+          />
           {children}
           <Toaster position="top-right" />
         </ThemeProvider>

@@ -85,7 +85,7 @@ export async function placeCustomerOrderAction(input: CustomerCheckoutInput) {
       });
     }
 
-    revalidatePath("/orders");
+    revalidatePath("/customer/orders");
     revalidatePath("/staff/orders");
     revalidatePath("/staff/kds");
 

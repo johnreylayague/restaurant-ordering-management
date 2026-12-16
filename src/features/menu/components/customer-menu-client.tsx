@@ -270,7 +270,7 @@ export function CustomerMenuClient({
         });
         toast.success(`Order ${result.orderNumber} placed!`);
         setCart([]);
-        router.push(`/orders/${result.orderId}`);
+        router.push(`/customer/orders/${result.orderId}`);
       } catch (err) {
         toast.error(
           err instanceof Error ? err.message : "Failed to place order",

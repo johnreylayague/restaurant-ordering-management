@@ -182,7 +182,7 @@ export default async function CustomerOrdersPage({
                   {formatPHP(Number(order.totalAmount))}
                 </span>
                 <Link
-                  href={`/orders/${order.id}`}
+                  href={`/customer/orders/${order.id}`}
                   className={buttonVariants({ variant: "outline", size: "sm" })}
                 >
                   View Details
@@ -195,7 +195,7 @@ export default async function CustomerOrdersPage({
 
       <PaginationControls
         meta={meta}
-        pathname="/orders"
+        pathname="/customer/orders"
         searchParams={resolvedSearchParams}
         itemLabel="orders"
       />

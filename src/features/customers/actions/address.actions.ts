@@ -52,7 +52,7 @@ export async function createCustomerAddressAction(input: CustomerAddressInput) {
     },
   });
 
-  revalidatePath("/profile");
+  revalidatePath("/customer/profile");
   revalidatePath("/menu");
   return { id: created.id };
 }
@@ -75,6 +75,6 @@ export async function deleteCustomerAddressAction(addressId: number) {
     where: { id, customerProfileId: profile.id },
   });
 
-  revalidatePath("/profile");
+  revalidatePath("/customer/profile");
   revalidatePath("/menu");
 }

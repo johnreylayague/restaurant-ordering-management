@@ -112,7 +112,7 @@ export function AddressManager({
               action={
                 hasActiveFilters ? (
                   <Link
-                    href="/profile"
+                    href="/customer/profile"
                     className={buttonVariants({ variant: "outline" })}
                   >
                     Clear filters

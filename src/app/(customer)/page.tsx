@@ -56,7 +56,7 @@ export default function CustomerHomePage() {
               Browse Menu
             </Link>
             <Link
-              href="/orders"
+              href="/customer/orders"
               className={buttonVariants({ size: "lg", variant: "outline" })}
             >
               <LuStore className="mr-2 h-4 w-4" aria-hidden="true" />

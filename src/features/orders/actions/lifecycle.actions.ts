@@ -61,8 +61,8 @@ export async function transitionOrderStatusAction(
   revalidatePath("/staff/orders");
   revalidatePath("/staff/kds");
   revalidatePath("/staff/delivery");
-  revalidatePath("/orders");
-  revalidatePath(`/orders/${updated.id}`);
+  revalidatePath("/customer/orders");
+  revalidatePath(`/customer/orders/${updated.id}`);
 
   return { id: updated.id, status: updated.status };
 }

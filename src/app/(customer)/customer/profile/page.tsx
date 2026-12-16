@@ -98,7 +98,7 @@ export default async function CustomerProfilePage({
 
       <PaginationControls
         meta={meta}
-        pathname="/profile"
+        pathname="/customer/profile"
         searchParams={resolvedSearchParams}
         itemLabel="addresses"
       />

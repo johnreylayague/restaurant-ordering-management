@@ -555,9 +555,9 @@ async function main() {
   }[] = [
     { pathPattern: "/", displayName: "Home", sortOrder: 1, icon: "LuHouse", permissionCode: null, isPublic: true, navScope: "customer" },
     { pathPattern: "/menu", displayName: "Menu", sortOrder: 2, icon: "LuUtensils", permissionCode: null, isPublic: true, navScope: "customer" },
-    { pathPattern: "/orders", displayName: "My Orders", sortOrder: 3, icon: "LuReceipt", permissionCode: PERMISSIONS.CUSTOMER_ACCESS, isPublic: false, navScope: "customer" },
-    { pathPattern: "/orders/[id]", displayName: "Order Details", sortOrder: 4, icon: "LuFileText", permissionCode: PERMISSIONS.CUSTOMER_ACCESS, isPublic: false, showInNav: false, navScope: "customer" },
-    { pathPattern: "/profile", displayName: "My Profile", sortOrder: 5, icon: "LuUser", permissionCode: PERMISSIONS.CUSTOMER_ACCESS, isPublic: false, navScope: "customer" },
+    { pathPattern: "/customer/orders", displayName: "My Orders", sortOrder: 3, icon: "LuReceipt", permissionCode: PERMISSIONS.CUSTOMER_ACCESS, isPublic: false, navScope: "customer" },
+    { pathPattern: "/customer/orders/[id]", displayName: "Order Details", sortOrder: 4, icon: "LuFileText", permissionCode: PERMISSIONS.CUSTOMER_ACCESS, isPublic: false, showInNav: false, navScope: "customer" },
+    { pathPattern: "/customer/profile", displayName: "My Profile", sortOrder: 5, icon: "LuUser", permissionCode: PERMISSIONS.CUSTOMER_ACCESS, isPublic: false, navScope: "customer" },
     { pathPattern: "/sign-in", displayName: "Customer Sign In", sortOrder: 6, icon: "LuLogIn", permissionCode: null, isPublic: true, showInNav: false, navScope: "customer" },
     { pathPattern: "/sign-up", displayName: "Customer Sign Up", sortOrder: 7, icon: "LuUserPlus", permissionCode: null, isPublic: true, showInNav: false, navScope: "customer" },
     { pathPattern: "/staff/sign-in", displayName: "Staff Sign In", sortOrder: 8, icon: "LuLogIn", permissionCode: null, isPublic: true, showInNav: false, navScope: "customer" },

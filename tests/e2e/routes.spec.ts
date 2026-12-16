@@ -23,7 +23,7 @@ test.describe("Customer & Admin route protection and rendering", () => {
   test("protected customer routes redirect unauthenticated users to sign-in", async ({
     page,
   }) => {
-    for (const route of ["/orders", "/profile"]) {
+    for (const route of ["/customer/orders", "/customer/profile"]) {
       await page.goto(route);
       await expect(page).toHaveURL(/\/sign-in/);
     }

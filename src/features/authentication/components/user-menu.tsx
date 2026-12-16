@@ -46,11 +46,11 @@ export function UserMenu({ name, email }: UserMenuProps) {
           <p className="truncate text-xs text-muted-foreground">{email}</p>
         </div>
         <DropdownMenuSeparator />
-        <DropdownMenuItem render={<Link href="/profile" />}>
+        <DropdownMenuItem render={<Link href="/customer/profile" />}>
           <LuUser className="mr-2 h-4 w-4" aria-hidden="true" />
           Profile
         </DropdownMenuItem>
-        <DropdownMenuItem render={<Link href="/orders" />}>
+        <DropdownMenuItem render={<Link href="/customer/orders" />}>
           <LuReceipt className="mr-2 h-4 w-4" aria-hidden="true" />
           My Orders
         </DropdownMenuItem>

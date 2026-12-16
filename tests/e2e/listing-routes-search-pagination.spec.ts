@@ -48,14 +48,14 @@ const CUSTOMER_LISTING_ROUTES: ListingRouteSpec[] = [
     emptySearchQuery: "zzz-no-dish-99999",
   },
   {
-    path: "/orders",
+    path: "/customer/orders",
     heading: "My Orders",
     searchLabel: "Search my orders",
     filterLabel: "Status",
     emptySearchQuery: "ZZZ-NO-ORDER-99999",
   },
   {
-    path: "/profile",
+    path: "/customer/profile",
     heading: "My Profile",
     searchLabel: "Search saved addresses",
     emptySearchQuery: "zzz-no-address-99999",

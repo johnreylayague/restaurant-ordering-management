@@ -16,6 +16,7 @@ import {
   verifyPortalAccessAction,
   type LoginPortal,
 } from "@/features/authentication/actions/auth-portal.actions";
+import { resolveSafeNextPath } from "@/features/authentication/utils/safe-next-path";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -90,10 +91,7 @@ export function SignInForm({ portal = "customer" }: { portal?: LoginPortal }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const rawNext = searchParams.get("next");
-  const safeNext =
-    rawNext && rawNext.startsWith("/") && !rawNext.startsWith("//")
-      ? rawNext
-      : null;
+  const safeNext = resolveSafeNextPath(rawNext, portal);
   const [serverError, setServerError] = useState<string | null>(null);
   const meta = PORTAL_META[portal];
 

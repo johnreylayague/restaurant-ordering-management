@@ -1,40 +1,14 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { LuArrowLeft, LuUtensilsCrossed } from "react-icons/lu";
 import { buttonVariants } from "@/components/ui/button";
 import { ModeToggle } from "@/components/shared/mode-toggle";
-import {
-  PERMISSIONS,
-  ROLE_SLUGS,
-  hasPermission,
-} from "@/features/authentication/constants/permissions";
-import { getCurrentUserAccess } from "@/features/authentication/services/rbac";
 
-export default async function AuthLayout({
+export default function AuthLayout({
   children,
 }: {
   children: ReactNode;
 }) {
-  const userAccess = await getCurrentUserAccess();
-  if (userAccess) {
-    if (hasPermission(userAccess.permissions, PERMISSIONS.ADMIN_ACCESS)) {
-      redirect("/admin/staff");
-    }
-    if (hasPermission(userAccess.permissions, PERMISSIONS.STAFF_ACCESS)) {
-      if (userAccess.roles.includes(ROLE_SLUGS.KITCHEN)) {
-        redirect("/staff/kds");
-      }
-      if (userAccess.roles.includes(ROLE_SLUGS.CASHIER)) {
-        redirect("/staff/pos");
-      }
-      if (userAccess.roles.includes(ROLE_SLUGS.RIDER)) {
-        redirect("/staff/delivery");
-      }
-      redirect("/staff");
-    }
-    redirect("/");
-  }
 
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center bg-muted/30 px-4 py-12">

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirectIfAuthenticated } from "@/features/authentication/services/rbac";
 import { SignInForm } from "@/features/authentication/components/sign-in-form";
 
 export const metadata: Metadata = {
@@ -6,6 +7,7 @@ export const metadata: Metadata = {
   description: "Administrator sign in for Kusina Central.",
 };
 
-export default function AdminSignInPage() {
+export default async function AdminSignInPage() {
+  await redirectIfAuthenticated();
   return <SignInForm portal="admin" />;
 }

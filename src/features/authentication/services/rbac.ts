@@ -5,10 +5,14 @@ import { redirect, notFound } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import {
+  PERMISSIONS,
   hasPermission,
   type PermissionCode,
 } from "@/features/authentication/constants/permissions";
-import { getUserEffectiveAccess } from "@/features/rbac/services/evaluator";
+import {
+  getUserAccessiblePages,
+  getUserEffectiveAccess,
+} from "@/features/rbac/services/evaluator";
 
 export interface AuthenticatedUserAccess {
   userId: string;
@@ -69,13 +73,106 @@ export async function requireAuthenticatedUserAccess(
 ): Promise<AuthenticatedUserAccess> {
   const userAccess = await getCurrentUserAccess();
   if (!userAccess) {
-    if (currentPath && currentPath.startsWith("/") && !currentPath.startsWith("//")) {
+    const resolvedCurrentPath =
+      currentPath ?? (await headers()).get("x-current-path") ?? undefined;
+    if (
+      resolvedCurrentPath &&
+      resolvedCurrentPath.startsWith("/") &&
+      !resolvedCurrentPath.startsWith("//")
+    ) {
       const separator = redirectTo.includes("?") ? "&" : "?";
-      redirect(`${redirectTo}${separator}next=${encodeURIComponent(currentPath)}`);
+      redirect(
+        `${redirectTo}${separator}next=${encodeURIComponent(resolvedCurrentPath)}`,
+      );
     }
     redirect(redirectTo);
   }
   return userAccess;
+}
+
+async function resolveFirstAccessiblePortalPath(
+  userId: string,
+  portalPermission: PermissionCode,
+  portalPrefix: string,
+): Promise<string> {
+  const pages = await getUserAccessiblePages(userId, portalPermission);
+  const firstPage = pages.find(
+    (page) =>
+      (page.pathPattern === portalPrefix ||
+        page.pathPattern.startsWith(`${portalPrefix}/`)) &&
+      !page.pathPattern.includes("["),
+  );
+  return firstPage?.pathPattern ?? "/no-pages";
+}
+
+export interface AccessiblePortalOption {
+  id: "admin" | "staff" | "customer";
+  label: string;
+  description: string;
+  href: string;
+}
+
+export async function getAccessiblePortalOptions(
+  userAccess: AuthenticatedUserAccess,
+): Promise<AccessiblePortalOption[]> {
+  const portals: AccessiblePortalOption[] = [];
+
+  if (hasPermission(userAccess.permissions, PERMISSIONS.ADMIN_ACCESS)) {
+    const href = await resolveFirstAccessiblePortalPath(
+      userAccess.userId,
+      PERMISSIONS.ADMIN_ACCESS,
+      "/admin",
+    );
+    portals.push({
+      id: "admin",
+      label: "Admin Portal",
+      description: "Manage staff, RBAC, pages, and restaurant settings.",
+      href,
+    });
+  }
+
+  if (hasPermission(userAccess.permissions, PERMISSIONS.STAFF_ACCESS)) {
+    const href = await resolveFirstAccessiblePortalPath(
+      userAccess.userId,
+      PERMISSIONS.STAFF_ACCESS,
+      "/staff",
+    );
+    portals.push({
+      id: "staff",
+      label: "Staff Portal",
+      description: "Run daily operations across POS, KDS, orders, and delivery.",
+      href,
+    });
+  }
+
+  if (hasPermission(userAccess.permissions, PERMISSIONS.CUSTOMER_ACCESS)) {
+    portals.push({
+      id: "customer",
+      label: "Customer Portal",
+      description: "Browse the menu, place orders, and track deliveries.",
+      href: "/",
+    });
+  }
+
+  return portals;
+}
+
+export async function redirectIfAuthenticated(): Promise<void> {
+  const userAccess = await getCurrentUserAccess();
+  if (!userAccess) {
+    return;
+  }
+
+  const portals = await getAccessiblePortalOptions(userAccess);
+  if (portals.length > 1) {
+    redirect("/choose-portal");
+  }
+
+  if (portals.length === 1) {
+    redirect(portals[0].href);
+  }
+
+  redirect("/");
 }
 
 export async function requirePermissionOrRedirect(

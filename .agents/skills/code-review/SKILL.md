@@ -23,4 +23,17 @@ description: Use before committing or merging to audit git diff for quality, reg
    - **WCAG 2.2 AA**: Semantic HTML, keyboard focus, ARIA labels on `react-icons` buttons.
    - **Performance**: `server-only` guards on DB/server helpers, `next/image`, explicit revalidation, no N+1 queries.
    - **Resilience & Env**: `loading.tsx`/`error.tsx` boundaries, Zod validation for inputs and env vars.
-6. **Report**: Summarize findings, risks, and pass/fail status clearly for user approval.
+6. **Project Rules (`AGENTS.md` + `.agents/rules/*`)**:
+   - RBAC permission check, Zod validation, and `AuditLog` on every admin Server Action.
+   - No code comments, no inline arrow handlers in JSX, descriptive naming.
+   - No magic strings (Rule of Two) and no legacy or backward-compatibility code.
+   - Semantic theme tokens only, shadcn/ui primitives, `Link` for internal navigation.
+   - Tables have `TableToolbar` and `PaginationControls`; views handle loading, empty, and error states.
+7. **Report**: Write in simple, everyday English (avoid slang or uncommon abbreviations like "nit"). Group findings by severity with `file:line`, the rule broken, and a suggested fix.
+   - **Critical**: security, access control, data loss, broken behavior, failing gates.
+   - **Warning**: rule violations or likely bugs to fix before merge.
+   - **Minor (Optional)**: small style or cleanup suggestions.
+   - End with gate results and a verdict: PASS, PASS WITH WARNINGS, or FAIL.
+8. **Read-Only**: The reviewer reports only and never edits files.
+9. **Re-Review Mode**: When given earlier findings, mark each as Fixed, Not fixed, or Regressed, check the fix diff for new Critical or Warning issues, and re-run the gates.
+10. **Subagent**: Run as the `code-reviewer` agent (`.agents/agents/code-reviewer.md`).

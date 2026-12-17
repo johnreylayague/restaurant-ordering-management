@@ -30,12 +30,16 @@ Check changes against the canonical RBAC implementation:
 ## What to check
 1. **Server-side enforcement (OWASP A01)**:
    - Every protected Server Component, Server Action, and Route Handler enforces authentication and permission checks on the server—never client-side only.
+   - Unauthenticated page redirects are resolved statically from the route prefix via `resolveLoginRedirect` (`/admin*` -> `ROUTES.AUTH.ADMIN_SIGN_IN`, `/staff*` -> `ROUTES.AUTH.STAFF_SIGN_IN`, `/customer*` and other routes -> `ROUTES.AUTH.SIGN_IN`) rather than passing per-page `loginRedirect` overrides.
    - Inactive users (`User.isActive === false`) are denied access.
    - Fail closed on auth or permission errors.
 2. **Dynamic RBAC vs. hardcoded drift**:
    - No leftover hardcoded route or permission fallback chains where dynamic RBAC pages (`getUserAccessiblePages` / `buildNavTree`) should be used.
+   - Portal sidebar navigation (`/admin` and `/staff`) must be driven strictly by `getUserAccessiblePages` (matching the user's effective group/role permissions against each page's required permission key)—flag any hardcoded route-prefix filters such as `pathPattern.startsWith("/admin/")` or `pathPattern.startsWith("/staff/")` on nav items.
    - Portal layouts (`/admin` and `/staff`) stay consistent and redirect to `/no-pages` when a user has no visible navigation items.
-   - Dynamic page visibility (`isActive`, `showInNav`, `isPublic`) is respected.
+   - Dynamic page visibility is respected: `isActive` controls whether a page can be accessed, `isPublic` marks public routes, and `showInNav` controls whether a page appears in navigation menus across all portals (customer header, Admin sidebar, and Staff sidebar) while remaining active and navigable by URL when `isActive` is `true`. Dynamic `[...]` routes must stay locked to `showInNav: false` in both the UI and server.
+   - Every app page route (including sub-routes like `/new` and dynamic routes like `/[id]`) must be registered in `rbac_page` (`prisma/seed.ts`) with its own `pathPattern` and verified against its own `pathPattern` via `requireActivePage` or `requirePermissionOrRedirect`—flag any route missing from `rbac_page` or falling back to a parent route's `pathPattern`.
+   - Customer header navigation (`src/app/(customer)/layout.tsx`, `CustomerNav`, `MobileNav`) is for public/customer pages only and must not include Staff or Admin portal links or `/staff`/`/admin` portal lookups.
 3. **Permission code integrity**:
    - All permission checks reference `PERMISSIONS.*` constants rather than raw magic strings.
    - 3-part permission codes match across `permissions.ts`, `prisma/seed.ts`, and `rbac_page` records, with no stale or renamed permission codes left behind.
@@ -51,7 +55,7 @@ Run and report real results: `npx tsc --noEmit` and `npx prisma validate`. Never
 ## Report format
 Group findings by severity, each with `file:line`, the problem, the rule it breaks, and a suggested fix:
 - **Critical**: missing server-side auth/permission guard, privilege escalation, bypassed policy safeguard, inactive user bypass, or failing gates.
-- **Warning**: hardcoded route/permission drift, portal inconsistency (`/admin` vs `/staff`), missing `/no-pages` redirect, raw permission magic strings, or missing `AuditLog` entry.
+- **Warning**: hardcoded route/permission drift, unregistered page route or parent-route fallback in `rbac_page`, portal inconsistency (`/admin` vs `/staff`), missing `/no-pages` redirect, raw permission magic strings, or missing `AuditLog` entry.
 - **Minor (Optional)**: small cleanup or clarity suggestions.
 
 End with a gate results table and a verdict: PASS, PASS WITH WARNINGS, or FAIL.

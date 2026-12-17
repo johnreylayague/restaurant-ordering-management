@@ -1,0 +1,4 @@
+# Communication & Reporting Rules
+
+## Web Search Reporting
+- Whenever you perform a web search, always explicitly tell the user whether the search succeeded and returned results, returned no results, or failed—even if you also answered from local files or other tools.

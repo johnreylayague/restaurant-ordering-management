@@ -14,6 +14,10 @@ trigger: always_on
 - Run `npx prisma validate` after every schema edit.
 - Never run `prisma migrate reset --force`, `DROP DATABASE`, or `DROP TABLE` without explicit user approval.
 
+## Seeding
+- Keep all seed-only data (such as initial descriptions, default role-permission maps, seed labels, and sample records) inside `prisma/seed.ts` (or `prisma/`). Never place seed-only data in `src/` application files.
+- `prisma/seed.ts` may import canonical runtime constants or types (such as `PERMISSIONS` or `RoleSlug`) when needed to stay in sync, but data whose only purpose is inserting initial rows belongs strictly in the seed file.
+
 ## Data Modeling
 - Store all timestamps in **UTC** (`DateTime @default(now())`, `@updatedAt`).
 - Define explicit foreign-key relations, unique constraints, and indexes for frequently queried columns.

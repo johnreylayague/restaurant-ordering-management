@@ -9,7 +9,7 @@ trigger: always_on
 - Always initialize **shadcn/ui** officially via `npx shadcn@latest init` (so `components.json` is present) and add components via `npx shadcn@latest add <component>` rather than hand-writing replacements.
 - Do not duplicate existing UI components; extend or compose shadcn/ui components instead.
 - Keep layouts responsive and accessible (semantic HTML, ARIA labels, keyboard navigation).
-- **Strict `shadcn/ui` Controls (No Raw HTML Form Controls)**: Always use official `shadcn/ui` primitives (`<Checkbox />`, `<Select />`, `<Tabs />`, `<Dialog />`) rather than raw `<input type="checkbox">`, raw `<select>`, or hand-rolled tab bars. Wrap destructive delete actions in a confirmation `<Dialog>` instead of deleting immediately on click.
+- **Strict `shadcn/ui` Controls (No Raw HTML Form Controls)**: Always use official `shadcn/ui` primitives (`<Checkbox />`, `<Select />`, `<Tabs />`, `<Dialog />`, `<Textarea />`) rather than raw `<input type="checkbox">`, raw `<select>`, or hand-rolled tab bars. Always use `<Textarea />` instead of a single-line `<Input />` for descriptions, notes, or any multi-line/long text fields. Wrap destructive delete actions in a confirmation `<Dialog>` instead of deleting immediately on click.
 - **Base UI `<SelectValue>`**: Because this project uses `@base-ui/react/select`, `<SelectValue />` renders the raw `value` string unless given children. Always pass the resolved human-readable label (e.g., `<SelectValue>{selectedLabel}</SelectValue>`) so sentinel values (`__ALL__`) or numeric IDs never appear in the UI.
 
 ## Tables, Cards & Tabs

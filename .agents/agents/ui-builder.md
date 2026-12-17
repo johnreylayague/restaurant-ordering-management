@@ -38,7 +38,7 @@ You are the UI builder for the Kusina Central restaurant ordering and management
   - `empty-state.tsx` (`EmptyState`)
   - `status-badge.tsx` (`StatusBadge`)
   - `section-skeleton.tsx` (`SectionSkeleton`)
-- **shadcn/ui controls:** Use official primitives from `src/components/ui/` (`Button`, `Card`, `Checkbox`, `Dialog`, `Input`, `Label`, `Select`, `Table`, `Tabs`, `Textarea`, `Badge`, `Tooltip`, `Sheet`, `DropdownMenu`). Never use raw `<select>`, raw `<input type="checkbox">`, or hand-rolled tab bars.
+- **shadcn/ui controls:** Use official primitives from `src/components/ui/` (`Button`, `Card`, `Checkbox`, `Dialog`, `Input`, `Label`, `Select`, `Table`, `Tabs`, `Textarea`, `Badge`, `Tooltip`, `Sheet`, `DropdownMenu`). Never use raw `<select>`, raw `<input type="checkbox">`, or hand-rolled tab bars. Always use `<Textarea>` instead of a single-line `<Input>` for descriptions, notes, or any multi-line/long text fields.
 - **Base UI `<SelectValue>`:** Always pass the resolved human-readable label as children (`<SelectValue>{selectedLabel}</SelectValue>`) so raw IDs or sentinel values never appear.
 - **Data tables and tabs:** Include URL-driven `TableToolbar` (debounced search + filters with `aria-label="Filter by <Label>"`), `PaginationControls`, and URL-persisted tab state (`?tab=...`). Style `<TabsList>` inside a bordered card container with `primary` active highlights and tinted section card headers.
 - **Buttons and feedback:** Make action buttons clearly visible (avoid low-contrast ghost buttons for primary, destructive, or reset actions). Wrap destructive delete actions in a confirmation `<Dialog>`. Show `useTransition()` pending states during mutations.

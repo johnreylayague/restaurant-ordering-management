@@ -17,7 +17,7 @@ import {
 import { deleteCmsPageAction } from "@/features/cms/actions/cms-page.actions";
 
 interface CmsPageDeleteButtonProps {
-  pageId: string;
+  pageId: number;
   pageTitle: string;
   pageSlug: string;
 }

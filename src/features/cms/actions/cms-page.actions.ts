@@ -23,7 +23,7 @@ export interface CmsPageActionResult {
   success: boolean;
   error?: string;
   fieldErrors?: Record<string, string[]>;
-  pageId?: string;
+  pageId?: number;
   slug?: string;
 }
 
@@ -83,7 +83,7 @@ export async function createCmsPageAction(
 }
 
 export async function updateCmsPageAction(
-  id: string,
+  id: number,
   input: CmsPageFormValues,
 ): Promise<CmsPageActionResult> {
   const userAccess = await requirePermission(PERMISSIONS.CMS_MANAGE);
@@ -142,7 +142,7 @@ export async function updateCmsPageAction(
 }
 
 export async function deleteCmsPageAction(
-  id: string,
+  id: number,
 ): Promise<CmsPageActionResult> {
   const userAccess = await requirePermission(PERMISSIONS.CMS_DELETE);
 

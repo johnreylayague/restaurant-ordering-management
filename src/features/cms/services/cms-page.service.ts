@@ -25,7 +25,7 @@ export interface ListCmsPagesParams {
 }
 
 export interface CmsPageListItem {
-  id: string;
+  id: number;
   pageId: number;
   slug: string;
   pathPattern: string;
@@ -58,7 +58,7 @@ export interface PaginatedCmsPagesResult {
 }
 
 function mapCmsPageRecord(record: {
-  id: string;
+  id: number;
   pageId: number;
   heading: string;
   subtitle: string | null;
@@ -179,7 +179,7 @@ export async function listCmsPages(
   };
 }
 
-export async function getCmsPageById(id: string): Promise<CmsPageRecord | null> {
+export async function getCmsPageById(id: number): Promise<CmsPageRecord | null> {
   const record = await prisma.cmsPage.findUnique({
     where: { id },
     include: {
@@ -319,7 +319,7 @@ export async function createCmsPage(
           actorId: actorUserId,
           action: "cms.page.create",
           entityType: "CmsPage",
-          entityId: createdCmsPage.id,
+          entityId: String(createdCmsPage.id),
           metadata: {
             pageId: createdPage.id,
             pathPattern: createdPage.pathPattern,
@@ -347,7 +347,7 @@ export async function createCmsPage(
 }
 
 export async function updateCmsPage(
-  id: string,
+  id: number,
   input: CmsPageValidatedInput,
   actorUserId: string,
 ): Promise<{ updated: CmsPageRecord; previousSlug: string } | null> {
@@ -423,7 +423,7 @@ export async function updateCmsPage(
           actorId: actorUserId,
           action: "cms.page.update",
           entityType: "CmsPage",
-          entityId: updatedCmsPage.id,
+          entityId: String(updatedCmsPage.id),
           metadata: {
             pageId: updatedPage.id,
             previousPathPattern: existing.page.pathPattern,
@@ -455,7 +455,7 @@ export async function updateCmsPage(
   }
 }
 
-export async function deleteCmsPage(id: string, actorUserId: string) {
+export async function deleteCmsPage(id: number, actorUserId: string) {
   const existing = await prisma.cmsPage.findUnique({
     where: { id },
     include: {
@@ -483,7 +483,7 @@ export async function deleteCmsPage(id: string, actorUserId: string) {
         actorId: actorUserId,
         action: "cms.page.delete",
         entityType: "CmsPage",
-        entityId: existing.id,
+        entityId: String(existing.id),
         metadata: {
           pageId: existing.pageId,
           pathPattern: existing.page.pathPattern,

@@ -756,7 +756,7 @@ model Notification {
 }
 
 model CmsPage {
-  id              String    @id @default(cuid())
+  id              Int       @id @default(autoincrement())
   pageId          Int       @unique
   heading         String    @db.VarChar(160)
   subtitle        String?   @db.VarChar(255)

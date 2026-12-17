@@ -41,7 +41,7 @@ import { normalizeSlug } from "@/features/cms/schemas/cms-page.schema";
 import type { PageHierarchyItem } from "@/features/rbac/utils/page-hierarchy.utils";
 
 export interface CmsPageInitialData {
-  id: string;
+  id: number;
   pageId: number;
   title: string;
   slug: string;

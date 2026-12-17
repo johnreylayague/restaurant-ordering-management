@@ -104,4 +104,7 @@ export const cmsPageInputSchema = z.object({
 export type CmsPageFormValues = z.input<typeof cmsPageInputSchema>;
 export type CmsPageValidatedInput = z.output<typeof cmsPageInputSchema>;
 
-export const cmsPageIdSchema = z.string().trim().min(1, "Page ID is required.");
+export const cmsPageIdSchema = z.coerce
+  .number()
+  .int("Page ID must be a whole number.")
+  .positive("Page ID is required.");

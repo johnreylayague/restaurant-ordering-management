@@ -5,6 +5,7 @@ import {
   LuStore,
   LuUtensils,
 } from "react-icons/lu";
+import { requireActivePage } from "@/features/authentication/services/access-control.service";
 import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
@@ -36,7 +37,10 @@ const highlights = [
   },
 ];
 
-export default function CustomerHomePage() {
+export const dynamic = "force-dynamic";
+
+export default async function CustomerHomePage() {
+  await requireActivePage("/");
   return (
     <div className="space-y-12">
       <section className="rounded-2xl border bg-linear-to-br from-card via-card to-muted/50 px-6 py-12 sm:px-10 sm:py-16">

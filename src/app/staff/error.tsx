@@ -12,7 +12,7 @@ export default function StaffError({
   reset: () => void;
 }) {
   useEffect(() => {
-    console.error("Admin portal error:", error.digest ?? error.message);
+    console.error("Staff portal error:", error.digest ?? error.message);
   }, [error]);
 
   return (

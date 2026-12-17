@@ -5,6 +5,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
 import { requirePermission } from "@/features/authentication/services/access-control.service";
+import { recordAuditLog } from "@/features/authentication/services/audit-log.service";
 import {
   closeDiningSession,
   openDiningSession,
@@ -28,12 +29,22 @@ const closeSessionSchema = z.object({
 export async function createDiningTableAction(
   input: z.infer<typeof createTableSchema>,
 ) {
-  await requirePermission(PERMISSIONS.TABLES_MANAGE);
+  const userAccess = await requirePermission(PERMISSIONS.TABLES_MANAGE);
   const parsed = createTableSchema.parse(input);
   const table = await prisma.diningTable.create({
     data: {
       tableNumber: parsed.tableNumber,
       capacity: parsed.capacity,
+    },
+  });
+  await recordAuditLog({
+    actorId: userAccess.userId,
+    action: "DINING_TABLE_CREATED",
+    entityType: "DiningTable",
+    entityId: String(table.id),
+    metadata: {
+      tableNumber: table.tableNumber,
+      capacity: table.capacity,
     },
   });
   revalidatePath("/staff/tables");
@@ -51,6 +62,16 @@ export async function openDiningSessionAction(
     guestCount: parsed.guestCount,
     openedByUserId: userAccess.userId,
   });
+  await recordAuditLog({
+    actorId: userAccess.userId,
+    action: "DINING_SESSION_OPENED",
+    entityType: "DiningSession",
+    entityId: String(session.id),
+    metadata: {
+      diningTableId: parsed.diningTableId,
+      guestCount: parsed.guestCount,
+    },
+  });
   revalidatePath("/staff/tables");
   revalidatePath("/staff/pos");
   return { id: session.id };
@@ -64,6 +85,12 @@ export async function closeDiningSessionAction(
   await closeDiningSession({
     diningSessionId: parsed.diningSessionId,
     closedByUserId: userAccess.userId,
+  });
+  await recordAuditLog({
+    actorId: userAccess.userId,
+    action: "DINING_SESSION_CLOSED",
+    entityType: "DiningSession",
+    entityId: String(parsed.diningSessionId),
   });
   revalidatePath("/staff/tables");
   revalidatePath("/staff/pos");

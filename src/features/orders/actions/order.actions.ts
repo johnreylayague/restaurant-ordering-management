@@ -1,6 +1,7 @@
 "use server";
 
 import { randomUUID } from "crypto";
+import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
@@ -90,6 +91,13 @@ export async function placeCustomerOrderAction(input: CustomerCheckoutInput) {
     };
   } catch (error) {
     logger.error({ err: error, userId: userAccess.userId }, "Customer checkout failed");
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError ||
+      error instanceof Prisma.PrismaClientValidationError ||
+      error instanceof Prisma.PrismaClientUnknownRequestError
+    ) {
+      throw new Error("Unable to place order. Please try again.");
+    }
     if (error instanceof Error) {
       throw new Error(error.message);
     }
@@ -153,6 +161,13 @@ export async function placePosOrderAction(input: PosOrderInput) {
     };
   } catch (error) {
     logger.error({ err: error, userId: userAccess.userId }, "POS order failed");
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError ||
+      error instanceof Prisma.PrismaClientValidationError ||
+      error instanceof Prisma.PrismaClientUnknownRequestError
+    ) {
+      throw new Error("Unable to create POS order.");
+    }
     if (error instanceof Error) {
       throw new Error(error.message);
     }

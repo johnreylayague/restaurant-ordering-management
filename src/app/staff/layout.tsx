@@ -36,11 +36,13 @@ export default async function StaffLayout({
   ]);
   const posPage = accessiblePages.find(
     (p) =>
+      p.showInNav &&
       p.requiredPermissionCode === PERMISSIONS.POS_VIEW &&
       !p.pathPattern.includes("["),
   );
   const kdsPage = accessiblePages.find(
     (p) =>
+      p.showInNav &&
       p.requiredPermissionCode === PERMISSIONS.KDS_VIEW &&
       !p.pathPattern.includes("["),
   );

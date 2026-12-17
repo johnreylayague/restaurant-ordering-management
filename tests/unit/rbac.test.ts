@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  DEFAULT_ROLE_PERMISSIONS,
   PERMISSIONS,
   hasAnyPermission,
   hasPermission,
@@ -14,25 +13,22 @@ import {
   isReservedPagePath,
 } from "@/features/rbac/schemas/rbac.schema";
 
-describe("RBAC permissions matrix", () => {
-  it("grants admin all permissions", () => {
-    const adminPerms = new Set(DEFAULT_ROLE_PERMISSIONS.admin);
-    for (const perm of Object.values(PERMISSIONS)) {
-      expect(hasPermission(adminPerms, perm)).toBe(true);
-    }
+describe("RBAC permission helpers", () => {
+  it("checks single permissions against both Sets and arrays", () => {
+    const permSet = new Set<string>([PERMISSIONS.KDS_VIEW, PERMISSIONS.ORDERS_VIEW]);
+    expect(hasPermission(permSet, PERMISSIONS.KDS_VIEW)).toBe(true);
+    expect(hasPermission(permSet, PERMISSIONS.ADMIN_ACCESS)).toBe(false);
+
+    const permArray = [PERMISSIONS.CUSTOMER_ACCESS];
+    expect(hasPermission(permArray, PERMISSIONS.CUSTOMER_ACCESS)).toBe(true);
+    expect(hasPermission(permArray, PERMISSIONS.PAYMENTS_REFUND)).toBe(false);
   });
 
-  it("restricts kitchen staff to KDS and order viewing only", () => {
-    const kitchenPerms = new Set(DEFAULT_ROLE_PERMISSIONS.kitchen);
-    expect(hasPermission(kitchenPerms, PERMISSIONS.KDS_VIEW)).toBe(true);
-    expect(hasPermission(kitchenPerms, PERMISSIONS.ADMIN_ACCESS)).toBe(false);
-    expect(hasPermission(kitchenPerms, PERMISSIONS.PAYMENTS_REFUND)).toBe(
-      false,
-    );
-  });
-
-  it("grants customer no administrative permissions", () => {
-    const customerPerms = new Set(DEFAULT_ROLE_PERMISSIONS.customer);
+  it("checks whether any required permission is present", () => {
+    const customerPerms = new Set<string>([
+      PERMISSIONS.CUSTOMER_ACCESS,
+      PERMISSIONS.CUSTOMER_PROFILE_VIEW,
+    ]);
     expect(
       hasAnyPermission(customerPerms, [
         PERMISSIONS.ADMIN_ACCESS,
@@ -40,6 +36,12 @@ describe("RBAC permissions matrix", () => {
         PERMISSIONS.KDS_VIEW,
       ]),
     ).toBe(false);
+    expect(
+      hasAnyPermission(customerPerms, [
+        PERMISSIONS.ADMIN_ACCESS,
+        PERMISSIONS.CUSTOMER_ACCESS,
+      ]),
+    ).toBe(true);
   });
 });
 

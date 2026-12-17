@@ -70,75 +70,6 @@ export const CODEBASE_PERMISSIONS: ReadonlySet<string> = new Set<string>(
   Object.values(PERMISSIONS),
 );
 
-export const PERMISSION_DESCRIPTIONS: Record<PermissionCode, string> = {
-  [PERMISSIONS.CUSTOMER_ACCESS]:
-    "Sign in to the Customer Portal to browse the menu, place orders, and track order history.",
-  [PERMISSIONS.ADMIN_ACCESS]:
-    "Sign in to the Admin Portal and access administrative tools.",
-  [PERMISSIONS.RBAC_VIEW]:
-    "View roles, permissions, groups, and page access rules in the RBAC dashboard.",
-  [PERMISSIONS.RBAC_CREATE]:
-    "Create new roles, permissions, groups, and page access rules.",
-  [PERMISSIONS.RBAC_UPDATE]:
-    "Edit roles, assign permissions, and update page access rules.",
-  [PERMISSIONS.RBAC_DELETE]:
-    "Delete non-system roles, permissions, groups, and page rules.",
-  [PERMISSIONS.STAFF_VIEW]:
-    "View staff directory, user accounts, and assigned roles.",
-  [PERMISSIONS.STAFF_MANAGE]:
-    "Create, edit, activate, or deactivate staff accounts and assign their roles.",
-  [PERMISSIONS.SETTINGS_VIEW]:
-    "View restaurant-wide settings such as tax rate, delivery fee, and stock rules.",
-  [PERMISSIONS.SETTINGS_MANAGE]:
-    "Update restaurant-wide settings such as tax rate, delivery fee, and stock rules.",
-  [PERMISSIONS.CMS_VIEW]:
-    "View custom CMS pages, their URLs, visibility status, and SEO meta tags.",
-  [PERMISSIONS.CMS_MANAGE]:
-    "Create, edit, publish, and unpublish custom customer-facing CMS pages.",
-  [PERMISSIONS.CMS_DELETE]:
-    "Permanently delete custom CMS pages.",
-  [PERMISSIONS.STAFF_ACCESS]:
-    "Sign in to the Staff Portal and access staff operations.",
-  [PERMISSIONS.STAFF_DASHBOARD_VIEW]:
-    "View the staff operations dashboard.",
-  [PERMISSIONS.POS_VIEW]:
-    "Use the Point of Sale (POS) terminal to take walk-in and dine-in orders.",
-  [PERMISSIONS.KDS_VIEW]:
-    "View and update incoming kitchen tickets on the Kitchen Display System (KDS).",
-  [PERMISSIONS.ORDERS_VIEW]:
-    "View customer and POS orders, order details, and live status.",
-  [PERMISSIONS.ORDERS_MANAGE]:
-    "Update order statuses, prepare orders, and handle order cancellations.",
-  [PERMISSIONS.PAYMENTS_MANAGE]:
-    "Record cash/online payments and verify payment statuses.",
-  [PERMISSIONS.PAYMENTS_REFUND]:
-    "Issue payment refunds for cancelled or disputed orders.",
-  [PERMISSIONS.MENU_VIEW]:
-    "View menu categories, products, variants, add-on groups, and availability.",
-  [PERMISSIONS.MENU_MANAGE]:
-    "Create, edit, and toggle availability of menu categories and products.",
-  [PERMISSIONS.INVENTORY_VIEW]:
-    "View ingredient stock levels, low-stock alerts, and recipes.",
-  [PERMISSIONS.INVENTORY_ADJUST]:
-    "Adjust ingredient quantities, log restocks, and record stock wastage.",
-  [PERMISSIONS.TABLES_VIEW]:
-    "View restaurant tables, seating status, and active dining sessions.",
-  [PERMISSIONS.TABLES_MANAGE]:
-    "Create tables and open or close active dining sessions.",
-  [PERMISSIONS.DELIVERY_VIEW]:
-    "View delivery orders, addresses, and delivery dispatch statuses.",
-  [PERMISSIONS.DELIVERY_MANAGE]:
-    "Assign riders and update delivery statuses for outgoing orders.",
-  [PERMISSIONS.CUSTOMERS_VIEW]:
-    "View customer profiles, contact details, and order history.",
-  [PERMISSIONS.REPORTS_VIEW]:
-    "View sales summaries, revenue reports, and operational analytics.",
-  [PERMISSIONS.CUSTOMER_PROFILE_VIEW]:
-    "View and manage your customer profile and saved addresses.",
-  [PERMISSIONS.CUSTOMER_ORDERS_VIEW]:
-    "View your customer order history and live order details.",
-};
-
 export interface PermissionScopeGroup {
   id: "portal" | "admin" | "staff" | "customer";
   label: string;
@@ -167,59 +98,6 @@ export const PERMISSION_SCOPE_GROUPS: readonly PermissionScopeGroup[] = [
     description: "Customer-facing account and ordering actions",
   },
 ] as const;
-
-export const DEFAULT_ROLE_PERMISSIONS: Record<RoleSlug, PermissionCode[]> = {
-  admin: Object.values(PERMISSIONS),
-  manager: [
-    PERMISSIONS.STAFF_ACCESS,
-    PERMISSIONS.STAFF_DASHBOARD_VIEW,
-    PERMISSIONS.POS_VIEW,
-    PERMISSIONS.KDS_VIEW,
-    PERMISSIONS.MENU_VIEW,
-    PERMISSIONS.MENU_MANAGE,
-    PERMISSIONS.ORDERS_VIEW,
-    PERMISSIONS.ORDERS_MANAGE,
-    PERMISSIONS.PAYMENTS_MANAGE,
-    PERMISSIONS.PAYMENTS_REFUND,
-    PERMISSIONS.INVENTORY_VIEW,
-    PERMISSIONS.INVENTORY_ADJUST,
-    PERMISSIONS.TABLES_VIEW,
-    PERMISSIONS.TABLES_MANAGE,
-    PERMISSIONS.DELIVERY_VIEW,
-    PERMISSIONS.DELIVERY_MANAGE,
-    PERMISSIONS.CUSTOMERS_VIEW,
-    PERMISSIONS.REPORTS_VIEW,
-  ],
-  cashier: [
-    PERMISSIONS.STAFF_ACCESS,
-    PERMISSIONS.STAFF_DASHBOARD_VIEW,
-    PERMISSIONS.POS_VIEW,
-    PERMISSIONS.ORDERS_VIEW,
-    PERMISSIONS.ORDERS_MANAGE,
-    PERMISSIONS.PAYMENTS_MANAGE,
-    PERMISSIONS.TABLES_VIEW,
-    PERMISSIONS.TABLES_MANAGE,
-    PERMISSIONS.CUSTOMERS_VIEW,
-  ],
-  kitchen: [
-    PERMISSIONS.STAFF_ACCESS,
-    PERMISSIONS.STAFF_DASHBOARD_VIEW,
-    PERMISSIONS.KDS_VIEW,
-    PERMISSIONS.ORDERS_VIEW,
-  ],
-  rider: [
-    PERMISSIONS.STAFF_ACCESS,
-    PERMISSIONS.STAFF_DASHBOARD_VIEW,
-    PERMISSIONS.DELIVERY_VIEW,
-    PERMISSIONS.DELIVERY_MANAGE,
-    PERMISSIONS.ORDERS_VIEW,
-  ],
-  customer: [
-    PERMISSIONS.CUSTOMER_ACCESS,
-    PERMISSIONS.CUSTOMER_PROFILE_VIEW,
-    PERMISSIONS.CUSTOMER_ORDERS_VIEW,
-  ],
-};
 
 export function hasPermission(
   userPermissions: ReadonlySet<string> | readonly string[],

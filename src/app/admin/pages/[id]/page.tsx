@@ -17,9 +17,13 @@ interface EditCmsPageRouteProps {
 export default async function EditCmsPageRoute({
   params,
 }: EditCmsPageRouteProps) {
-  await requirePermissionOrRedirect(PERMISSIONS.CMS_MANAGE, "/admin/pages");
-
   const { id } = await params;
+  await requirePermissionOrRedirect(
+    PERMISSIONS.CMS_MANAGE,
+    `/admin/pages/${id}`,
+    "/admin/pages/[id]",
+  );
+
   const parsedId = cmsPageIdSchema.safeParse(id);
   if (!parsedId.success) {
     notFound();

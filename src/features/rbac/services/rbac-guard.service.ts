@@ -263,3 +263,81 @@ export async function validateUserAccessUpdate(
     otherActiveRbacManagerExists,
   });
 }
+
+type PrismaTransactionClient = Parameters<
+  Parameters<typeof prisma.$transaction>[0]
+>[0];
+
+export async function ensureRbacManagersRemainInTransaction(
+  tx: PrismaTransactionClient,
+  actorId: string,
+): Promise<void> {
+  const rbacPerm = await tx.permission.findUnique({
+    where: { code: PERMISSIONS.RBAC_UPDATE },
+    select: { id: true },
+  });
+  if (!rbacPerm) return;
+
+  const rbacAccessFilter = {
+    OR: [
+      {
+        userRoles: {
+          some: {
+            role: {
+              rolePermissions: {
+                some: { permissionId: rbacPerm.id },
+              },
+            },
+          },
+        },
+      },
+      {
+        userGroups: {
+          some: {
+            group: {
+              groupRoles: {
+                some: {
+                  role: {
+                    rolePermissions: {
+                      some: { permissionId: rbacPerm.id },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    ],
+  };
+
+  const [actorRetainsAccess, activeManagerCount] = await Promise.all([
+    tx.user.count({
+      where: {
+        id: actorId,
+        isActive: true,
+        ...rbacAccessFilter,
+      },
+    }),
+    tx.user.count({
+      where: {
+        isActive: true,
+        ...rbacAccessFilter,
+      },
+    }),
+  ]);
+
+  if (actorRetainsAccess === 0) {
+    throw new RbacPolicyError(
+      RBAC_ERROR_CODES.SELF_LOCKOUT_PREVENTED,
+      "This change would remove your own RBAC management access.",
+    );
+  }
+
+  if (activeManagerCount === 0) {
+    throw new RbacPolicyError(
+      RBAC_ERROR_CODES.LAST_RBAC_MANAGER_PREVENTED,
+      "This change would leave no active RBAC managers.",
+    );
+  }
+}

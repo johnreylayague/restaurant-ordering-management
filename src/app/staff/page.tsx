@@ -69,7 +69,7 @@ export default async function StaffDashboardPage({
   searchParams,
 }: StaffDashboardPageProps) {
   const userAccess = await requirePermissionOrRedirect(
-    PERMISSIONS.STAFF_ACCESS,
+    PERMISSIONS.STAFF_DASHBOARD_VIEW,
     "/staff",
   );
   const resolvedSearchParams = await searchParams;

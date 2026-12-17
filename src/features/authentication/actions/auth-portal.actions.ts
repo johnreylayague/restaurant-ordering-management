@@ -4,13 +4,13 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import {
   getCurrentUserAccess,
+  resolveFirstAccessiblePortalPath,
   setActivePortalCookie,
 } from "@/features/authentication/services/access-control.service";
 import {
   PERMISSIONS,
   hasPermission,
 } from "@/features/authentication/constants/permissions.constants";
-import { getUserAccessiblePages } from "@/features/rbac/services/access-evaluation.service";
 
 const portalSchema = z.enum(["customer", "admin", "staff"]);
 
@@ -31,33 +31,37 @@ export async function verifyPortalAccessAction(portal: LoginPortal): Promise<
     if (!hasPermission(userAccess.permissions, PERMISSIONS.ADMIN_ACCESS)) {
       return {
         ok: false,
-        error: "This portal requires the admin.access permission.",
+        error: `This portal requires the ${PERMISSIONS.ADMIN_ACCESS} permission.`,
       };
     }
-    const pages = await getUserAccessiblePages(userAccess.userId);
-    const adminPage = pages.find((p) => p.pathPattern.startsWith("/admin"));
+    const redirectTo = await resolveFirstAccessiblePortalPath(
+      userAccess.userId,
+      "/admin",
+    );
     await setActivePortalCookie("admin");
-    return { ok: true, redirectTo: adminPage?.pathPattern ?? pages[0]?.pathPattern ?? "/403" };
+    return { ok: true, redirectTo };
   }
 
   if (parsedPortal === "staff") {
     if (!hasPermission(userAccess.permissions, PERMISSIONS.STAFF_ACCESS)) {
       return {
         ok: false,
-        error: "This portal requires the staff.access permission.",
+        error: `This portal requires the ${PERMISSIONS.STAFF_ACCESS} permission.`,
       };
     }
 
-    const pages = await getUserAccessiblePages(userAccess.userId);
-    const staffPage = pages.find((p) => p.pathPattern.startsWith("/staff"));
+    const redirectTo = await resolveFirstAccessiblePortalPath(
+      userAccess.userId,
+      "/staff",
+    );
     await setActivePortalCookie("staff");
-    return { ok: true, redirectTo: staffPage?.pathPattern ?? pages[0]?.pathPattern ?? "/403" };
+    return { ok: true, redirectTo };
   }
 
   if (!hasPermission(userAccess.permissions, PERMISSIONS.CUSTOMER_ACCESS)) {
     return {
       ok: false,
-      error: "This portal requires the customer.access permission.",
+      error: `This portal requires the ${PERMISSIONS.CUSTOMER_ACCESS} permission.`,
     };
   }
 

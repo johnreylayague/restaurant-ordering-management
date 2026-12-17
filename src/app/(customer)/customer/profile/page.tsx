@@ -1,8 +1,5 @@
-import { ROUTES } from "@/lib/constants/routes";
-import {
-  requireActivePage,
-  requireAuthenticatedUserAccess,
-} from "@/features/authentication/services/access-control.service";
+import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
+import { requirePermissionOrRedirect } from "@/features/authentication/services/access-control.service";
 import { listCustomerAddresses } from "@/features/customers/services/customer-profile.service";
 import { PageHeader } from "@/components/shared/page-header";
 import { AddressManager } from "@/features/customers/components/address-manager";
@@ -27,8 +24,10 @@ interface CustomerProfilePageProps {
 export default async function CustomerProfilePage({
   searchParams,
 }: CustomerProfilePageProps) {
-  await requireActivePage("/customer/profile");
-  const userAccess = await requireAuthenticatedUserAccess(ROUTES.AUTH.SIGN_IN);
+  const userAccess = await requirePermissionOrRedirect(
+    PERMISSIONS.CUSTOMER_PROFILE_VIEW,
+    "/customer/profile",
+  );
   const resolvedSearchParams = await searchParams;
   const { page, pageSize, skip, take } = parsePaginationParams(
     resolvedSearchParams,

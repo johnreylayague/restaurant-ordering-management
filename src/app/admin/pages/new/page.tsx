@@ -6,7 +6,10 @@ import { listCustomerScopeParentOptions } from "@/features/cms/services/cms-page
 export const dynamic = "force-dynamic";
 
 export default async function NewCmsPageRoute() {
-  await requirePermissionOrRedirect(PERMISSIONS.CMS_MANAGE, "/admin/pages");
+  await requirePermissionOrRedirect(
+    PERMISSIONS.CMS_MANAGE,
+    "/admin/pages/new",
+  );
 
   const parentOptions = await listCustomerScopeParentOptions();
 

@@ -1,13 +1,15 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
-import { LuClipboardList, LuUtensilsCrossed } from "react-icons/lu";
-import { buttonVariants } from "@/components/ui/button";
+import { LuUtensilsCrossed } from "react-icons/lu";
 import {
   PERMISSIONS,
   hasPermission,
 } from "@/features/authentication/constants/permissions.constants";
-import { requireAuthenticatedUserAccess } from "@/features/authentication/services/access-control.service";
+import {
+  requireAuthenticatedUserAccess,
+  resolveFirstAccessiblePortalPath,
+} from "@/features/authentication/services/access-control.service";
 import {
   buildNavTree,
   getUserAccessiblePages,
@@ -24,14 +26,20 @@ export default async function AdminLayout({
 }) {
   const userAccess = await requireAuthenticatedUserAccess(ROUTES.AUTH.ADMIN_SIGN_IN);
   if (!hasPermission(userAccess.permissions, PERMISSIONS.ADMIN_ACCESS)) {
-    redirect("/");
+    redirect("/403");
   }
 
-  const accessiblePages = await getUserAccessiblePages(userAccess.userId);
+  const [accessiblePages, adminHomeHref] = await Promise.all([
+    getUserAccessiblePages(userAccess.userId),
+    resolveFirstAccessiblePortalPath(userAccess.userId, "/admin"),
+  ]);
   const adminNavItems = buildNavTree(
-    accessiblePages.filter((p) => p.showInNav),
+    accessiblePages.filter((p) => p.showInNav && !p.pathPattern.includes("[")),
     "",
   );
+  if (adminNavItems.length === 0 || adminHomeHref === "/no-pages") {
+    redirect("/no-pages");
+  }
 
   return (
     <div className="flex min-h-screen bg-muted/20">
@@ -60,34 +68,17 @@ export default async function AdminLayout({
               {userAccess.email}
             </p>
           </div>
-          <Link
-            href="/"
-            className={buttonVariants({
-              variant: "outline",
-              size: "sm",
-              className: "w-full",
-            })}
-          >
-            <LuClipboardList className="mr-2 h-4 w-4" aria-hidden="true" />
-            Customer Storefront
-          </Link>
           <SignOutButton />
         </div>
       </aside>
 
       <div className="flex flex-1 flex-col">
         <header className="flex h-16 items-center justify-between border-b bg-card px-4 sm:px-6 md:hidden">
-          <Link href="/admin/staff" className="text-sm font-bold text-foreground">
+          <Link href={adminHomeHref} className="text-sm font-bold text-foreground">
             Kusina Central Admin
           </Link>
           <div className="flex items-center gap-2">
             <ModeToggle />
-            <Link
-              href="/staff"
-              className={buttonVariants({ variant: "outline", size: "sm" })}
-            >
-              Staff
-            </Link>
           </div>
         </header>
 

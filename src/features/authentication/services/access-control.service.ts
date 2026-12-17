@@ -89,14 +89,14 @@ export async function requireAuthenticatedUserAccess(
   return userAccess;
 }
 
-async function resolveFirstAccessiblePortalPath(
+export async function resolveFirstAccessiblePortalPath(
   userId: string,
-  _portalPermission: PermissionCode,
   portalPrefix: string,
 ): Promise<string> {
   const pages = await getUserAccessiblePages(userId);
   const firstPage = pages.find(
     (page) =>
+      page.showInNav &&
       (page.pathPattern === portalPrefix ||
         page.pathPattern.startsWith(`${portalPrefix}/`)) &&
       !page.pathPattern.includes("["),
@@ -119,7 +119,6 @@ export async function getAccessiblePortalOptions(
   if (hasPermission(userAccess.permissions, PERMISSIONS.ADMIN_ACCESS)) {
     const href = await resolveFirstAccessiblePortalPath(
       userAccess.userId,
-      PERMISSIONS.ADMIN_ACCESS,
       "/admin",
     );
     portals.push({
@@ -133,7 +132,6 @@ export async function getAccessiblePortalOptions(
   if (hasPermission(userAccess.permissions, PERMISSIONS.STAFF_ACCESS)) {
     const href = await resolveFirstAccessiblePortalPath(
       userAccess.userId,
-      PERMISSIONS.STAFF_ACCESS,
       "/staff",
     );
     portals.push({
@@ -187,15 +185,13 @@ function resolveLoginRedirect(currentPath: string): string {
 export async function requirePermissionOrRedirect(
   permission: PermissionCode,
   currentPath: string,
-  loginRedirect?: string,
+  activePagePath?: string,
 ): Promise<AuthenticatedUserAccess> {
-  await requireActivePage(currentPath);
-  const resolvedLoginRedirect =
-    loginRedirect ?? resolveLoginRedirect(currentPath);
   const userAccess = await requireAuthenticatedUserAccess(
-    resolvedLoginRedirect,
+    resolveLoginRedirect(currentPath),
     currentPath,
   );
+  await requireActivePage(activePagePath ?? currentPath);
   if (!hasPermission(userAccess.permissions, permission)) {
     redirect("/403");
   }

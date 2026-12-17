@@ -1,9 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  requireActivePage,
-  requireAuthenticatedUserAccess,
-} from "@/features/authentication/services/access-control.service";
+import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
+import { requirePermissionOrRedirect } from "@/features/authentication/services/access-control.service";
 import { getCustomerOrderById } from "@/features/orders/services/customer-orders.service";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -22,13 +20,16 @@ export default async function CustomerOrderDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await requireActivePage("/customer/orders/[id]");
   const { id } = await params;
+  const userAccess = await requirePermissionOrRedirect(
+    PERMISSIONS.CUSTOMER_ORDERS_VIEW,
+    `/customer/orders/${id}`,
+    "/customer/orders/[id]",
+  );
   const orderId = Number(id);
   if (!Number.isInteger(orderId) || orderId <= 0) {
     notFound();
   }
-  const userAccess = await requireAuthenticatedUserAccess("/sign-in");
 
   const order = await getCustomerOrderById(userAccess.userId, orderId);
 
@@ -43,7 +44,7 @@ export default async function CustomerOrderDetailPage({
         description={`${order.fulfillmentType} • Payment: ${order.paymentStatus}`}
         actions={
           <Link
-            href="/orders"
+            href="/customer/orders"
             className={buttonVariants({ variant: "outline", size: "sm" })}
           >
             Back to Orders

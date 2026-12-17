@@ -1,5 +1,6 @@
 import Link from "next/link";
 import {
+  LuCornerDownRight,
   LuExternalLink,
   LuFileText,
   LuPencil,
@@ -199,7 +200,8 @@ export default async function AdminCmsPagesPage({
                           <div className="flex flex-wrap gap-1">
                             {item.parentNames.map((pn) => (
                               <Badge key={pn} variant="secondary" className="text-xs">
-                                â†³ {pn}
+                                <LuCornerDownRight className="mr-1 h-3 w-3" aria-hidden="true" />
+                                {pn}
                               </Badge>
                             ))}
                           </div>

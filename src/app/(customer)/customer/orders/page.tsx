@@ -1,11 +1,8 @@
 import Link from "next/link";
 import type { FulfillmentType, OrderStatus } from "@prisma/client";
 import { LuReceipt } from "react-icons/lu";
-import { ROUTES } from "@/lib/constants/routes";
-import {
-  requireActivePage,
-  requireAuthenticatedUserAccess,
-} from "@/features/authentication/services/access-control.service";
+import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
+import { requirePermissionOrRedirect } from "@/features/authentication/services/access-control.service";
 import { listCustomerOrders } from "@/features/orders/services/customer-orders.service";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -51,8 +48,10 @@ interface CustomerOrdersPageProps {
 export default async function CustomerOrdersPage({
   searchParams,
 }: CustomerOrdersPageProps) {
-  await requireActivePage("/customer/orders");
-  const userAccess = await requireAuthenticatedUserAccess(ROUTES.AUTH.SIGN_IN);
+  const userAccess = await requirePermissionOrRedirect(
+    PERMISSIONS.CUSTOMER_ORDERS_VIEW,
+    "/customer/orders",
+  );
   const resolvedSearchParams = await searchParams;
   const { page, pageSize, skip, take } = parsePaginationParams(
     resolvedSearchParams,

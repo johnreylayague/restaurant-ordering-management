@@ -5,10 +5,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
 import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
-import {
-  requirePermission,
-  getCurrentUserAccess,
-} from "@/features/authentication/services/access-control.service";
+import { requirePermission } from "@/features/authentication/services/access-control.service";
 import { recordAuditLog } from "@/features/authentication/services/audit-log.service";
 import { createOrder } from "@/features/orders/services/order.service";
 import {
@@ -23,10 +20,7 @@ import {
 } from "@/features/orders/schemas/order.schema";
 
 export async function placeCustomerOrderAction(input: CustomerCheckoutInput) {
-  const userAccess = await getCurrentUserAccess();
-  if (!userAccess) {
-    throw new Error("UNAUTHORIZED: Please sign in to place an order.");
-  }
+  const userAccess = await requirePermission(PERMISSIONS.CUSTOMER_ACCESS);
 
   const parsed = customerCheckoutSchema.parse(input);
 

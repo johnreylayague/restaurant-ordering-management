@@ -1,13 +1,16 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
-import { LuClipboardList, LuUtensilsCrossed } from "react-icons/lu";
+import { LuUtensilsCrossed } from "react-icons/lu";
 import { buttonVariants } from "@/components/ui/button";
 import {
   PERMISSIONS,
   hasPermission,
 } from "@/features/authentication/constants/permissions.constants";
-import { requireAuthenticatedUserAccess } from "@/features/authentication/services/access-control.service";
+import {
+  requireAuthenticatedUserAccess,
+  resolveFirstAccessiblePortalPath,
+} from "@/features/authentication/services/access-control.service";
 import {
   buildNavTree,
   getUserAccessiblePages,
@@ -24,20 +27,30 @@ export default async function StaffLayout({
 }) {
   const userAccess = await requireAuthenticatedUserAccess(ROUTES.AUTH.STAFF_SIGN_IN);
   if (!hasPermission(userAccess.permissions, PERMISSIONS.STAFF_ACCESS)) {
-    redirect("/");
+    redirect("/403");
   }
 
-  const canAccessPos = hasPermission(userAccess.permissions, PERMISSIONS.POS_VIEW);
-  const canAccessKds = hasPermission(userAccess.permissions, PERMISSIONS.KDS_VIEW);
-  const accessiblePages = await getUserAccessiblePages(userAccess.userId);
+  const [accessiblePages, staffHomeHref] = await Promise.all([
+    getUserAccessiblePages(userAccess.userId),
+    resolveFirstAccessiblePortalPath(userAccess.userId, "/staff"),
+  ]);
+  const posPage = accessiblePages.find(
+    (p) =>
+      p.requiredPermissionCode === PERMISSIONS.POS_VIEW &&
+      !p.pathPattern.includes("["),
+  );
+  const kdsPage = accessiblePages.find(
+    (p) =>
+      p.requiredPermissionCode === PERMISSIONS.KDS_VIEW &&
+      !p.pathPattern.includes("["),
+  );
   const staffNavItems = buildNavTree(
-    accessiblePages.filter((p) => p.showInNav),
+    accessiblePages.filter((p) => p.showInNav && !p.pathPattern.includes("[")),
     "",
   );
-  if (staffNavItems.length === 0) {
+  if (staffNavItems.length === 0 || staffHomeHref === "/no-pages") {
     redirect("/no-pages");
   }
-  const staffHomeHref = staffNavItems[0].pathPattern;
 
   return (
     <div className="flex min-h-screen bg-muted/20">
@@ -66,17 +79,6 @@ export default async function StaffLayout({
               {userAccess.email}
             </p>
           </div>
-          <Link
-            href="/"
-            className={buttonVariants({
-              variant: "outline",
-              size: "sm",
-              className: "w-full",
-            })}
-          >
-            <LuClipboardList className="mr-2 h-4 w-4" aria-hidden="true" />
-            Customer Storefront
-          </Link>
           <SignOutButton />
         </div>
       </aside>
@@ -88,17 +90,17 @@ export default async function StaffLayout({
           </Link>
           <div className="flex items-center gap-2">
             <ModeToggle />
-            {canAccessPos && (
+            {posPage && (
               <Link
-                href="/staff/pos"
+                href={posPage.pathPattern}
                 className={buttonVariants({ variant: "outline", size: "sm" })}
               >
                 POS
               </Link>
             )}
-            {canAccessKds && (
+            {kdsPage && (
               <Link
-                href="/staff/kds"
+                href={kdsPage.pathPattern}
                 className={buttonVariants({ variant: "outline", size: "sm" })}
               >
                 KDS

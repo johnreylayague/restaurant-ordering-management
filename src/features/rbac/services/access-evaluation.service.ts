@@ -252,7 +252,12 @@ export function buildNavTree(
 
   const isPathMatch = (pattern: string, path: string): boolean => {
     if (pattern === path) return true;
-    if (pattern !== "/" && pattern !== "/admin" && path.startsWith(`${pattern}/`)) {
+    if (
+      pattern !== "/" &&
+      pattern !== "/admin" &&
+      pattern !== "/staff" &&
+      path.startsWith(`${pattern}/`)
+    ) {
       return true;
     }
     return false;

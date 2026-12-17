@@ -18,12 +18,10 @@ import { cn } from "@/lib/utils";
 
 interface CustomerNavProps {
   items: NavTreeNode[];
-  showStaffPortal?: boolean;
 }
 
 const GAP_PX = 20;
 const MORE_BUTTON_RESERVE_PX = 88;
-const STAFF_PORTAL_RESERVE_PX = 96;
 
 function isPathActive(pattern: string, pathname: string): boolean {
   if (pattern === pathname) return true;
@@ -136,10 +134,7 @@ function NavParentDropdown({
   );
 }
 
-export function CustomerNav({
-  items,
-  showStaffPortal = false,
-}: CustomerNavProps) {
+export function CustomerNav({ items }: CustomerNavProps) {
   const pathname = usePathname();
   const containerRef = useRef<HTMLElement | null>(null);
   const measureItemRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -150,8 +145,7 @@ export function CustomerNav({
     const container = containerRef.current;
     if (!container) return;
 
-    const availableWidth =
-      container.clientWidth - (showStaffPortal ? STAFF_PORTAL_RESERVE_PX : 0);
+    const availableWidth = container.clientWidth;
     if (availableWidth <= 0) return;
 
     const widths = items.map((_, index) => {
@@ -185,7 +179,7 @@ export function CustomerNav({
 
     setVisibleCount(Math.max(1, count));
     setMeasured(true);
-  }, [items, showStaffPortal]);
+  }, [items]);
 
   useLayoutEffect(() => {
     recomputeVisibleCount();
@@ -280,15 +274,6 @@ export function CustomerNav({
               <NavDropdownItems nodes={overflowItems} pathname={pathname} />
             </DropdownMenuContent>
           </DropdownMenu>
-        )}
-
-        {showStaffPortal && (
-          <Link
-            href="/staff"
-            className="cursor-pointer transition-colors hover:text-foreground"
-          >
-            Staff Portal
-          </Link>
         )}
       </div>
     </nav>

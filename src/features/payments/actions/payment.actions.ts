@@ -36,7 +36,7 @@ export async function recordCashPaymentAction(
 }
 
 export async function issueRefundAction(input: z.infer<typeof refundSchema>) {
-  const userAccess = await requirePermission(PERMISSIONS.PAYMENTS_MANAGE);
+  const userAccess = await requirePermission(PERMISSIONS.PAYMENTS_REFUND);
   const parsed = refundSchema.parse(input);
   const refund = await issueRefund({
     paymentId: parsed.paymentId,

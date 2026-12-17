@@ -205,6 +205,12 @@ export function PagesTab({
     );
   };
 
+  const isDynamicRoute = pathPattern.includes("[");
+
+  const handleShowInNavChange = (checked: boolean | "indeterminate") => {
+    setShowInNav(Boolean(checked));
+  };
+
   const handleSavePage = () => {
     startTransition(async () => {
       const payload = {
@@ -214,7 +220,7 @@ export function PagesTab({
         sortOrder: Number(sortOrder) || 0,
         isActive,
         isPublic,
-        showInNav,
+        showInNav: isDynamicRoute ? false : showInNav,
         icon: icon && icon !== NO_ICON_VALUE ? icon : null,
         requiredPermissionId:
           requiredPermissionId && requiredPermissionId !== NO_PERMISSION_VALUE
@@ -689,12 +695,22 @@ export function PagesTab({
                 />
                 <span>Public</span>
               </label>
-              <label className="flex cursor-pointer items-center gap-2 text-sm">
+              <label
+                className={`flex items-center gap-2 text-sm ${
+                  isDynamicRoute
+                    ? "cursor-not-allowed text-muted-foreground"
+                    : "cursor-pointer"
+                }`}
+              >
                 <Checkbox
-                  checked={showInNav}
-                  onCheckedChange={(checked) => setShowInNav(Boolean(checked))}
+                  checked={isDynamicRoute ? false : showInNav}
+                  onCheckedChange={handleShowInNavChange}
+                  disabled={isDynamicRoute}
                 />
-                <span>Show in navigation</span>
+                <span>
+                  Show in navigation
+                  {isDynamicRoute ? " (Always hidden for dynamic routes)" : ""}
+                </span>
               </label>
             </div>
           </div>

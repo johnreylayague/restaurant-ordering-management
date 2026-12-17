@@ -23,6 +23,7 @@ import {
   RbacPolicyError,
   ensurePermissionCanBeDeleted,
   ensurePermissionCanBeUpdated,
+  ensureRbacManagersRemainInTransaction,
   ensureRoleCanBeDeleted,
   ensureRoleCanBeUpdated,
   hasActiveRbacManager,
@@ -539,6 +540,7 @@ export async function updateGroup(actorId: string, input: UpdateGroupInput) {
         },
       },
     });
+    await ensureRbacManagersRemainInTransaction(tx, actorId);
     await tx.auditLog.create({
       data: {
         actorId,
@@ -556,6 +558,7 @@ export async function deleteGroup(actorId: string, id: number) {
   return prisma.$transaction(async (tx) => {
     const existing = await tx.group.findUniqueOrThrow({ where: { id } });
     await tx.group.delete({ where: { id } });
+    await ensureRbacManagersRemainInTransaction(tx, actorId);
     await tx.auditLog.create({
       data: {
         actorId,
@@ -950,6 +953,10 @@ export async function createPage(actorId: string, input: CreatePageInput) {
       parentIds: input.parentIds,
     });
 
+    const effectiveShowInNav = input.pathPattern.includes("[")
+      ? false
+      : input.showInNav;
+
     const page = await tx.page.create({
       data: {
         pathPattern: input.pathPattern,
@@ -958,7 +965,7 @@ export async function createPage(actorId: string, input: CreatePageInput) {
         sortOrder: input.sortOrder,
         isActive: input.isActive,
         isPublic: input.isPublic,
-        showInNav: input.showInNav,
+        showInNav: effectiveShowInNav,
         icon: input.icon ?? null,
         requiredPermissionId: input.requiredPermissionId ?? null,
         ...(validParentIds.length > 0
@@ -980,7 +987,7 @@ export async function createPage(actorId: string, input: CreatePageInput) {
         metadata: {
           pathPattern: page.pathPattern,
           parentIds: validParentIds,
-          showInNav: input.showInNav,
+          showInNav: effectiveShowInNav,
           roleIds: input.roleIds,
         },
       },
@@ -1008,6 +1015,10 @@ export async function updatePage(actorId: string, input: UpdatePageInput) {
       parentIds: input.parentIds,
     });
 
+    const effectiveShowInNav = input.pathPattern.includes("[")
+      ? false
+      : input.showInNav;
+
     const page = await tx.page.update({
       where: { id: input.id },
       data: {
@@ -1017,7 +1028,7 @@ export async function updatePage(actorId: string, input: UpdatePageInput) {
         sortOrder: input.sortOrder,
         isActive: input.isActive,
         isPublic: input.isPublic,
-        showInNav: input.showInNav,
+        showInNav: effectiveShowInNav,
         icon: input.icon ?? null,
         requiredPermissionId: input.requiredPermissionId ?? null,
         parents: {
@@ -1038,7 +1049,7 @@ export async function updatePage(actorId: string, input: UpdatePageInput) {
         metadata: {
           pathPattern: page.pathPattern,
           parentIds: validParentIds,
-          showInNav: input.showInNav,
+          showInNav: effectiveShowInNav,
           roleIds: input.roleIds,
         },
       },

@@ -3,10 +3,6 @@ import type { ReactNode } from "react";
 import { LuUtensilsCrossed, LuUser } from "react-icons/lu";
 import { buttonVariants } from "@/components/ui/button";
 import { ModeToggle } from "@/components/shared/mode-toggle";
-import {
-  PERMISSIONS,
-  hasAnyPermission,
-} from "@/features/authentication/constants/permissions.constants";
 import { getCurrentUserAccess } from "@/features/authentication/services/access-control.service";
 import { UserMenu } from "@/features/authentication/components/user-menu";
 import { CustomerNav } from "@/features/navigation/components/customer-nav";
@@ -27,23 +23,12 @@ export default async function CustomerLayout({
     getCustomerNavTree(),
     getCustomerAccountNavTree(userAccess?.userId ?? null),
   ]);
-  const canAccessStaffPortal = userAccess
-    ? hasAnyPermission(userAccess.permissions, [
-        PERMISSIONS.ADMIN_ACCESS,
-        PERMISSIONS.POS_VIEW,
-        PERMISSIONS.KDS_VIEW,
-      ])
-    : false;
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/80">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
           <div className="flex shrink-0 items-center gap-2">
-            <MobileNav
-              items={navTree}
-              accountItems={accountNavTree}
-              showStaffPortal={canAccessStaffPortal}
-            />
+            <MobileNav items={navTree} accountItems={accountNavTree} />
             <Link
               href="/"
               className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-foreground"
@@ -55,7 +40,7 @@ export default async function CustomerLayout({
             </Link>
           </div>
 
-          <CustomerNav items={navTree} showStaffPortal={canAccessStaffPortal} />
+          <CustomerNav items={navTree} />
 
           <div className="flex shrink-0 items-center gap-2">
             <ModeToggle />

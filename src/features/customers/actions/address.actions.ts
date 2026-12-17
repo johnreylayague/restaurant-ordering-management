@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { getCurrentUserAccess } from "@/features/authentication/services/access-control.service";
+import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
+import { requirePermission } from "@/features/authentication/services/access-control.service";
 
 const addressSchema = z.object({
   label: z.string().trim().min(1, "Label is required").max(50),
@@ -19,10 +20,7 @@ const addressSchema = z.object({
 export type CustomerAddressInput = z.infer<typeof addressSchema>;
 
 export async function createCustomerAddressAction(input: CustomerAddressInput) {
-  const userAccess = await getCurrentUserAccess();
-  if (!userAccess) {
-    throw new Error("UNAUTHORIZED: Authentication required.");
-  }
+  const userAccess = await requirePermission(PERMISSIONS.CUSTOMER_PROFILE_VIEW);
   const parsed = addressSchema.parse(input);
 
   const profile = await prisma.customerProfile.upsert({
@@ -58,10 +56,7 @@ export async function createCustomerAddressAction(input: CustomerAddressInput) {
 }
 
 export async function deleteCustomerAddressAction(addressId: number) {
-  const userAccess = await getCurrentUserAccess();
-  if (!userAccess) {
-    throw new Error("UNAUTHORIZED: Authentication required.");
-  }
+  const userAccess = await requirePermission(PERMISSIONS.CUSTOMER_PROFILE_VIEW);
   const id = z.coerce.number().int().positive().parse(addressId);
 
   const profile = await prisma.customerProfile.findUnique({

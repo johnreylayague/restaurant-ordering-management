@@ -37,7 +37,9 @@ export async function transitionOrderStatusAction(
   const allowedPermissions =
     parsed.toStatus === "PREPARING" || parsed.toStatus === "READY"
       ? [PERMISSIONS.ORDERS_MANAGE, PERMISSIONS.KDS_VIEW]
-      : [PERMISSIONS.ORDERS_MANAGE];
+      : parsed.toStatus === "OUT_FOR_DELIVERY" || parsed.toStatus === "COMPLETED"
+        ? [PERMISSIONS.ORDERS_MANAGE, PERMISSIONS.DELIVERY_MANAGE]
+        : [PERMISSIONS.ORDERS_MANAGE];
 
   if (!hasAnyPermission(userAccess.permissions, allowedPermissions)) {
     throw new Error("FORBIDDEN: Insufficient permissions to update order status.");

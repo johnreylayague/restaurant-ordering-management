@@ -24,7 +24,12 @@ export const getCustomerAccountNavTree = cache(
     const privatePages = await getUserAccessiblePages(userId);
 
     return buildNavTree(
-      privatePages.filter((page) => page.showInNav),
+      privatePages.filter(
+        (page) =>
+          page.showInNav &&
+          (page.pathPattern === "/customer" ||
+            page.pathPattern.startsWith("/customer/")),
+      ),
       "",
     );
   },

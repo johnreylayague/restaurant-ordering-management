@@ -53,6 +53,7 @@ export interface RbacDashboardQuery {
   groupId?: string;
   roleId?: string;
   isActive?: string;
+  isPublic?: string;
   showInNav?: string;
   type?: string;
   module?: string;
@@ -193,6 +194,12 @@ export async function getRbacDashboardData(
     query.isActive === "true"
       ? true
       : query.isActive === "false"
+        ? false
+        : null;
+  const isPublicFilter =
+    query.isPublic === "true"
+      ? true
+      : query.isPublic === "false"
         ? false
         : null;
   const showInNavFilter =
@@ -417,6 +424,9 @@ export async function getRbacDashboardData(
             return false;
           }
           if (isActiveFilter !== null && p.isActive !== isActiveFilter) {
+            return false;
+          }
+          if (isPublicFilter !== null && p.isPublic !== isPublicFilter) {
             return false;
           }
           if (showInNavFilter !== null && p.showInNav !== showInNavFilter) {

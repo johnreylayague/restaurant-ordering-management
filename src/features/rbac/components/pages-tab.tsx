@@ -307,6 +307,15 @@ export function PagesTab({
               ],
             },
             {
+              key: "isPublic",
+              label: "Access",
+              allLabel: "All Access",
+              options: [
+                { value: "true", label: "Public" },
+                { value: "false", label: "Protected" },
+              ],
+            },
+            {
               key: "showInNav",
               label: "Navigation",
               allLabel: "All Navigation",

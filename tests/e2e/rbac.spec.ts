@@ -286,4 +286,35 @@ test.describe("Admin RBAC Management (/admin/rbac)", () => {
       await managerContext.close();
     }
   });
+
+  test("Admin can filter /admin/rbac pages table by Access (Public / Protected)", async ({
+    page,
+  }) => {
+    await signInDemo(page, "/admin/sign-in", "Use Admin", /\/admin\/staff$/);
+    await page.goto("/admin/rbac?tab=pages");
+
+    const accessFilter = page.getByRole("combobox", {
+      name: "Filter by Access",
+    });
+    await expect(accessFilter).toBeVisible();
+    await expect(accessFilter).toContainText("All Access");
+
+    await accessFilter.click();
+    const firstOption = page.getByRole("option").first();
+    await expect(firstOption).toBeVisible();
+    await page.getByRole("option", { name: "Protected" }).click();
+
+    await expect(page).toHaveURL(/isPublic=false/);
+    await expect(accessFilter).toContainText("Protected");
+    await expect(
+      page.locator("tbody tr").first().getByText("Protected"),
+    ).toBeVisible();
+
+    await accessFilter.click();
+    await expect(page.getByRole("option").first()).toBeVisible();
+    await page.getByRole("option", { name: "Public" }).click();
+
+    await expect(page).toHaveURL(/isPublic=true/);
+    await expect(accessFilter).toContainText("Public");
+  });
 });

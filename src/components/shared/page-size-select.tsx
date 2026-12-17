@@ -52,7 +52,7 @@ export function PageSizeSelect({
       >
         <SelectTrigger
           size="sm"
-          className="w-[76px]"
+          className="w-19"
           aria-label="Rows per page"
         >
           <SelectValue>{displayLabel}</SelectValue>

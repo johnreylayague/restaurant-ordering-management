@@ -7,6 +7,7 @@ import {
   type PermissionCode,
   type RoleSlug,
 } from "../src/features/authentication/constants/permissions";
+import { ROUTES } from "../src/lib/constants/routes";
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) {
@@ -676,10 +677,10 @@ async function main() {
     { pathPattern: "/customer/orders", displayName: "My Orders", sortOrder: 3, icon: "LuReceipt", permissionCode: PERMISSIONS.CUSTOMER_ORDERS_VIEW, isPublic: false },
     { pathPattern: "/customer/orders/[id]", displayName: "Order Details", sortOrder: 4, icon: "LuFileText", permissionCode: PERMISSIONS.CUSTOMER_ORDERS_VIEW, isPublic: false, showInNav: false },
     { pathPattern: "/customer/profile", displayName: "My Profile", sortOrder: 5, icon: "LuUser", permissionCode: PERMISSIONS.CUSTOMER_PROFILE_VIEW, isPublic: false },
-    { pathPattern: "/sign-in", displayName: "Customer Sign In", sortOrder: 6, icon: "LuLogIn", permissionCode: null, isPublic: true, showInNav: false },
-    { pathPattern: "/sign-up", displayName: "Customer Sign Up", sortOrder: 7, icon: "LuUserPlus", permissionCode: null, isPublic: true, showInNav: false },
-    { pathPattern: "/staff/sign-in", displayName: "Staff Sign In", sortOrder: 8, icon: "LuLogIn", permissionCode: null, isPublic: true, showInNav: false },
-    { pathPattern: "/admin/sign-in", displayName: "Admin Sign In", sortOrder: 9, icon: "LuLogIn", permissionCode: null, isPublic: true, showInNav: false },
+    { pathPattern: ROUTES.AUTH.SIGN_IN, displayName: "Customer Sign In", sortOrder: 6, icon: "LuLogIn", permissionCode: null, isPublic: true, showInNav: false },
+    { pathPattern: ROUTES.AUTH.SIGN_UP, displayName: "Customer Sign Up", sortOrder: 7, icon: "LuUserPlus", permissionCode: null, isPublic: true, showInNav: false },
+    { pathPattern: ROUTES.AUTH.STAFF_SIGN_IN, displayName: "Staff Sign In", sortOrder: 8, icon: "LuLogIn", permissionCode: null, isPublic: true, showInNav: false },
+    { pathPattern: ROUTES.AUTH.ADMIN_SIGN_IN, displayName: "Admin Sign In", sortOrder: 9, icon: "LuLogIn", permissionCode: null, isPublic: true, showInNav: false },
     { pathPattern: "/staff", displayName: "Dashboard", sortOrder: 10, icon: "LuLayoutDashboard", permissionCode: PERMISSIONS.STAFF_DASHBOARD_VIEW, isPublic: false },
     { pathPattern: "/staff/orders", displayName: "Orders", sortOrder: 20, icon: "LuShoppingBag", permissionCode: PERMISSIONS.ORDERS_VIEW, isPublic: false },
     { pathPattern: "/staff/pos", displayName: "POS", sortOrder: 30, icon: "LuMonitor", permissionCode: PERMISSIONS.POS_VIEW, isPublic: false },

@@ -1,11 +1,7 @@
 import type { LoginPortal } from "@/features/authentication/actions/auth-portal.actions";
+import { AUTH_ROUTE_PATHS } from "@/lib/constants/routes";
 
-const AUTH_PATHS = new Set([
-  "/sign-in",
-  "/sign-up",
-  "/admin/sign-in",
-  "/staff/sign-in",
-]);
+const AUTH_PATHS = new Set<string>(AUTH_ROUTE_PATHS);
 
 export function resolveSafeNextPath(
   rawNext: string | null,

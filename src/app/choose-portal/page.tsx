@@ -23,6 +23,7 @@ import {
   requireAuthenticatedUserAccess,
   type AccessiblePortalOption,
 } from "@/features/authentication/services/rbac";
+import { ROUTES } from "@/lib/constants/routes";
 
 export const metadata: Metadata = {
   title: "Choose Portal | Kusina Central",
@@ -40,7 +41,7 @@ function renderPortalIcon(id: AccessiblePortalOption["id"]) {
 }
 
 export default async function ChoosePortalPage() {
-  const userAccess = await requireAuthenticatedUserAccess("/sign-in");
+  const userAccess = await requireAuthenticatedUserAccess(ROUTES.AUTH.SIGN_IN);
   const portals = await getAccessiblePortalOptions(userAccess);
 
   if (portals.length === 1) {

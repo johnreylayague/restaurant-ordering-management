@@ -15,13 +15,14 @@ import {
 import { SignOutButton } from "@/features/authentication/components/sign-out-button";
 import { ModeToggle } from "@/components/shared/mode-toggle";
 import { AdminSidebarNav } from "@/components/shared/admin-sidebar-nav";
+import { ROUTES } from "@/lib/constants/routes";
 
 export default async function AdminLayout({
   children,
 }: {
   children: ReactNode;
 }) {
-  const userAccess = await requireAuthenticatedUserAccess("/admin/sign-in");
+  const userAccess = await requireAuthenticatedUserAccess(ROUTES.AUTH.ADMIN_SIGN_IN);
   if (!hasPermission(userAccess.permissions, PERMISSIONS.ADMIN_ACCESS)) {
     redirect("/");
   }

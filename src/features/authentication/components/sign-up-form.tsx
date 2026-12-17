@@ -8,6 +8,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { LuLoader } from "react-icons/lu";
 import { signUp } from "@/lib/auth-client";
+import { ROUTES } from "@/lib/constants/routes";
 import {
   signUpSchema,
   type SignUpInput,
@@ -131,7 +132,7 @@ export function SignUpForm() {
           <p className="text-center text-xs text-muted-foreground">
             Already have an account?{" "}
             <Link
-              href="/sign-in"
+              href={ROUTES.AUTH.SIGN_IN}
               className="font-medium text-primary underline-offset-4 hover:underline"
             >
               Sign in

@@ -4,6 +4,7 @@ import {
   requireActivePage,
 } from "@/features/authentication/services/rbac";
 import { SignUpForm } from "@/features/authentication/components/sign-up-form";
+import { ROUTES } from "@/lib/constants/routes";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 export default async function SignUpPage() {
-  await requireActivePage("/sign-up");
+  await requireActivePage(ROUTES.AUTH.SIGN_UP);
   await redirectIfAuthenticated();
   return <SignUpForm />;
 }

@@ -12,6 +12,7 @@ import {
 } from "react-icons/lu";
 import { toast } from "sonner";
 import { placeCustomerOrderAction } from "@/features/orders/actions/order.actions";
+import { ROUTES } from "@/lib/constants/routes";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -236,7 +237,7 @@ export function CustomerMenuClient({
   function handleCheckout(e: React.FormEvent) {
     e.preventDefault();
     if (!isSignedIn) {
-      router.push("/sign-in");
+      router.push(ROUTES.AUTH.SIGN_IN);
       return;
     }
     if (cart.length === 0) {
@@ -592,7 +593,7 @@ export function CustomerMenuClient({
                   </Button>
                 ) : (
                   <Link
-                    href="/sign-in"
+                    href={ROUTES.AUTH.SIGN_IN}
                     className={buttonVariants({ className: "w-full" })}
                   >
                     Sign in to Checkout

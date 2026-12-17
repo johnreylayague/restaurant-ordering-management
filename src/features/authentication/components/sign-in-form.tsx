@@ -8,6 +8,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { LuLoader } from "react-icons/lu";
 import { toast } from "sonner";
 import { signIn, signOut } from "@/lib/auth-client";
+import { ROUTES } from "@/lib/constants/routes";
 import {
   signInSchema,
   type SignInInput,
@@ -217,7 +218,7 @@ export function SignInForm({ portal = "customer" }: { portal?: LoginPortal }) {
             <p className="text-center text-xs text-muted-foreground">
               New to Kusina Central?{" "}
               <Link
-                href="/sign-up"
+                href={ROUTES.AUTH.SIGN_UP}
                 className="font-medium text-primary underline-offset-4 hover:underline"
               >
                 Create an account
@@ -227,17 +228,17 @@ export function SignInForm({ portal = "customer" }: { portal?: LoginPortal }) {
 
           <div className="flex flex-wrap justify-center gap-3 pt-1 text-xs text-muted-foreground">
             {portal !== "customer" && (
-              <Link href="/sign-in" className="hover:text-foreground hover:underline">
+              <Link href={ROUTES.AUTH.SIGN_IN} className="hover:text-foreground hover:underline">
                 Customer Sign in
               </Link>
             )}
             {portal !== "staff" && (
-              <Link href="/staff/sign-in" className="hover:text-foreground hover:underline">
+              <Link href={ROUTES.AUTH.STAFF_SIGN_IN} className="hover:text-foreground hover:underline">
                 Staff Sign in
               </Link>
             )}
             {portal !== "admin" && (
-              <Link href="/admin/sign-in" className="hover:text-foreground hover:underline">
+              <Link href={ROUTES.AUTH.ADMIN_SIGN_IN} className="hover:text-foreground hover:underline">
                 Admin Sign in
               </Link>
             )}

@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers";
 import { redirect, notFound } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { ROUTES } from "@/lib/constants/routes";
 import {
   PERMISSIONS,
   hasPermission,
@@ -66,7 +67,7 @@ export async function requireActivePage(pathPattern: string): Promise<void> {
 }
 
 export async function requireAuthenticatedUserAccess(
-  redirectTo = "/sign-in",
+  redirectTo: string = ROUTES.AUTH.SIGN_IN,
   currentPath?: string,
 ): Promise<AuthenticatedUserAccess> {
   const userAccess = await getCurrentUserAccess();
@@ -175,12 +176,12 @@ export async function redirectIfAuthenticated(): Promise<void> {
 
 function resolveLoginRedirect(currentPath: string): string {
   if (currentPath === "/admin" || currentPath.startsWith("/admin/")) {
-    return "/admin/sign-in";
+    return ROUTES.AUTH.ADMIN_SIGN_IN;
   }
   if (currentPath === "/staff" || currentPath.startsWith("/staff/")) {
-    return "/staff/sign-in";
+    return ROUTES.AUTH.STAFF_SIGN_IN;
   }
-  return "/sign-in";
+  return ROUTES.AUTH.SIGN_IN;
 }
 
 export async function requirePermissionOrRedirect(
@@ -229,7 +230,7 @@ export async function resolveActivePortalDestination(): Promise<ActivePortalDest
       portalId: "customer",
       label: "Back to Home",
       href: "/",
-      signInHref: "/sign-in",
+      signInHref: ROUTES.AUTH.SIGN_IN,
     };
   }
 
@@ -245,7 +246,7 @@ export async function resolveActivePortalDestination(): Promise<ActivePortalDest
       portalId: "customer",
       label: "Back to Home",
       href: "/",
-      signInHref: "/sign-in",
+      signInHref: ROUTES.AUTH.SIGN_IN,
     };
   }
 
@@ -254,7 +255,7 @@ export async function resolveActivePortalDestination(): Promise<ActivePortalDest
       portalId: "admin",
       label: "Back to Admin Portal",
       href: matchedPortal.href,
-      signInHref: "/admin/sign-in",
+      signInHref: ROUTES.AUTH.ADMIN_SIGN_IN,
     };
   }
 
@@ -262,7 +263,7 @@ export async function resolveActivePortalDestination(): Promise<ActivePortalDest
     portalId: "staff",
     label: "Back to Staff Portal",
     href: matchedPortal.href,
-    signInHref: "/staff/sign-in",
+    signInHref: ROUTES.AUTH.STAFF_SIGN_IN,
   };
 }
 

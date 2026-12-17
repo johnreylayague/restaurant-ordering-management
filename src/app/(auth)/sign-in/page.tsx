@@ -4,6 +4,7 @@ import {
   requireActivePage,
 } from "@/features/authentication/services/rbac";
 import { SignInForm } from "@/features/authentication/components/sign-in-form";
+import { ROUTES } from "@/lib/constants/routes";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 export default async function SignInPage() {
-  await requireActivePage("/sign-in");
+  await requireActivePage(ROUTES.AUTH.SIGN_IN);
   await redirectIfAuthenticated();
   return <SignInForm />;
 }

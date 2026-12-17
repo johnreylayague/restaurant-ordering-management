@@ -15,6 +15,7 @@ import {
   getCustomerAccountNavTree,
   getCustomerNavTree,
 } from "@/features/navigation/services/customer-nav.service";
+import { ROUTES } from "@/lib/constants/routes";
 
 export default async function CustomerLayout({
   children,
@@ -67,12 +68,12 @@ export default async function CustomerLayout({
             ) : (
               <>
                 <Link
-                  href="/sign-in"
+                  href={ROUTES.AUTH.SIGN_IN}
                   className={buttonVariants({ variant: "outline", size: "sm" })}
                 >
                   Sign in
                 </Link>
-                <Link href="/sign-up" className={buttonVariants({ size: "sm" })}>
+                <Link href={ROUTES.AUTH.SIGN_UP} className={buttonVariants({ size: "sm" })}>
                   <LuUser className="mr-1.5 h-4 w-4" aria-hidden="true" />
                   Sign up
                 </Link>

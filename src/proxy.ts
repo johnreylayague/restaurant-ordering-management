@@ -1,21 +1,25 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSessionCookie } from "better-auth/cookies";
+import { ROUTES } from "@/lib/constants/routes";
 
 function resolveSignInPath(pathname: string): string | null {
-  if (pathname === "/admin/sign-in" || pathname === "/staff/sign-in") {
+  if (
+    pathname === ROUTES.AUTH.ADMIN_SIGN_IN ||
+    pathname === ROUTES.AUTH.STAFF_SIGN_IN
+  ) {
     return null;
   }
 
   if (pathname === "/admin" || pathname.startsWith("/admin/")) {
-    return "/admin/sign-in";
+    return ROUTES.AUTH.ADMIN_SIGN_IN;
   }
 
   if (pathname === "/staff" || pathname.startsWith("/staff/")) {
-    return "/staff/sign-in";
+    return ROUTES.AUTH.STAFF_SIGN_IN;
   }
 
   if (pathname === "/customer" || pathname.startsWith("/customer/")) {
-    return "/sign-in";
+    return ROUTES.AUTH.SIGN_IN;
   }
 
   return null;

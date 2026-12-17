@@ -52,18 +52,39 @@ export const getCurrentUserAccess = cache(async (): Promise<AuthenticatedUserAcc
   };
 });
 
-export async function requireActivePage(pathPattern: string): Promise<void> {
+interface ActivePageRecord {
+  isPublic: boolean;
+  requiredPermissionCode: PermissionCode | null;
+}
+
+async function getActivePageOrNotFound(
+  pathPattern: string,
+): Promise<ActivePageRecord> {
   const normalized = pathPattern.endsWith("/") && pathPattern.length > 1
     ? pathPattern.slice(0, -1)
     : pathPattern;
   const page = await prisma.page.findFirst({
     where: { pathPattern: normalized },
-    select: { isActive: true },
+    select: {
+      isActive: true,
+      isPublic: true,
+      requiredPermission: { select: { code: true } },
+    },
   });
 
   if (!page || !page.isActive) {
     notFound();
   }
+
+  return {
+    isPublic: page.isPublic,
+    requiredPermissionCode:
+      (page.requiredPermission?.code as PermissionCode | undefined) ?? null,
+  };
+}
+
+export async function requireActivePage(pathPattern: string): Promise<void> {
+  await getActivePageOrNotFound(pathPattern);
 }
 
 export async function requireAuthenticatedUserAccess(
@@ -191,8 +212,15 @@ export async function requirePermissionOrRedirect(
     resolveLoginRedirect(currentPath),
     currentPath,
   );
-  await requireActivePage(activePagePath ?? currentPath);
+  const page = await getActivePageOrNotFound(activePagePath ?? currentPath);
   if (!hasPermission(userAccess.permissions, permission)) {
+    redirect("/403");
+  }
+  if (
+    !page.isPublic &&
+    page.requiredPermissionCode &&
+    !hasPermission(userAccess.permissions, page.requiredPermissionCode)
+  ) {
     redirect("/403");
   }
   return userAccess;
@@ -207,7 +235,7 @@ export async function setActivePortalCookie(portal: PortalId): Promise<void> {
   cookieStore.set(ACTIVE_PORTAL_COOKIE_NAME, portal, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: (process.env.BETTER_AUTH_URL ?? "").startsWith("https://"),
     path: "/",
   });
 }

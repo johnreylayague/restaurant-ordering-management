@@ -218,7 +218,13 @@ export const getPublishedCmsPageBySlug = cache(
       },
     });
 
-    if (!page || !page.isActive || !page.cmsPage) {
+    if (
+      !page ||
+      !page.isActive ||
+      !page.isPublic ||
+      page.requiredPermissionId !== null ||
+      !page.cmsPage
+    ) {
       return null;
     }
 

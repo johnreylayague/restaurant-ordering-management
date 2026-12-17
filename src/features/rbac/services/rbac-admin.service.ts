@@ -17,6 +17,7 @@ import {
   CODEBASE_PERMISSIONS,
   CORE_SYSTEM_PERMISSIONS,
   RBAC_ERROR_CODES,
+  ROLE_SLUGS,
   SYSTEM_ROLE_SLUGS,
 } from "@/features/rbac/constants/rbac.constants";
 import {
@@ -273,8 +274,8 @@ export async function getRbacDashboardData(
       (p) =>
         p.isActive &&
         (p.isPublic ||
-          p.requiredPermissionId === null ||
-          rolePermSet.has(p.requiredPermissionId)),
+          (p.requiredPermissionId !== null &&
+            rolePermSet.has(p.requiredPermissionId))),
     ).length;
 
     return {
@@ -632,6 +633,7 @@ export async function updateRole(actorId: string, input: UpdateRoleInput) {
         },
       },
     });
+    await ensureRbacManagersRemainInTransaction(tx, actorId);
     await tx.auditLog.create({
       data: {
         actorId,
@@ -655,6 +657,7 @@ export async function deleteRole(actorId: string, id: number) {
 
   return prisma.$transaction(async (tx) => {
     await tx.role.delete({ where: { id } });
+    await ensureRbacManagersRemainInTransaction(tx, actorId);
     await tx.auditLog.create({
       data: {
         actorId,
@@ -788,19 +791,21 @@ export async function createUser(
         email: normalizedEmail,
         emailVerified: true,
         isActive: input.isActive,
-        accounts: {
-          create: {
-            accountId: normalizedEmail,
-            providerId: "credential",
-            password: hashedPassword,
-          },
-        },
         userRoles: {
           create: input.roleIds.map((roleId) => ({ roleId })),
         },
         userGroups: {
           create: input.groupIds.map((groupId) => ({ groupId })),
         },
+      },
+    });
+
+    await tx.account.create({
+      data: {
+        userId: created.id,
+        accountId: created.id,
+        providerId: "credential",
+        password: hashedPassword,
       },
     });
 
@@ -853,6 +858,11 @@ export async function updateUserStatus(
       where: { id: input.userId },
       data: { isActive: input.isActive },
     });
+    if (!input.isActive) {
+      await tx.session.deleteMany({
+        where: { userId: input.userId },
+      });
+    }
     await tx.auditLog.create({
       data: {
         actorId,
@@ -942,7 +952,7 @@ async function syncPagePermissionRoles(
     where: {
       permissionId: requiredPermissionId,
       roleId: { notIn: roleIds },
-      ...(isCoreAdminPerm ? { role: { slug: { not: "admin" } } } : {}),
+      ...(isCoreAdminPerm ? { role: { slug: { not: ROLE_SLUGS.ADMIN } } } : {}),
     },
   });
 }
@@ -978,6 +988,7 @@ export async function createPage(actorId: string, input: CreatePageInput) {
       },
     });
     await syncPagePermissionRoles(tx, input.requiredPermissionId, input.roleIds);
+    await ensureRbacManagersRemainInTransaction(tx, actorId);
     await tx.auditLog.create({
       data: {
         actorId,
@@ -1007,7 +1018,10 @@ export async function updatePage(actorId: string, input: UpdatePageInput) {
       existing.pathPattern !== input.pathPattern &&
       isReservedPagePath(input.pathPattern)
     ) {
-      throw new Error(formatReservedRouteError(input.pathPattern));
+      throw new RbacPolicyError(
+        RBAC_ERROR_CODES.RESERVED_ROUTE,
+        formatReservedRouteError(input.pathPattern),
+      );
     }
 
     const validParentIds = await validatePageParents(tx, {
@@ -1040,6 +1054,7 @@ export async function updatePage(actorId: string, input: UpdatePageInput) {
       },
     });
     await syncPagePermissionRoles(tx, input.requiredPermissionId, input.roleIds);
+    await ensureRbacManagersRemainInTransaction(tx, actorId);
     await tx.auditLog.create({
       data: {
         actorId,

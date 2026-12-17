@@ -49,14 +49,14 @@ export function computeEffectivePermissions(
   return effective;
 }
 
-/**
- * Computes effective roles, groups, and permission union for a user
- * from both direct UserRole assignments and group-inherited UserGroup -> GroupRole assignments.
- */
 export const getUserEffectiveAccess = cache(async (
   userId: string,
 ): Promise<UserEffectiveAccess> => {
-  const [userRoles, userGroups] = await Promise.all([
+  const [userRecord, userRoles, userGroups] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: userId },
+      select: { isActive: true },
+    }),
     prisma.userRole.findMany({
       where: { userId },
       include: {
@@ -90,6 +90,14 @@ export const getUserEffectiveAccess = cache(async (
       },
     }),
   ]);
+
+  if (!userRecord?.isActive) {
+    return {
+      roles: [],
+      groups: [],
+      permissions: new Set<string>(),
+    };
+  }
 
   const roleSet = new Set<string>();
   const directPermCodes: string[] = [];

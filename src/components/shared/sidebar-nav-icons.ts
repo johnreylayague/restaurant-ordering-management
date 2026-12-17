@@ -22,25 +22,6 @@ import {
 import type { NavTreeNode } from "@/features/rbac/services/evaluator";
 
 const SIDEBAR_NAV_ICONS: Record<string, IconType> = {
-  "/": LuHouse,
-  "/menu": LuUtensils,
-  "/customer/orders": LuReceipt,
-  "/customer/orders/[id]": LuFileText,
-  "/customer/profile": LuUser,
-  "/staff": LuLayoutDashboard,
-  "/staff/orders": LuShoppingBag,
-  "/staff/pos": LuMonitor,
-  "/staff/kds": LuChefHat,
-  "/staff/menu": LuUtensils,
-  "/staff/inventory": LuBoxes,
-  "/staff/tables": LuClipboardList,
-  "/staff/delivery": LuTruck,
-  "/staff/customers": LuUsers,
-  "/staff/reports": LuChartBar,
-  "/staff/settings": LuSettings,
-  "/admin/staff": LuUserCheck,
-  "/admin/rbac": LuShieldCheck,
-  "/admin/pages": LuFileText,
   LuHouse,
   LuReceipt,
   LuUser,
@@ -63,9 +44,6 @@ const SIDEBAR_NAV_ICONS: Record<string, IconType> = {
 export function resolveSidebarNavIcon(node: NavTreeNode): IconType {
   if (node.icon && SIDEBAR_NAV_ICONS[node.icon]) {
     return SIDEBAR_NAV_ICONS[node.icon];
-  }
-  if (SIDEBAR_NAV_ICONS[node.pathPattern]) {
-    return SIDEBAR_NAV_ICONS[node.pathPattern];
   }
   return LuFileCode2;
 }

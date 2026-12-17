@@ -6,24 +6,50 @@ import type { NavTreeNode } from "@/features/rbac/services/evaluator";
 import { resolveSidebarNavIcon } from "@/components/shared/sidebar-nav-icons";
 import { cn } from "@/lib/utils";
 
+function matchesPathname(pathPattern: string, pathname: string): boolean {
+  return pathname === pathPattern || pathname.startsWith(`${pathPattern}/`);
+}
+
+function findActiveNavItemId(
+  items: NavTreeNode[],
+  pathname: string,
+): number | null {
+  let bestId: number | null = null;
+  let bestLength = -1;
+
+  function visit(nodes: NavTreeNode[]) {
+    for (const node of nodes) {
+      if (
+        matchesPathname(node.pathPattern, pathname) &&
+        node.pathPattern.length > bestLength
+      ) {
+        bestId = node.id;
+        bestLength = node.pathPattern.length;
+      }
+      if (node.children.length > 0) {
+        visit(node.children);
+      }
+    }
+  }
+
+  visit(items);
+  return bestId;
+}
+
 function NavNodeList({
   items,
-  pathname,
+  activeItemId,
   depth = 0,
 }: {
   items: NavTreeNode[];
-  pathname: string;
+  activeItemId: number | null;
   depth?: number;
 }) {
   return (
     <>
       {items.map((item) => {
         const Icon = resolveSidebarNavIcon(item);
-        const exact = item.pathPattern === "/staff";
-        const isActive = exact
-          ? pathname === item.pathPattern
-          : pathname === item.pathPattern ||
-            pathname.startsWith(`${item.pathPattern}/`);
+        const isActive = item.id === activeItemId;
 
         return (
           <div key={item.id} className="space-y-1">
@@ -44,7 +70,7 @@ function NavNodeList({
             {item.children.length > 0 && (
               <NavNodeList
                 items={item.children}
-                pathname={pathname}
+                activeItemId={activeItemId}
                 depth={depth + 1}
               />
             )}
@@ -57,10 +83,11 @@ function NavNodeList({
 
 export function AdminSidebarNav({ items }: { items: NavTreeNode[] }) {
   const pathname = usePathname();
+  const activeItemId = findActiveNavItemId(items, pathname);
 
   return (
     <nav aria-label="Admin navigation" className="flex-1 space-y-1 p-3">
-      <NavNodeList items={items} pathname={pathname} />
+      <NavNodeList items={items} activeItemId={activeItemId} />
     </nav>
   );
 }

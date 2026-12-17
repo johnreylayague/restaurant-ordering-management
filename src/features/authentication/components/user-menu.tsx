@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LuChevronDown, LuFileText, LuLogOut, LuReceipt, LuUser } from "react-icons/lu";
+import { LuChevronDown, LuLogOut, LuUser } from "react-icons/lu";
 import { toast } from "sonner";
 import { signOut } from "@/lib/auth-client";
+import { resolveSidebarNavIcon } from "@/components/shared/sidebar-nav-icons";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -19,16 +20,6 @@ interface UserMenuProps {
   name: string;
   email: string;
   items?: NavTreeNode[];
-}
-
-function renderItemIcon(icon: string | null) {
-  if (icon === "LuUser") {
-    return <LuUser className="mr-2 h-4 w-4" aria-hidden="true" />;
-  }
-  if (icon === "LuReceipt") {
-    return <LuReceipt className="mr-2 h-4 w-4" aria-hidden="true" />;
-  }
-  return <LuFileText className="mr-2 h-4 w-4" aria-hidden="true" />;
 }
 
 export function UserMenu({ name, email, items = [] }: UserMenuProps) {
@@ -60,15 +51,18 @@ export function UserMenu({ name, email, items = [] }: UserMenuProps) {
         {items.length > 0 && (
           <>
             <DropdownMenuSeparator />
-            {items.map((item) => (
-              <DropdownMenuItem
-                key={item.id}
-                render={<Link href={item.pathPattern} />}
-              >
-                {renderItemIcon(item.icon)}
-                {item.displayName}
-              </DropdownMenuItem>
-            ))}
+            {items.map((item) => {
+              const Icon = resolveSidebarNavIcon(item);
+              return (
+                <DropdownMenuItem
+                  key={item.id}
+                  render={<Link href={item.pathPattern} />}
+                >
+                  <Icon className="mr-2 h-4 w-4" aria-hidden="true" />
+                  {item.displayName}
+                </DropdownMenuItem>
+              );
+            })}
           </>
         )}
         <DropdownMenuSeparator />

@@ -1,5 +1,6 @@
 import "server-only";
 import type { Prisma } from "@prisma/client";
+import { UNASSIGNED_ROLE_FILTER } from "@/features/rbac/constants/rbac.constants";
 import { prisma } from "@/lib/prisma";
 
 export interface ListStaffUsersParams {
@@ -15,18 +16,49 @@ export async function listStaffUsersWithRoles({
   skip,
   take,
 }: ListStaffUsersParams) {
-  const where: Prisma.UserWhereInput = {};
+  const conditions: Prisma.UserWhereInput[] = [];
   if (search) {
-    where.OR = [
-      { name: { contains: search } },
-      { email: { contains: search } },
-    ];
+    conditions.push({
+      OR: [
+        { name: { contains: search } },
+        { email: { contains: search } },
+      ],
+    });
   }
-  if (roleFilter === "CUSTOMER") {
-    where.userRoles = { none: {} };
+  if (roleFilter === UNASSIGNED_ROLE_FILTER) {
+    conditions.push({
+      AND: [
+        { userRoles: { none: {} } },
+        {
+          userGroups: {
+            none: {
+              group: {
+                groupRoles: { some: {} },
+              },
+            },
+          },
+        },
+      ],
+    });
   } else if (roleFilter) {
-    where.userRoles = { some: { role: { slug: roleFilter } } };
+    conditions.push({
+      OR: [
+        { userRoles: { some: { role: { slug: roleFilter } } } },
+        {
+          userGroups: {
+            some: {
+              group: {
+                groupRoles: { some: { role: { slug: roleFilter } } },
+              },
+            },
+          },
+        },
+      ],
+    });
   }
+
+  const where: Prisma.UserWhereInput =
+    conditions.length > 0 ? { AND: conditions } : {};
 
   const [roles, [users, total]] = await Promise.all([
     prisma.role.findMany({
@@ -41,7 +73,20 @@ export async function listStaffUsersWithRoles({
         take,
         include: {
           userRoles: {
-            include: { role: { select: { name: true, slug: true } } },
+            include: { role: { select: { id: true, name: true, slug: true } } },
+          },
+          userGroups: {
+            include: {
+              group: {
+                include: {
+                  groupRoles: {
+                    include: {
+                      role: { select: { id: true, name: true, slug: true } },
+                    },
+                  },
+                },
+              },
+            },
           },
         },
       }),

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { LuSearchX, LuUsers } from "react-icons/lu";
 import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
 import { requirePermissionOrRedirect } from "@/features/authentication/services/access-control.service";
+import { UNASSIGNED_ROLE_FILTER } from "@/features/rbac/constants/rbac.constants";
 import { listStaffUsersWithRoles } from "@/features/rbac/services/staff-users.service";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -51,7 +52,7 @@ export default async function AdminStaffPage({
 
   const roleOptions = [
     ...roles.map((r) => ({ value: r.slug, label: r.name })),
-    { value: "CUSTOMER", label: "Customer (No Staff Role)" },
+    { value: UNASSIGNED_ROLE_FILTER, label: "Unassigned (No Roles)" },
   ];
 
   return (
@@ -119,27 +120,39 @@ export default async function AdminStaffPage({
                   </TableCell>
                 </TableRow>
               ) : (
-                users.map((u) => (
-                  <TableRow key={u.id}>
-                    <TableCell className="font-medium">{u.name}</TableCell>
-                    <TableCell>{u.email}</TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap gap-1.5">
-                        {u.userRoles.length === 0 ? (
-                          <StatusBadge status="pending" label="Customer" />
-                        ) : (
-                          u.userRoles.map((ur) => (
-                            <StatusBadge
-                              key={ur.roleId}
-                              status="success"
-                              label={ur.role.name}
-                            />
-                          ))
-                        )}
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))
+                users.map((u) => {
+                  const roleMap = new Map<number, { id: number; name: string }>();
+                  for (const ur of u.userRoles) {
+                    roleMap.set(ur.role.id, { id: ur.role.id, name: ur.role.name });
+                  }
+                  for (const ug of u.userGroups) {
+                    for (const gr of ug.group.groupRoles) {
+                      roleMap.set(gr.role.id, { id: gr.role.id, name: gr.role.name });
+                    }
+                  }
+                  const effectiveRoles = Array.from(roleMap.values());
+                  return (
+                    <TableRow key={u.id}>
+                      <TableCell className="font-medium">{u.name}</TableCell>
+                      <TableCell>{u.email}</TableCell>
+                      <TableCell>
+                        <div className="flex flex-wrap gap-1.5">
+                          {effectiveRoles.length === 0 ? (
+                            <StatusBadge status="pending" label="No Roles" />
+                          ) : (
+                            effectiveRoles.map((role) => (
+                              <StatusBadge
+                                key={role.id}
+                                status="success"
+                                label={role.name}
+                              />
+                            ))
+                          )}
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
               )}
             </TableBody>
           </Table>

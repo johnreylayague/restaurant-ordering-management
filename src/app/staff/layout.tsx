@@ -26,28 +26,17 @@ export default async function StaffLayout({
     redirect("/");
   }
 
-  const canAccessDashboard = hasPermission(
-    userAccess.permissions,
-    PERMISSIONS.STAFF_DASHBOARD_VIEW,
-  );
   const canAccessPos = hasPermission(userAccess.permissions, PERMISSIONS.POS_VIEW);
   const canAccessKds = hasPermission(userAccess.permissions, PERMISSIONS.KDS_VIEW);
-  const canViewDelivery = hasPermission(
-    userAccess.permissions,
-    PERMISSIONS.DELIVERY_VIEW,
-  );
-  const staffHomeHref = canAccessDashboard
-    ? "/staff"
-    : canAccessKds
-      ? "/staff/kds"
-      : canViewDelivery
-        ? "/staff/delivery"
-        : "/staff/pos";
   const accessiblePages = await getUserAccessiblePages(userAccess.userId);
   const staffNavItems = buildNavTree(
     accessiblePages.filter((p) => p.showInNav),
     "",
   );
+  if (staffNavItems.length === 0) {
+    redirect("/no-pages");
+  }
+  const staffHomeHref = staffNavItems[0].pathPattern;
 
   return (
     <div className="flex min-h-screen bg-muted/20">

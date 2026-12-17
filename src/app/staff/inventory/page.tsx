@@ -1,7 +1,6 @@
-import type { Prisma } from "@prisma/client";
-import { prisma } from "@/lib/prisma";
 import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
 import { requirePermissionOrRedirect } from "@/features/authentication/services/access-control.service";
+import { listInventoryItems } from "@/features/inventory/services/inventory-list.service";
 import { PageHeader } from "@/components/shared/page-header";
 import { InventoryManager } from "@/features/inventory/components/inventory-manager";
 import { PaginationControls } from "@/components/shared/pagination-controls";
@@ -34,55 +33,19 @@ export default async function StaffInventoryPage({
   const unitParam = getQueryParam(resolvedSearchParams, "unit");
   const stockParam = getQueryParam(resolvedSearchParams, "stock");
 
-  const where: Prisma.InventoryItemWhereInput = {};
-  if (q) {
-    where.OR = [
-      { name: { contains: q } },
-      { sku: { contains: q } },
-    ];
-  }
-  if ((INVENTORY_UNITS as readonly string[]).includes(unitParam)) {
-    where.unit = unitParam;
-  }
+  const unit = (INVENTORY_UNITS as readonly string[]).includes(unitParam)
+    ? unitParam
+    : undefined;
 
-  let items: Awaited<ReturnType<typeof prisma.inventoryItem.findMany>>;
-  let total: number;
+  const { items: serialized, total } = await listInventoryItems({
+    search: q || undefined,
+    unit,
+    stockStatus: stockParam || undefined,
+    skip,
+    take,
+  });
 
-  if (stockParam === "LOW" || stockParam === "OK") {
-    const allMatching = await prisma.inventoryItem.findMany({
-      where,
-      orderBy: [{ name: "asc" }, { id: "asc" }],
-    });
-    const filtered = allMatching.filter((i) => {
-      const available = Number(i.currentStock) - Number(i.reservedStock);
-      const isLow = available <= Number(i.reorderLevel);
-      return stockParam === "LOW" ? isLow : !isLow;
-    });
-    total = filtered.length;
-    items = filtered.slice(skip, skip + take);
-  } else {
-    [items, total] = await prisma.$transaction([
-      prisma.inventoryItem.findMany({
-        where,
-        orderBy: [{ name: "asc" }, { id: "asc" }],
-        skip,
-        take,
-      }),
-      prisma.inventoryItem.count({ where }),
-    ]);
-  }
-
-  const { meta } = buildPaginatedResult(items, total, { page, pageSize });
-
-  const serialized = items.map((i) => ({
-    id: i.id,
-    name: i.name,
-    sku: i.sku,
-    unit: i.unit,
-    currentStock: Number(i.currentStock),
-    reservedStock: Number(i.reservedStock),
-    reorderThreshold: Number(i.reorderLevel),
-  }));
+  const { meta } = buildPaginatedResult(serialized, total, { page, pageSize });
 
   return (
     <div className="space-y-6">

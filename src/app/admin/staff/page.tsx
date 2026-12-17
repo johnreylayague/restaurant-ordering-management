@@ -1,9 +1,8 @@
 import Link from "next/link";
-import type { Prisma } from "@prisma/client";
 import { LuSearchX, LuUsers } from "react-icons/lu";
-import { prisma } from "@/lib/prisma";
 import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
 import { requirePermissionOrRedirect } from "@/features/authentication/services/access-control.service";
+import { listStaffUsersWithRoles } from "@/features/rbac/services/staff-users.service";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { buttonVariants } from "@/components/ui/button";
@@ -41,39 +40,12 @@ export default async function AdminStaffPage({
   const q = getQueryParam(resolvedSearchParams, "q");
   const roleFilter = getQueryParam(resolvedSearchParams, "role");
 
-  const where: Prisma.UserWhereInput = {};
-  if (q) {
-    where.OR = [
-      { name: { contains: q } },
-      { email: { contains: q } },
-    ];
-  }
-  if (roleFilter === "CUSTOMER") {
-    where.userRoles = { none: {} };
-  } else if (roleFilter) {
-    where.userRoles = { some: { role: { slug: roleFilter } } };
-  }
-
-  const [roles, [users, total]] = await Promise.all([
-    prisma.role.findMany({
-      orderBy: { name: "asc" },
-      select: { slug: true, name: true },
-    }),
-    prisma.$transaction([
-      prisma.user.findMany({
-        where,
-        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-        skip,
-        take,
-        include: {
-          userRoles: {
-            include: { role: { select: { name: true, slug: true } } },
-          },
-        },
-      }),
-      prisma.user.count({ where }),
-    ]),
-  ]);
+  const { roles, users, total } = await listStaffUsersWithRoles({
+    search: q || undefined,
+    roleFilter: roleFilter || undefined,
+    skip,
+    take,
+  });
 
   const { meta } = buildPaginatedResult(users, total, { page, pageSize });
 

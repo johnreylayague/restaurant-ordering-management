@@ -1,9 +1,8 @@
 import Link from "next/link";
-import type { Prisma } from "@prisma/client";
 import { LuSearchX, LuUsers } from "react-icons/lu";
-import { prisma } from "@/lib/prisma";
 import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
 import { requirePermissionOrRedirect } from "@/features/authentication/services/access-control.service";
+import { listStaffCustomers } from "@/features/customers/services/staff-customers.service";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { buttonVariants } from "@/components/ui/button";
@@ -43,33 +42,12 @@ export default async function StaffCustomersPage({
   const q = getQueryParam(resolvedSearchParams, "q");
   const ordersFilter = getQueryParam(resolvedSearchParams, "orders");
 
-  const where: Prisma.CustomerProfileWhereInput = {};
-  if (q) {
-    where.OR = [
-      { fullName: { contains: q } },
-      { user: { name: { contains: q } } },
-      { user: { email: { contains: q } } },
-    ];
-  }
-  if (ordersFilter === "WITH_ORDERS") {
-    where.orders = { some: {} };
-  } else if (ordersFilter === "NO_ORDERS") {
-    where.orders = { none: {} };
-  }
-
-  const [customers, total] = await prisma.$transaction([
-    prisma.customerProfile.findMany({
-      where,
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      skip,
-      take,
-      include: {
-        user: { select: { name: true, email: true } },
-        _count: { select: { orders: true, addresses: true } },
-      },
-    }),
-    prisma.customerProfile.count({ where }),
-  ]);
+  const { customers, total } = await listStaffCustomers({
+    search: q || undefined,
+    ordersFilter: ordersFilter || undefined,
+    skip,
+    take,
+  });
 
   const { meta } = buildPaginatedResult(customers, total, { page, pageSize });
 

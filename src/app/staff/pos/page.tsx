@@ -1,7 +1,6 @@
-import type { Prisma } from "@prisma/client";
-import { prisma } from "@/lib/prisma";
 import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
 import { requirePermissionOrRedirect } from "@/features/authentication/services/access-control.service";
+import { getPosWorkspaceData } from "@/features/orders/services/pos-workspace.service";
 import { PageHeader } from "@/components/shared/page-header";
 import { PosWorkspace } from "@/features/orders/components/pos-workspace";
 import { PaginationControls } from "@/components/shared/pagination-controls";
@@ -27,40 +26,13 @@ export default async function PosPage({ searchParams }: PosPageProps) {
   const categoryParam = getQueryParam(resolvedSearchParams, "category");
   const categoryId = /^\d+$/.test(categoryParam) ? Number(categoryParam) : null;
 
-  const productWhere: Prisma.ProductWhereInput = { isAvailable: true };
-  if (q) {
-    productWhere.OR = [
-      { name: { contains: q } },
-      { category: { name: { contains: q } } },
-    ];
-  }
-  if (categoryId !== null) {
-    productWhere.categoryId = categoryId;
-  }
-
-  const [categories, [products, totalProducts], openSessions] =
-    await Promise.all([
-      prisma.category.findMany({
-        where: { isActive: true },
-        orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-        select: { id: true, name: true },
-      }),
-      prisma.$transaction([
-        prisma.product.findMany({
-          where: productWhere,
-          orderBy: [{ name: "asc" }, { id: "asc" }],
-          skip,
-          take,
-          include: { category: { select: { name: true } } },
-        }),
-        prisma.product.count({ where: productWhere }),
-      ]),
-      prisma.diningSession.findMany({
-        where: { status: "OPEN" },
-        include: { diningTable: { select: { tableNumber: true } } },
-        orderBy: { openedAt: "asc" },
-      }),
-    ]);
+  const { categories, products, totalProducts, openSessions } =
+    await getPosWorkspaceData({
+      search: q || undefined,
+      categoryId,
+      skip,
+      take,
+    });
 
   const { meta } = buildPaginatedResult(products, totalProducts, {
     page,
@@ -90,17 +62,8 @@ export default async function PosPage({ searchParams }: PosPageProps) {
       />
       <PosWorkspace
         hasActiveFilters={Boolean(q || categoryParam)}
-        products={products.map((p) => ({
-          id: p.id,
-          name: p.name,
-          categoryName: p.category.name,
-          basePrice: Number(p.basePrice),
-        }))}
-        openSessions={openSessions.map((s) => ({
-          id: s.id,
-          tableNumber: s.diningTable.tableNumber,
-          guestCount: s.guestCount,
-        }))}
+        products={products}
+        openSessions={openSessions}
         pagination={
           <PaginationControls
             meta={meta}

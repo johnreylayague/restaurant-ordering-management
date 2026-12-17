@@ -1,7 +1,7 @@
-import type { FulfillmentType, OrderStatus, Prisma } from "@prisma/client";
-import { prisma } from "@/lib/prisma";
+import type { FulfillmentType, OrderStatus } from "@prisma/client";
 import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
 import { requirePermissionOrRedirect } from "@/features/authentication/services/access-control.service";
+import { listKdsTickets } from "@/features/orders/services/staff-orders.service";
 import { PageHeader } from "@/components/shared/page-header";
 import { KdsBoard } from "@/features/orders/components/kds-board";
 import { PaginationControls } from "@/components/shared/pagination-controls";
@@ -34,45 +34,25 @@ export default async function KdsPage({ searchParams }: KdsPageProps) {
   const statusParam = getQueryParam(resolvedSearchParams, "status");
   const fulfillmentParam = getQueryParam(resolvedSearchParams, "fulfillmentType");
 
-  const where: Prisma.OrderWhereInput = {
-    status: KDS_STATUS_VALUES.includes(statusParam as OrderStatus)
-      ? (statusParam as OrderStatus)
-      : { in: KDS_STATUS_VALUES },
-  };
-  if (q) {
-    where.orderNumber = { contains: q };
-  }
-  if (FULFILLMENT_VALUES.includes(fulfillmentParam as FulfillmentType)) {
-    where.fulfillmentType = fulfillmentParam as FulfillmentType;
-  }
+  const status = KDS_STATUS_VALUES.includes(statusParam as OrderStatus)
+    ? (statusParam as OrderStatus)
+    : undefined;
+  const fulfillmentType = FULFILLMENT_VALUES.includes(
+    fulfillmentParam as FulfillmentType,
+  )
+    ? (fulfillmentParam as FulfillmentType)
+    : undefined;
 
-  const [orders, total] = await prisma.$transaction([
-    prisma.order.findMany({
-      where,
-      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-      skip,
-      take,
-      include: { items: true },
-    }),
-    prisma.order.count({ where }),
-  ]);
+  const { tickets, total } = await listKdsTickets({
+    search: q || undefined,
+    status,
+    allowedStatuses: KDS_STATUS_VALUES,
+    fulfillmentType,
+    skip,
+    take,
+  });
 
-  const { meta } = buildPaginatedResult(orders, total, { page, pageSize });
-
-  const tickets = orders.map((o) => ({
-    id: o.id,
-    orderNumber: o.orderNumber,
-    status: o.status,
-    fulfillmentType: o.fulfillmentType,
-    notes: o.notes,
-    items: o.items.map((i) => ({
-      id: i.id,
-      quantity: i.quantity,
-      name: i.productNameSnapshot,
-      variant: i.variantNameSnapshot,
-      specialInstructions: i.specialInstructions,
-    })),
-  }));
+  const { meta } = buildPaginatedResult(tickets, total, { page, pageSize });
 
   return (
     <div className="space-y-6">

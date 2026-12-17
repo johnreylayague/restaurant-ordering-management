@@ -1,6 +1,6 @@
-import { prisma } from "@/lib/prisma";
 import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
 import { requirePermissionOrRedirect } from "@/features/authentication/services/access-control.service";
+import { getRestaurantSettings } from "@/features/settings/services/settings.service";
 import { PageHeader } from "@/components/shared/page-header";
 import { SettingsForm } from "@/features/settings/components/settings-form";
 
@@ -10,9 +10,7 @@ export default async function StaffSettingsPage() {
     "/staff/settings",
   );
 
-  const settings = await prisma.restaurantSettings.findUnique({
-    where: { id: 1 },
-  });
+  const settings = await getRestaurantSettings();
 
   return (
     <div className="space-y-6">

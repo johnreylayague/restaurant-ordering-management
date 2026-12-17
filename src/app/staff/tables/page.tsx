@@ -1,7 +1,7 @@
-import type { Prisma, TableStatus } from "@prisma/client";
-import { prisma } from "@/lib/prisma";
+import type { TableStatus } from "@prisma/client";
 import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
 import { requirePermissionOrRedirect } from "@/features/authentication/services/access-control.service";
+import { listDiningTables } from "@/features/tables/services/tables.service";
 import { PageHeader } from "@/components/shared/page-header";
 import { TablesBoard } from "@/features/tables/components/tables-board";
 import { PaginationControls } from "@/components/shared/pagination-controls";
@@ -39,41 +39,18 @@ export default async function StaffTablesPage({
   const q = getQueryParam(resolvedSearchParams, "q");
   const statusParam = getQueryParam(resolvedSearchParams, "status");
 
-  const where: Prisma.DiningTableWhereInput = {};
-  if (q) {
-    where.tableNumber = { contains: q };
-  }
-  if (TABLE_STATUS_VALUES.includes(statusParam as TableStatus)) {
-    where.status = statusParam as TableStatus;
-  }
+  const status = TABLE_STATUS_VALUES.includes(statusParam as TableStatus)
+    ? (statusParam as TableStatus)
+    : undefined;
 
-  const [tables, total] = await prisma.$transaction([
-    prisma.diningTable.findMany({
-      where,
-      orderBy: [{ tableNumber: "asc" }, { id: "asc" }],
-      skip,
-      take,
-      include: {
-        sessions: {
-          where: { status: "OPEN" },
-          take: 1,
-        },
-      },
-    }),
-    prisma.diningTable.count({ where }),
-  ]);
+  const { tables: serialized, total } = await listDiningTables({
+    search: q || undefined,
+    status,
+    skip,
+    take,
+  });
 
-  const { meta } = buildPaginatedResult(tables, total, { page, pageSize });
-
-  const serialized = tables.map((t) => ({
-    id: t.id,
-    tableNumber: t.tableNumber,
-    capacity: t.capacity,
-    zone: null,
-    status: t.status,
-    openSessionId: t.sessions[0]?.id ?? null,
-    guestCount: t.sessions[0]?.guestCount ?? null,
-  }));
+  const { meta } = buildPaginatedResult(serialized, total, { page, pageSize });
 
   return (
     <div className="space-y-6">

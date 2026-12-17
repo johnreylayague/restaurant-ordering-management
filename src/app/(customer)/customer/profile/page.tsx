@@ -1,10 +1,9 @@
-import type { Prisma } from "@prisma/client";
-import { prisma } from "@/lib/prisma";
 import { ROUTES } from "@/lib/constants/routes";
 import {
   requireActivePage,
   requireAuthenticatedUserAccess,
 } from "@/features/authentication/services/access-control.service";
+import { listCustomerAddresses } from "@/features/customers/services/customer-profile.service";
 import { PageHeader } from "@/components/shared/page-header";
 import { AddressManager } from "@/features/customers/components/address-manager";
 import { PaginationControls } from "@/components/shared/pagination-controls";
@@ -37,34 +36,12 @@ export default async function CustomerProfilePage({
   );
   const q = getQueryParam(resolvedSearchParams, "q");
 
-  const profile = await prisma.customerProfile.findUnique({
-    where: { userId: userAccess.userId },
-    select: { id: true },
+  const { addresses, total } = await listCustomerAddresses({
+    userId: userAccess.userId,
+    search: q || undefined,
+    skip,
+    take,
   });
-
-  const where: Prisma.AddressWhereInput = profile
-    ? { customerProfileId: profile.id }
-    : { id: -1 };
-  if (q) {
-    where.OR = [
-      { label: { contains: q } },
-      { street: { contains: q } },
-      { barangay: { contains: q } },
-      { city: { contains: q } },
-    ];
-  }
-
-  const [addresses, total] = profile
-    ? await prisma.$transaction([
-        prisma.address.findMany({
-          where,
-          orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }, { id: "desc" }],
-          skip,
-          take,
-        }),
-        prisma.address.count({ where }),
-      ])
-    : [[], 0];
 
   const { meta } = buildPaginatedResult(addresses, total, { page, pageSize });
 

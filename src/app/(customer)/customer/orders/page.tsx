@@ -1,12 +1,12 @@
 import Link from "next/link";
-import type { FulfillmentType, OrderStatus, Prisma } from "@prisma/client";
+import type { FulfillmentType, OrderStatus } from "@prisma/client";
 import { LuReceipt } from "react-icons/lu";
-import { prisma } from "@/lib/prisma";
 import { ROUTES } from "@/lib/constants/routes";
 import {
   requireActivePage,
   requireAuthenticatedUserAccess,
 } from "@/features/authentication/services/access-control.service";
+import { listCustomerOrders } from "@/features/orders/services/customer-orders.service";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -62,36 +62,24 @@ export default async function CustomerOrdersPage({
   const statusParam = getQueryParam(resolvedSearchParams, "status");
   const fulfillmentParam = getQueryParam(resolvedSearchParams, "fulfillmentType");
 
-  const profile = await prisma.customerProfile.findUnique({
-    where: { userId: userAccess.userId },
+  const status = ORDER_STATUS_VALUES.includes(statusParam as OrderStatus)
+    ? (statusParam as OrderStatus)
+    : undefined;
+  const fulfillmentType = FULFILLMENT_VALUES.includes(
+    fulfillmentParam as FulfillmentType,
+  )
+    ? (fulfillmentParam as FulfillmentType)
+    : undefined;
+  const hasFilter = Boolean(q || status || fulfillmentType);
+
+  const { orders, total } = await listCustomerOrders({
+    userId: userAccess.userId,
+    search: q || undefined,
+    status,
+    fulfillmentType,
+    skip,
+    take,
   });
-
-  const where: Prisma.OrderWhereInput = profile
-    ? { customerProfileId: profile.id }
-    : { id: -1 };
-  if (q) {
-    where.orderNumber = { contains: q };
-  }
-  if (ORDER_STATUS_VALUES.includes(statusParam as OrderStatus)) {
-    where.status = statusParam as OrderStatus;
-  }
-  if (FULFILLMENT_VALUES.includes(fulfillmentParam as FulfillmentType)) {
-    where.fulfillmentType = fulfillmentParam as FulfillmentType;
-  }
-  const hasFilter = Boolean(q || where.status || where.fulfillmentType);
-
-  const [orders, total] = profile
-    ? await prisma.$transaction([
-        prisma.order.findMany({
-          where,
-          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-          skip,
-          take,
-          include: { items: true },
-        }),
-        prisma.order.count({ where }),
-      ])
-    : [[], 0];
 
   const { meta } = buildPaginatedResult(orders, total, { page, pageSize });
 

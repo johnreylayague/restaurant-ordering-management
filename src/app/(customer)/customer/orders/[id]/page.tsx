@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { prisma } from "@/lib/prisma";
 import {
   requireActivePage,
   requireAuthenticatedUserAccess,
 } from "@/features/authentication/services/access-control.service";
+import { getCustomerOrderById } from "@/features/orders/services/customer-orders.service";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -30,21 +30,7 @@ export default async function CustomerOrderDetailPage({
   }
   const userAccess = await requireAuthenticatedUserAccess("/sign-in");
 
-  const profile = await prisma.customerProfile.findUnique({
-    where: { userId: userAccess.userId },
-  });
-
-  if (!profile) {
-    notFound();
-  }
-
-  const order = await prisma.order.findFirst({
-    where: { id: orderId, customerProfileId: profile.id },
-    include: {
-      items: { include: { addons: true } },
-      statusHistory: { orderBy: { createdAt: "asc" } },
-    },
-  });
+  const order = await getCustomerOrderById(userAccess.userId, orderId);
 
   if (!order) {
     notFound();

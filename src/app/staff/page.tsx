@@ -6,17 +6,13 @@ import {
   LuPackage,
   LuTrendingUp,
 } from "react-icons/lu";
-import type {
-  OrderStatus,
-  PaymentStatus,
-  Prisma,
-} from "@prisma/client";
-import { prisma } from "@/lib/prisma";
+import type { OrderStatus, PaymentStatus } from "@prisma/client";
 import {
   PERMISSIONS,
   hasPermission,
 } from "@/features/authentication/constants/permissions.constants";
 import { requirePermissionOrRedirect } from "@/features/authentication/services/access-control.service";
+import { getStaffDashboardOrders } from "@/features/orders/services/staff-orders.service";
 import { getOperationsReport } from "@/features/reports/services/reports.service";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -85,17 +81,15 @@ export default async function StaffDashboardPage({
   const statusParam = getQueryParam(resolvedSearchParams, "status");
   const paymentParam = getQueryParam(resolvedSearchParams, "paymentStatus");
 
-  const orderWhere: Prisma.OrderWhereInput = {};
-  if (q) {
-    orderWhere.orderNumber = { contains: q };
-  }
-  if (ORDER_STATUS_VALUES.includes(statusParam as OrderStatus)) {
-    orderWhere.status = statusParam as OrderStatus;
-  }
-  if (PAYMENT_STATUS_VALUES.includes(paymentParam as PaymentStatus)) {
-    orderWhere.paymentStatus = paymentParam as PaymentStatus;
-  }
-  const hasFilter = Boolean(q || orderWhere.status || orderWhere.paymentStatus);
+  const status = ORDER_STATUS_VALUES.includes(statusParam as OrderStatus)
+    ? (statusParam as OrderStatus)
+    : undefined;
+  const paymentStatus = PAYMENT_STATUS_VALUES.includes(
+    paymentParam as PaymentStatus,
+  )
+    ? (paymentParam as PaymentStatus)
+    : undefined;
+  const hasFilter = Boolean(q || status || paymentStatus);
 
   const canAccessKds = hasPermission(userAccess.permissions, PERMISSIONS.KDS_VIEW);
   const canAccessPos = hasPermission(userAccess.permissions, PERMISSIONS.POS_VIEW);
@@ -104,30 +98,19 @@ export default async function StaffDashboardPage({
     PERMISSIONS.ORDERS_MANAGE,
   );
 
-  const [report, activeOrderCount, kitchenQueueCount, [recentOrders, totalOrders]] =
-    await Promise.all([
-      getOperationsReport(),
-      prisma.order.count({
-        where: {
-          status: {
-            in: ["PENDING", "ACCEPTED", "PREPARING", "READY", "OUT_FOR_DELIVERY"],
-          },
-        },
-      }),
-      prisma.order.count({
-        where: { status: { in: ["ACCEPTED", "PREPARING"] } },
-      }),
-      prisma.$transaction([
-        prisma.order.findMany({
-          where: orderWhere,
-          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-          skip,
-          take,
-          include: { items: { select: { id: true } } },
-        }),
-        prisma.order.count({ where: orderWhere }),
-      ]),
-    ]);
+  const [report, dashboardOrders] = await Promise.all([
+    getOperationsReport(),
+    getStaffDashboardOrders({
+      search: q || undefined,
+      status,
+      paymentStatus,
+      skip,
+      take,
+    }),
+  ]);
+
+  const { activeOrderCount, kitchenQueueCount, recentOrders, totalOrders } =
+    dashboardOrders;
 
   const { meta } = buildPaginatedResult(recentOrders, totalOrders, {
     page,

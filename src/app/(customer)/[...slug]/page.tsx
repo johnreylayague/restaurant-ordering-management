@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { prisma } from "@/lib/prisma";
 import {
   getCurrentUserAccess,
   requireActivePage,
 } from "@/features/authentication/services/access-control.service";
+import { getCustomerMenuContext } from "@/features/menu/services/customer-menu.service";
 import { listActiveCategoriesWithProducts } from "@/features/menu/services/menu.service";
 import { CustomerMenuClient } from "@/features/menu/components/customer-menu-client";
 import { PageHeader } from "@/components/shared/page-header";
@@ -37,29 +37,14 @@ export default async function CustomerMenuPage({
   const q = getQueryParam(resolvedSearchParams, "q").toLowerCase();
   const categoryParam = getQueryParam(resolvedSearchParams, "category");
 
-  const [categories, userAccess, openSessions] = await Promise.all([
+  const [categories, userAccess] = await Promise.all([
     listActiveCategoriesWithProducts(),
     getCurrentUserAccess(),
-    prisma.diningSession.findMany({
-      where: { status: "OPEN" },
-      include: { diningTable: { select: { tableNumber: true } } },
-      orderBy: { openedAt: "asc" },
-    }),
   ]);
 
-  let savedAddresses: { id: number; label: string; summary: string }[] = [];
-  if (userAccess) {
-    const profile = await prisma.customerProfile.findUnique({
-      where: { userId: userAccess.userId },
-      include: { addresses: { orderBy: { isDefault: "desc" } } },
-    });
-    savedAddresses =
-      profile?.addresses.map((a) => ({
-        id: a.id,
-        label: a.label,
-        summary: `${a.street}, ${a.barangay}, ${a.city}`,
-      })) ?? [];
-  }
+  const { openSessions, savedAddresses } = await getCustomerMenuContext(
+    userAccess?.userId,
+  );
 
   // Filter categories and products by search query and category filter
   const flatProducts = categories
@@ -174,10 +159,7 @@ export default async function CustomerMenuPage({
         hasActiveFilters={Boolean(q || categoryParam)}
         isSignedIn={Boolean(userAccess)}
         savedAddresses={savedAddresses}
-        openSessions={openSessions.map((s) => ({
-          id: s.id,
-          tableNumber: s.diningTable.tableNumber,
-        }))}
+        openSessions={openSessions}
       />
       <PaginationControls
         meta={meta}

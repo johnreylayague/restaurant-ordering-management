@@ -52,8 +52,6 @@ export default async function StaffDeliveryPage({
 }: StaffDeliveryPageProps) {
   await requirePermissionOrRedirect(
     PERMISSIONS.DELIVERY_VIEW,
-    "/403",
-    "/sign-in",
     "/staff/delivery",
   );
   const resolvedSearchParams = await searchParams;

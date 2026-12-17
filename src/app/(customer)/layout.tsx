@@ -11,7 +11,10 @@ import { getCurrentUserAccess } from "@/features/authentication/services/rbac";
 import { UserMenu } from "@/features/authentication/components/user-menu";
 import { CustomerNav } from "@/features/navigation/components/customer-nav";
 import { MobileNav } from "@/features/navigation/components/mobile-nav";
-import { getCustomerNavTree } from "@/features/navigation/services/customer-nav.service";
+import {
+  getCustomerAccountNavTree,
+  getCustomerNavTree,
+} from "@/features/navigation/services/customer-nav.service";
 
 export default async function CustomerLayout({
   children,
@@ -19,12 +22,15 @@ export default async function CustomerLayout({
   children: ReactNode;
 }) {
   const userAccess = await getCurrentUserAccess();
-  const navTree = await getCustomerNavTree(userAccess?.userId ?? null);
+  const [navTree, accountNavTree] = await Promise.all([
+    getCustomerNavTree(),
+    getCustomerAccountNavTree(userAccess?.userId ?? null),
+  ]);
   const canAccessStaffPortal = userAccess
     ? hasAnyPermission(userAccess.permissions, [
         PERMISSIONS.ADMIN_ACCESS,
-        PERMISSIONS.POS_ACCESS,
-        PERMISSIONS.KDS_ACCESS,
+        PERMISSIONS.POS_VIEW,
+        PERMISSIONS.KDS_VIEW,
       ])
     : false;
   return (
@@ -32,7 +38,11 @@ export default async function CustomerLayout({
       <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/80">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
           <div className="flex shrink-0 items-center gap-2">
-            <MobileNav items={navTree} showStaffPortal={canAccessStaffPortal} />
+            <MobileNav
+              items={navTree}
+              accountItems={accountNavTree}
+              showStaffPortal={canAccessStaffPortal}
+            />
             <Link
               href="/"
               className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-foreground"
@@ -49,7 +59,11 @@ export default async function CustomerLayout({
           <div className="flex shrink-0 items-center gap-2">
             <ModeToggle />
             {userAccess ? (
-              <UserMenu name={userAccess.name} email={userAccess.email} />
+              <UserMenu
+                name={userAccess.name}
+                email={userAccess.email}
+                items={accountNavTree}
+              />
             ) : (
               <>
                 <Link

@@ -18,8 +18,9 @@ export const PERMISSIONS = {
   CMS_DELETE: "admin.cms.delete",
 
   // Staff Permissions
-  POS_ACCESS: "staff.pos.access",
-  KDS_ACCESS: "staff.kds.access",
+  STAFF_DASHBOARD_VIEW: "staff.dashboard.view",
+  POS_VIEW: "staff.pos.view",
+  KDS_VIEW: "staff.kds.view",
   MENU_VIEW: "staff.menu.view",
   MENU_MANAGE: "staff.menu.manage",
   ORDERS_VIEW: "staff.orders.view",
@@ -34,6 +35,10 @@ export const PERMISSIONS = {
   DELIVERY_MANAGE: "staff.delivery.manage",
   CUSTOMERS_VIEW: "staff.customers.view",
   REPORTS_VIEW: "staff.reports.view",
+
+  // Customer Permissions
+  CUSTOMER_PROFILE_VIEW: "customer.profile.view",
+  CUSTOMER_ORDERS_VIEW: "customer.orders.view",
 } as const;
 
 export type PermissionCode = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -93,10 +98,12 @@ export const PERMISSION_DESCRIPTIONS: Record<PermissionCode, string> = {
   [PERMISSIONS.CMS_DELETE]:
     "Permanently delete custom CMS pages.",
   [PERMISSIONS.STAFF_ACCESS]:
-    "Sign in to the Staff Portal and view the staff dashboard.",
-  [PERMISSIONS.POS_ACCESS]:
+    "Sign in to the Staff Portal and access staff operations.",
+  [PERMISSIONS.STAFF_DASHBOARD_VIEW]:
+    "View the staff operations dashboard.",
+  [PERMISSIONS.POS_VIEW]:
     "Use the Point of Sale (POS) terminal to take walk-in and dine-in orders.",
-  [PERMISSIONS.KDS_ACCESS]:
+  [PERMISSIONS.KDS_VIEW]:
     "View and update incoming kitchen tickets on the Kitchen Display System (KDS).",
   [PERMISSIONS.ORDERS_VIEW]:
     "View customer and POS orders, order details, and live status.",
@@ -126,6 +133,10 @@ export const PERMISSION_DESCRIPTIONS: Record<PermissionCode, string> = {
     "View customer profiles, contact details, and order history.",
   [PERMISSIONS.REPORTS_VIEW]:
     "View sales summaries, revenue reports, and operational analytics.",
+  [PERMISSIONS.CUSTOMER_PROFILE_VIEW]:
+    "View and manage your customer profile and saved addresses.",
+  [PERMISSIONS.CUSTOMER_ORDERS_VIEW]:
+    "View your customer order history and live order details.",
 };
 
 export interface PermissionScopeGroup {
@@ -161,8 +172,9 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<RoleSlug, PermissionCode[]> = {
   admin: Object.values(PERMISSIONS),
   manager: [
     PERMISSIONS.STAFF_ACCESS,
-    PERMISSIONS.POS_ACCESS,
-    PERMISSIONS.KDS_ACCESS,
+    PERMISSIONS.STAFF_DASHBOARD_VIEW,
+    PERMISSIONS.POS_VIEW,
+    PERMISSIONS.KDS_VIEW,
     PERMISSIONS.MENU_VIEW,
     PERMISSIONS.MENU_MANAGE,
     PERMISSIONS.ORDERS_VIEW,
@@ -180,7 +192,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<RoleSlug, PermissionCode[]> = {
   ],
   cashier: [
     PERMISSIONS.STAFF_ACCESS,
-    PERMISSIONS.POS_ACCESS,
+    PERMISSIONS.STAFF_DASHBOARD_VIEW,
+    PERMISSIONS.POS_VIEW,
     PERMISSIONS.ORDERS_VIEW,
     PERMISSIONS.ORDERS_MANAGE,
     PERMISSIONS.PAYMENTS_MANAGE,
@@ -190,16 +203,22 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<RoleSlug, PermissionCode[]> = {
   ],
   kitchen: [
     PERMISSIONS.STAFF_ACCESS,
-    PERMISSIONS.KDS_ACCESS,
+    PERMISSIONS.STAFF_DASHBOARD_VIEW,
+    PERMISSIONS.KDS_VIEW,
     PERMISSIONS.ORDERS_VIEW,
   ],
   rider: [
     PERMISSIONS.STAFF_ACCESS,
+    PERMISSIONS.STAFF_DASHBOARD_VIEW,
     PERMISSIONS.DELIVERY_VIEW,
     PERMISSIONS.DELIVERY_MANAGE,
     PERMISSIONS.ORDERS_VIEW,
   ],
-  customer: [PERMISSIONS.CUSTOMER_ACCESS],
+  customer: [
+    PERMISSIONS.CUSTOMER_ACCESS,
+    PERMISSIONS.CUSTOMER_PROFILE_VIEW,
+    PERMISSIONS.CUSTOMER_ORDERS_VIEW,
+  ],
 };
 
 export function hasPermission(

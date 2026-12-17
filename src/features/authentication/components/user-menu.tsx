@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LuChevronDown, LuLogOut, LuReceipt, LuUser } from "react-icons/lu";
+import { LuChevronDown, LuFileText, LuLogOut, LuReceipt, LuUser } from "react-icons/lu";
 import { toast } from "sonner";
 import { signOut } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
@@ -13,13 +13,25 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import type { NavTreeNode } from "@/features/rbac/services/evaluator";
 
 interface UserMenuProps {
   name: string;
   email: string;
+  items?: NavTreeNode[];
 }
 
-export function UserMenu({ name, email }: UserMenuProps) {
+function renderItemIcon(icon: string | null) {
+  if (icon === "LuUser") {
+    return <LuUser className="mr-2 h-4 w-4" aria-hidden="true" />;
+  }
+  if (icon === "LuReceipt") {
+    return <LuReceipt className="mr-2 h-4 w-4" aria-hidden="true" />;
+  }
+  return <LuFileText className="mr-2 h-4 w-4" aria-hidden="true" />;
+}
+
+export function UserMenu({ name, email, items = [] }: UserMenuProps) {
   const router = useRouter();
 
   async function handleSignOut() {
@@ -45,15 +57,20 @@ export function UserMenu({ name, email }: UserMenuProps) {
           <p className="truncate text-sm font-medium text-foreground">{name}</p>
           <p className="truncate text-xs text-muted-foreground">{email}</p>
         </div>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem render={<Link href="/customer/profile" />}>
-          <LuUser className="mr-2 h-4 w-4" aria-hidden="true" />
-          Profile
-        </DropdownMenuItem>
-        <DropdownMenuItem render={<Link href="/customer/orders" />}>
-          <LuReceipt className="mr-2 h-4 w-4" aria-hidden="true" />
-          My Orders
-        </DropdownMenuItem>
+        {items.length > 0 && (
+          <>
+            <DropdownMenuSeparator />
+            {items.map((item) => (
+              <DropdownMenuItem
+                key={item.id}
+                render={<Link href={item.pathPattern} />}
+              >
+                {renderItemIcon(item.icon)}
+                {item.displayName}
+              </DropdownMenuItem>
+            ))}
+          </>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={handleSignOut}>
           <LuLogOut className="mr-2 h-4 w-4" aria-hidden="true" />

@@ -2,30 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { IconType } from "react-icons";
-import {
-  LuFileCode2,
-  LuFileText,
-  LuShieldCheck,
-  LuUserCheck,
-} from "react-icons/lu";
 import type { NavTreeNode } from "@/features/rbac/services/evaluator";
+import { resolveSidebarNavIcon } from "@/components/shared/sidebar-nav-icons";
 import { cn } from "@/lib/utils";
-
-const ADMIN_ICONS: Record<string, IconType> = {
-  "/admin/staff": LuUserCheck,
-  "/admin/rbac": LuShieldCheck,
-  "/admin/pages": LuFileText,
-  LuUserCheck,
-  LuShieldCheck,
-  LuFileText,
-};
-
-function resolveIcon(node: NavTreeNode): IconType {
-  if (node.icon && ADMIN_ICONS[node.icon]) return ADMIN_ICONS[node.icon];
-  if (ADMIN_ICONS[node.pathPattern]) return ADMIN_ICONS[node.pathPattern];
-  return LuFileCode2;
-}
 
 function NavNodeList({
   items,
@@ -39,10 +18,12 @@ function NavNodeList({
   return (
     <>
       {items.map((item) => {
-        const Icon = resolveIcon(item);
-        const isActive =
-          pathname === item.pathPattern ||
-          pathname.startsWith(`${item.pathPattern}/`);
+        const Icon = resolveSidebarNavIcon(item);
+        const exact = item.pathPattern === "/staff";
+        const isActive = exact
+          ? pathname === item.pathPattern
+          : pathname === item.pathPattern ||
+            pathname.startsWith(`${item.pathPattern}/`);
 
         return (
           <div key={item.id} className="space-y-1">

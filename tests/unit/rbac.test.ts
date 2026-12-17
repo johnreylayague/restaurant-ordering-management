@@ -9,6 +9,10 @@ import {
   signInSchema,
   signUpSchema,
 } from "@/features/authentication/schemas/auth.schema";
+import {
+  createPageSchema,
+  isReservedPagePath,
+} from "@/features/rbac/schemas/rbac.schema";
 
 describe("RBAC permissions matrix", () => {
   it("grants admin all permissions", () => {
@@ -20,7 +24,7 @@ describe("RBAC permissions matrix", () => {
 
   it("restricts kitchen staff to KDS and order viewing only", () => {
     const kitchenPerms = new Set(DEFAULT_ROLE_PERMISSIONS.kitchen);
-    expect(hasPermission(kitchenPerms, PERMISSIONS.KDS_ACCESS)).toBe(true);
+    expect(hasPermission(kitchenPerms, PERMISSIONS.KDS_VIEW)).toBe(true);
     expect(hasPermission(kitchenPerms, PERMISSIONS.ADMIN_ACCESS)).toBe(false);
     expect(hasPermission(kitchenPerms, PERMISSIONS.PAYMENTS_REFUND)).toBe(
       false,
@@ -32,8 +36,8 @@ describe("RBAC permissions matrix", () => {
     expect(
       hasAnyPermission(customerPerms, [
         PERMISSIONS.ADMIN_ACCESS,
-        PERMISSIONS.POS_ACCESS,
-        PERMISSIONS.KDS_ACCESS,
+        PERMISSIONS.POS_VIEW,
+        PERMISSIONS.KDS_VIEW,
       ]),
     ).toBe(false);
   });
@@ -55,5 +59,38 @@ describe("Auth Zod validation schemas", () => {
       password: "StrongPassword123!",
     });
     expect(result.success).toBe(true);
+  });
+});
+
+describe("RBAC page reserved path validation", () => {
+  it("flags reserved first path segments regardless of case", () => {
+    expect(isReservedPagePath("/admin/hello")).toBe(true);
+    expect(isReservedPagePath("/staff/premetive")).toBe(true);
+    expect(isReservedPagePath("/Admin/Test")).toBe(true);
+    expect(isReservedPagePath("/api/orders")).toBe(true);
+    expect(isReservedPagePath("/about")).toBe(false);
+    expect(isReservedPagePath("/administration")).toBe(false);
+  });
+
+  it("rejects reserved paths in createPageSchema and allows normal paths", () => {
+    const rejected = createPageSchema.safeParse({
+      pathPattern: "/admin/hello",
+      displayName: "Admin Hello",
+    });
+    expect(rejected.success).toBe(false);
+
+    const allowed = createPageSchema.safeParse({
+      pathPattern: "/about",
+      displayName: "About Us",
+      isPublic: true,
+    });
+    expect(allowed.success).toBe(true);
+
+    const missingPerm = createPageSchema.safeParse({
+      pathPattern: "/private-page",
+      displayName: "Private Page",
+      isPublic: false,
+    });
+    expect(missingPerm.success).toBe(false);
   });
 });

@@ -7,8 +7,6 @@ import { SettingsForm } from "@/features/settings/components/settings-form";
 export default async function AdminSettingsPage() {
   await requirePermissionOrRedirect(
     PERMISSIONS.SETTINGS_VIEW,
-    "/403",
-    "/sign-in",
     "/staff/settings",
   );
 

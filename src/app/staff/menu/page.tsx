@@ -24,12 +24,7 @@ interface AdminMenuPageProps {
 export default async function AdminMenuPage({
   searchParams,
 }: AdminMenuPageProps) {
-  await requirePermissionOrRedirect(
-    PERMISSIONS.MENU_VIEW,
-    "/403",
-    "/sign-in",
-    "/staff/menu",
-  );
+  await requirePermissionOrRedirect(PERMISSIONS.MENU_VIEW, "/staff/menu");
   const resolvedSearchParams = await searchParams;
   const { page, pageSize, skip, take } = parsePaginationParams(
     resolvedSearchParams,

@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { LuFileQuestion, LuHouse, LuUtensilsCrossed } from "react-icons/lu";
-import { buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import { resolveActivePortalDestination } from "@/features/authentication/services/rbac";
 
-export default function NotFound() {
+export default async function NotFound() {
+  const destination = await resolveActivePortalDestination();
+
   return (
     <section className="mx-auto my-12 flex max-w-lg flex-col items-center justify-center px-4 py-12 text-center">
       <div className="space-y-6">
@@ -24,17 +27,20 @@ export default function NotFound() {
         </div>
 
         <div className="flex flex-wrap items-center justify-center gap-3">
-          <Link href="/" className={buttonVariants()}>
+          <Button nativeButton={false} render={<Link href={destination.href} />}>
             <LuHouse className="mr-2 h-4 w-4" aria-hidden="true" />
-            Go to Home
-          </Link>
-          <Link
-            href="/menu"
-            className={buttonVariants({ variant: "outline" })}
-          >
-            <LuUtensilsCrossed className="mr-2 h-4 w-4" aria-hidden="true" />
-            Browse Menu
-          </Link>
+            {destination.label}
+          </Button>
+          {destination.portalId === "customer" && (
+            <Button
+              nativeButton={false}
+              render={<Link href="/menu" />}
+              variant="outline"
+            >
+              <LuUtensilsCrossed className="mr-2 h-4 w-4" aria-hidden="true" />
+              Browse Menu
+            </Button>
+          )}
         </div>
       </div>
     </section>

@@ -1,6 +1,9 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { requireAuthenticatedUserAccess } from "@/features/authentication/services/rbac";
+import {
+  requireActivePage,
+  requireAuthenticatedUserAccess,
+} from "@/features/authentication/services/rbac";
 import { PageHeader } from "@/components/shared/page-header";
 import { AddressManager } from "@/features/customers/components/address-manager";
 import { PaginationControls } from "@/components/shared/pagination-controls";
@@ -24,6 +27,7 @@ interface CustomerProfilePageProps {
 export default async function CustomerProfilePage({
   searchParams,
 }: CustomerProfilePageProps) {
+  await requireActivePage("/customer/profile");
   const userAccess = await requireAuthenticatedUserAccess("/sign-in");
   const resolvedSearchParams = await searchParams;
   const { page, pageSize, skip, take } = parsePaginationParams(

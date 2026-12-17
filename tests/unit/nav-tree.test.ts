@@ -29,7 +29,6 @@ function makePage(
     icon: null,
     requiredPermissionCode: null,
     parentIds: [],
-    navPermissionCodes: [],
     ...overrides,
   };
 }

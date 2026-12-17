@@ -25,21 +25,20 @@ describe("RBAC Evaluator", () => {
     ]);
   });
 
-  it("filters accessible pages by active flag, public flag, required permission, and navScopeKey", () => {
+  it("filters accessible pages by active flag, public flag, and required permission", () => {
     const pages: EvaluatablePage[] = [
       {
         id: 1,
-        pathPattern: "/admin",
-        displayName: "Dashboard",
+        pathPattern: "/admin/staff",
+        displayName: "Staff Directory",
         description: null,
         sortOrder: 10,
         isActive: true,
         isPublic: false,
         showInNav: true,
         icon: null,
-        requiredPermissionCode: "portal.admin.access",
+        requiredPermissionCode: "admin.staff.view",
         parentIds: [],
-        navPermissionCodes: ["portal.admin.access"],
       },
       {
         id: 2,
@@ -53,7 +52,6 @@ describe("RBAC Evaluator", () => {
         icon: null,
         requiredPermissionCode: "admin.rbac.view",
         parentIds: [],
-        navPermissionCodes: ["portal.admin.access"],
       },
       {
         id: 3,
@@ -67,7 +65,6 @@ describe("RBAC Evaluator", () => {
         icon: null,
         requiredPermissionCode: null,
         parentIds: [],
-        navPermissionCodes: ["customer.portal"],
       },
       {
         id: 4,
@@ -79,9 +76,8 @@ describe("RBAC Evaluator", () => {
         isPublic: false,
         showInNav: true,
         icon: null,
-        requiredPermissionCode: "portal.admin.access",
+        requiredPermissionCode: "admin.staff.view",
         parentIds: [],
-        navPermissionCodes: ["portal.admin.access"],
       },
       {
         id: 5,
@@ -95,7 +91,6 @@ describe("RBAC Evaluator", () => {
         icon: null,
         requiredPermissionCode: null,
         parentIds: [],
-        navPermissionCodes: [],
       },
       {
         id: 6,
@@ -107,29 +102,17 @@ describe("RBAC Evaluator", () => {
         isPublic: false,
         showInNav: true,
         icon: null,
-        requiredPermissionCode: null,
+        requiredPermissionCode: "staff.dashboard.view",
         parentIds: [],
-        navPermissionCodes: ["portal.staff.access"],
       },
     ];
 
-    const perms = new Set(["portal.admin.access"]);
-    const adminScoped = filterAccessiblePages(
-      pages,
-      perms,
-      "portal.admin.access",
-    );
-    expect(adminScoped.map((p) => p.pathPattern)).toEqual(["/admin"]);
-
-    const unscoped = filterAccessiblePages(pages, perms);
-    expect(unscoped.map((p) => p.pathPattern)).toEqual(["/admin"]);
-
-    const missingScope = filterAccessiblePages(
-      pages,
-      perms,
-      "portal.staff.access",
-    );
-    expect(missingScope).toEqual([]);
+    const perms = new Set(["admin.staff.view", "staff.dashboard.view"]);
+    const accessible = filterAccessiblePages(pages, perms);
+    expect(accessible.map((p) => p.pathPattern)).toEqual([
+      "/admin/staff",
+      "/staff",
+    ]);
 
     const emptyPerms = filterAccessiblePages(pages, new Set());
     expect(emptyPerms).toEqual([]);
@@ -149,7 +132,6 @@ describe("RBAC Evaluator", () => {
         icon: null,
         requiredPermissionCode: null,
         parentIds: [],
-        navPermissionCodes: [],
       },
       {
         id: 2,
@@ -163,7 +145,6 @@ describe("RBAC Evaluator", () => {
         icon: null,
         requiredPermissionCode: null,
         parentIds: [1],
-        navPermissionCodes: [],
       },
       {
         id: 3,
@@ -177,7 +158,6 @@ describe("RBAC Evaluator", () => {
         icon: null,
         requiredPermissionCode: null,
         parentIds: [2],
-        navPermissionCodes: [],
       },
     ];
 

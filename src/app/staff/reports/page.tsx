@@ -39,8 +39,6 @@ export default async function AdminReportsPage({
 }: AdminReportsPageProps) {
   await requirePermissionOrRedirect(
     PERMISSIONS.REPORTS_VIEW,
-    "/403",
-    "/sign-in",
     "/staff/reports",
   );
   const resolvedSearchParams = await searchParams;

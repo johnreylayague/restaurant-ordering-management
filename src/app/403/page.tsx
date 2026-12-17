@@ -1,13 +1,18 @@
 import Link from "next/link";
 import { LuArrowLeft, LuLogIn, LuShieldAlert } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
+import { resolveActivePortalDestination } from "@/features/authentication/services/rbac";
+
+export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "403 Forbidden",
   description: "You do not have permission to access this resource.",
 };
 
-export default function ForbiddenPage() {
+export default async function ForbiddenPage() {
+  const destination = await resolveActivePortalDestination();
+
   return (
     <main className="flex min-h-[70vh] flex-col items-center justify-center px-4 py-16 text-center">
       <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-destructive/10 text-destructive">
@@ -24,11 +29,18 @@ export default function ForbiddenPage() {
         administrator if you believe this is a mistake.
       </p>
       <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-        <Button render={<Link href="/" />} variant="outline">
+        <Button
+          nativeButton={false}
+          render={<Link href={destination.href} />}
+          variant="outline"
+        >
           <LuArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
-          Back to Home
+          {destination.label}
         </Button>
-        <Button render={<Link href="/sign-in" />}>
+        <Button
+          nativeButton={false}
+          render={<Link href={destination.signInHref} />}
+        >
           <LuLogIn className="mr-2 h-4 w-4" aria-hidden="true" />
           Switch Account
         </Button>

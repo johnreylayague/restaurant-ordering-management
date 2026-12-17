@@ -285,6 +285,8 @@ export function CmsPageForm({
                 <code className="font-mono text-foreground">
                   /{slug || "your-slug"}
                 </code>
+                {" · "}Built-in prefixes like /admin, /api, /menu, /orders, and
+                /staff are reserved.
               </p>
               {fieldErrors.slug?.[0] ? (
                 <p className="text-xs text-destructive">{fieldErrors.slug[0]}</p>

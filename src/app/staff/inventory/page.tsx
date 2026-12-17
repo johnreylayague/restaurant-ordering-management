@@ -23,8 +23,6 @@ export default async function AdminInventoryPage({
 }: AdminInventoryPageProps) {
   await requirePermissionOrRedirect(
     PERMISSIONS.INVENTORY_VIEW,
-    "/403",
-    "/sign-in",
     "/staff/inventory",
   );
   const resolvedSearchParams = await searchParams;

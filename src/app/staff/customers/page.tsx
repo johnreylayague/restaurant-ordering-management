@@ -33,8 +33,6 @@ export default async function AdminCustomersPage({
 }: AdminCustomersPageProps) {
   await requirePermissionOrRedirect(
     PERMISSIONS.CUSTOMERS_VIEW,
-    "/403",
-    "/sign-in",
     "/staff/customers",
   );
   const resolvedSearchParams = await searchParams;

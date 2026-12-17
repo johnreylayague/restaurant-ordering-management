@@ -6,7 +6,6 @@ import type { CmsPageValidatedInput } from "@/features/cms/schemas/cms-page.sche
 import {
   assertPageHasNoChildren,
   assertValidPageParents,
-  resolvePortalScope,
 } from "@/features/rbac/services/page-hierarchy";
 import type { PageHierarchyItem } from "@/features/rbac/services/page-hierarchy.utils";
 
@@ -246,7 +245,7 @@ export async function listCustomerScopeParentOptions(): Promise<
   PageHierarchyItem[]
 > {
   const pages = await prisma.page.findMany({
-    where: { showInNav: true },
+    where: { showInNav: true, isPublic: true },
     orderBy: [{ sortOrder: "asc" }, { displayName: "asc" }],
     select: {
       id: true,
@@ -254,25 +253,16 @@ export async function listCustomerScopeParentOptions(): Promise<
       pathPattern: true,
       sortOrder: true,
       parents: { select: { parentId: true } },
-      navPermissions: {
-        include: { permission: { select: { code: true } } },
-      },
     },
   });
 
-  return pages
-    .filter(
-      (p) =>
-        resolvePortalScope(p.navPermissions.map((np) => np.permission.code)) ===
-        "customer",
-    )
-    .map((p) => ({
-      id: p.id,
-      displayName: p.displayName,
-      pathPattern: p.pathPattern,
-      parentIds: p.parents.map((pr) => pr.parentId),
-      sortOrder: p.sortOrder,
-    }));
+  return pages.map((p) => ({
+    id: p.id,
+    displayName: p.displayName,
+    pathPattern: p.pathPattern,
+    parentIds: p.parents.map((pr) => pr.parentId),
+    sortOrder: p.sortOrder,
+  }));
 }
 
 export async function createCmsPage(
@@ -285,7 +275,6 @@ export async function createCmsPage(
     return await prisma.$transaction(async (tx) => {
       const validParentIds = await assertValidPageParents(tx, {
         parentIds: input.parentIds,
-        targetScope: "customer",
       });
 
       const createdPage = await tx.page.create({
@@ -390,7 +379,6 @@ export async function updateCmsPage(
       const validParentIds = await assertValidPageParents(tx, {
         pageId: existing.pageId,
         parentIds: input.parentIds,
-        targetScope: "customer",
       });
 
       const updatedPage = await tx.page.update({

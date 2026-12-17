@@ -36,7 +36,7 @@ export async function transitionOrderStatusAction(
 
   const allowedPermissions =
     parsed.toStatus === "PREPARING" || parsed.toStatus === "READY"
-      ? [PERMISSIONS.ORDERS_MANAGE, PERMISSIONS.KDS_ACCESS]
+      ? [PERMISSIONS.ORDERS_MANAGE, PERMISSIONS.KDS_VIEW]
       : [PERMISSIONS.ORDERS_MANAGE];
 
   if (!hasAnyPermission(userAccess.permissions, allowedPermissions)) {

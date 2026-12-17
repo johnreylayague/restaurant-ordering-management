@@ -1,11 +1,11 @@
 import "server-only";
 import crypto from "node:crypto";
 import { hashPassword } from "better-auth/crypto";
+import { formatReservedRouteError } from "@/features/cms/schemas/cms-page.schema";
+import { isReservedPagePath } from "@/features/rbac/schemas/rbac.schema";
 import {
   assertPageHasNoChildren,
   assertValidPageParents,
-  resolvePortalScope,
-  type PortalNavScope,
 } from "@/features/rbac/services/page-hierarchy";
 import { prisma } from "@/lib/prisma";
 import {
@@ -84,7 +84,6 @@ export interface RbacDashboardData {
       pathPattern: string;
       parentIds: number[];
       sortOrder: number;
-      portalScope: PortalNavScope;
     }[];
     modules: string[];
   };
@@ -144,12 +143,10 @@ export interface RbacDashboardData {
     requiredPermissionCode: string | null;
     parentIds: number[];
     parentNames: string[];
-    portalScope: PortalNavScope;
     childCount: number;
     childNames: string[];
     roleIds: number[];
     roleNames: string[];
-    navPermissionIds: number[];
   }[];
 }
 
@@ -248,7 +245,6 @@ export async function getRbacDashboardData(
           include: { child: { select: { displayName: true } } },
         },
         _count: { select: { children: true } },
-        navPermissions: { select: { permissionId: true } },
       },
     }),
   ]);
@@ -329,18 +325,12 @@ export async function getRbacDashboardData(
       requiredPermissionCode: p.requiredPermission?.code ?? null,
       parentIds: p.parents.map((pr) => pr.parent.id),
       parentNames: p.parents.map((pr) => pr.parent.displayName),
-      portalScope: resolvePortalScope(
-        p.navPermissions
-          .map((np) => allPermissions.find((perm) => perm.id === np.permissionId)?.code)
-          .filter((code): code is string => Boolean(code)),
-      ),
       childCount: p._count.children,
       childNames: (p.children ?? [])
         .map((ch) => ch.child?.displayName)
         .filter((name): name is string => Boolean(name)),
       roleIds: matchingRoles.map((r) => r.id),
       roleNames: matchingRoles.map((r) => r.name),
-      navPermissionIds: p.navPermissions.map((np) => np.permissionId),
     };
   });
 
@@ -487,7 +477,6 @@ export async function getRbacDashboardData(
         pathPattern: p.pathPattern,
         parentIds: p.parentIds,
         sortOrder: p.sortOrder,
-        portalScope: p.portalScope,
       })),
       modules,
     },
@@ -947,17 +936,8 @@ async function syncPagePermissionRoles(
 
 export async function createPage(actorId: string, input: CreatePageInput) {
   return prisma.$transaction(async (tx) => {
-    const navPerms =
-      input.navPermissionIds.length > 0
-        ? await tx.permission.findMany({
-            where: { id: { in: input.navPermissionIds } },
-            select: { code: true },
-          })
-        : [];
-    const targetScope = resolvePortalScope(navPerms.map((p) => p.code));
     const validParentIds = await assertValidPageParents(tx, {
       parentIds: input.parentIds,
-      targetScope,
     });
 
     const page = await tx.page.create({
@@ -978,11 +958,6 @@ export async function createPage(actorId: string, input: CreatePageInput) {
               },
             }
           : {}),
-        navPermissions: {
-          create: input.navPermissionIds.map((permissionId) => ({
-            permissionId,
-          })),
-        },
       },
     });
     await syncPagePermissionRoles(tx, input.requiredPermissionId, input.roleIds);
@@ -1006,18 +981,21 @@ export async function createPage(actorId: string, input: CreatePageInput) {
 
 export async function updatePage(actorId: string, input: UpdatePageInput) {
   return prisma.$transaction(async (tx) => {
-    const navPerms =
-      input.navPermissionIds.length > 0
-        ? await tx.permission.findMany({
-            where: { id: { in: input.navPermissionIds } },
-            select: { code: true },
-          })
-        : [];
-    const targetScope = resolvePortalScope(navPerms.map((p) => p.code));
+    const existing = await tx.page.findUnique({
+      where: { id: input.id },
+      select: { pathPattern: true },
+    });
+    if (
+      existing &&
+      existing.pathPattern !== input.pathPattern &&
+      isReservedPagePath(input.pathPattern)
+    ) {
+      throw new Error(formatReservedRouteError(input.pathPattern));
+    }
+
     const validParentIds = await assertValidPageParents(tx, {
       pageId: input.id,
       parentIds: input.parentIds,
-      targetScope,
     });
 
     const page = await tx.page.update({
@@ -1037,12 +1015,6 @@ export async function updatePage(actorId: string, input: UpdatePageInput) {
           ...(validParentIds.length > 0
             ? { create: validParentIds.map((parentId) => ({ parentId })) }
             : {}),
-        },
-        navPermissions: {
-          deleteMany: {},
-          create: input.navPermissionIds.map((permissionId) => ({
-            permissionId,
-          })),
         },
       },
     });

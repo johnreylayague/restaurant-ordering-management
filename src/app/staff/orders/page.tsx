@@ -61,12 +61,7 @@ interface StaffOrdersPageProps {
 export default async function StaffOrdersPage({
   searchParams,
 }: StaffOrdersPageProps) {
-  await requirePermissionOrRedirect(
-    PERMISSIONS.ORDERS_VIEW,
-    "/403",
-    "/sign-in",
-    "/staff/orders",
-  );
+  await requirePermissionOrRedirect(PERMISSIONS.ORDERS_VIEW, "/staff/orders");
   const resolvedSearchParams = await searchParams;
   const { page, pageSize, skip, take } = parsePaginationParams(
     resolvedSearchParams,

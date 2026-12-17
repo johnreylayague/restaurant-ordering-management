@@ -1,4 +1,12 @@
 import { z } from "zod";
+import {
+  formatReservedRouteError,
+  getReservedRouteSegment,
+} from "@/features/cms/schemas/cms-page.schema";
+
+export function isReservedPagePath(pathPattern: string): boolean {
+  return getReservedRouteSegment(pathPattern) !== null;
+}
 
 const dotCodeRegex = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/;
 const slugRegex = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -103,7 +111,7 @@ export const updateUserStatusSchema = z.object({
   isActive: z.boolean(),
 });
 
-export const createPageSchema = z.object({
+const basePageSchema = z.object({
   pathPattern: z
     .string()
     .trim()
@@ -119,13 +127,40 @@ export const createPageSchema = z.object({
   icon: z.string().trim().max(64).optional().nullable(),
   requiredPermissionId: z.number().int().positive().nullable().optional(),
   parentIds: z.array(z.number().int().positive()).default([]),
-  navPermissionIds: z.array(z.number().int().positive()).default([]),
   roleIds: z.array(z.number().int().positive()).default([]),
 });
 
-export const updatePageSchema = createPageSchema.extend({
-  id: z.number().int().positive(),
-});
+function requirePermissionForPrivatePage(
+  data: { isPublic: boolean; requiredPermissionId?: number | null },
+  ctx: z.RefinementCtx,
+) {
+  if (!data.isPublic && !data.requiredPermissionId) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["requiredPermissionId"],
+      message: "Required permission is mandatory for non-public pages.",
+    });
+  }
+}
+
+export const createPageSchema = basePageSchema
+  .extend({
+    pathPattern: basePageSchema.shape.pathPattern.superRefine((v, ctx) => {
+      if (isReservedPagePath(v)) {
+        ctx.addIssue({
+          code: "custom",
+          message: formatReservedRouteError(v),
+        });
+      }
+    }),
+  })
+  .superRefine(requirePermissionForPrivatePage);
+
+export const updatePageSchema = basePageSchema
+  .extend({
+    id: z.number().int().positive(),
+  })
+  .superRefine(requirePermissionForPrivatePage);
 
 export type CreateGroupInput = z.infer<typeof createGroupSchema>;
 export type UpdateGroupInput = z.infer<typeof updateGroupSchema>;

@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 
 interface MobileNavProps {
   items: NavTreeNode[];
+  accountItems?: NavTreeNode[];
   showStaffPortal?: boolean;
 }
 
@@ -95,7 +96,11 @@ function MobileNavList({
   );
 }
 
-export function MobileNav({ items, showStaffPortal = false }: MobileNavProps) {
+export function MobileNav({
+  items,
+  accountItems = [],
+  showStaffPortal = false,
+}: MobileNavProps) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set());
@@ -145,6 +150,21 @@ export function MobileNav({ items, showStaffPortal = false }: MobileNavProps) {
               <p className="px-2.5 py-2 text-sm text-muted-foreground">
                 No navigation links available.
               </p>
+            )}
+            {accountItems.length > 0 && (
+              <div className="border-t pt-2">
+                <p className="px-2.5 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Account
+                </p>
+                <MobileNavList
+                  nodes={accountItems}
+                  depth={0}
+                  pathname={pathname}
+                  expandedIds={expandedIds}
+                  onToggle={toggleExpand}
+                  onNavigate={() => setOpen(false)}
+                />
+              </div>
             )}
             {showStaffPortal && (
               <div className="border-t pt-2">

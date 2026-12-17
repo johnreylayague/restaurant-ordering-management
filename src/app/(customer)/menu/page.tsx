@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
-import { getCurrentUserAccess } from "@/features/authentication/services/rbac";
+import {
+  getCurrentUserAccess,
+  requireActivePage,
+} from "@/features/authentication/services/rbac";
 import { listActiveCategoriesWithProducts } from "@/features/menu/services/menu.service";
 import { CustomerMenuClient } from "@/features/menu/components/customer-menu-client";
 import { PageHeader } from "@/components/shared/page-header";
@@ -25,6 +28,7 @@ interface CustomerMenuPageProps {
 export default async function CustomerMenuPage({
   searchParams,
 }: CustomerMenuPageProps) {
+  await requireActivePage("/menu");
   const resolvedSearchParams = await searchParams;
   const { page, pageSize, skip, take } = parsePaginationParams(
     resolvedSearchParams,

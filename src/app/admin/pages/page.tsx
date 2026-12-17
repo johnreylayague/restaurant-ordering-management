@@ -52,8 +52,6 @@ export default async function AdminCmsPagesPage({
 }: AdminCmsPagesPageProps) {
   const userAccess = await requirePermissionOrRedirect(
     PERMISSIONS.CMS_VIEW,
-    "/403",
-    "/admin/sign-in",
     "/admin/pages",
   );
 

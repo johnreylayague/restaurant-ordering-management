@@ -13,6 +13,18 @@ export const RESERVED_CMS_SLUGS = new Set([
   "staff",
 ]);
 
+export function getReservedRouteSegment(pathOrSlug: string): string | null {
+  const firstSegment =
+    pathOrSlug.trim().toLowerCase().replace(/^\/+/, "").split("/")[0] ?? "";
+  return RESERVED_CMS_SLUGS.has(firstSegment) ? firstSegment : null;
+}
+
+export function formatReservedRouteError(pathOrSlug: string): string {
+  const segment = getReservedRouteSegment(pathOrSlug);
+  const prefix = segment ? `"/${segment}"` : "this";
+  return `The ${prefix} prefix is reserved for built-in system routes. Choose a different starting path (e.g., /about or /promos).`;
+}
+
 const SLUG_REGEX =
   /^[a-z0-9]+(?:[-_][a-z0-9]+)*(?:\/[a-z0-9]+(?:[-_][a-z0-9]+)*)*$/;
 
@@ -43,10 +55,14 @@ export const cmsPageInputSchema = z.object({
       SLUG_REGEX,
       "Slug may only contain lowercase letters, numbers, hyphens, underscores, and '/' path segments.",
     )
-    .refine(
-      (value) => !RESERVED_CMS_SLUGS.has(value.split("/")[0] ?? ""),
-      "This URL path starts with a reserved system route and cannot be used.",
-    ),
+    .superRefine((value, ctx) => {
+      if (getReservedRouteSegment(value)) {
+        ctx.addIssue({
+          code: "custom",
+          message: formatReservedRouteError(value),
+        });
+      }
+    }),
   heading: z
     .string()
     .trim()

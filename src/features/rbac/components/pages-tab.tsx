@@ -222,7 +222,6 @@ export function PagesTab({
             : null,
         parentIds,
         roleIds: selectedRoleIds,
-        navPermissionIds: editingPage?.navPermissionIds ?? [],
       };
 
       const res = editingPage
@@ -271,9 +270,6 @@ export function PagesTab({
   const selectedIconLabel = selectedIconOption
     ? `${selectedIconOption.label} (${selectedIconOption.value})`
     : "Auto (by path)";
-
-  const editingScope = editingPage?.portalScope ?? "customer";
-  const sameScopePages = allPages.filter((p) => p.portalScope === editingScope);
 
   return (
     <Card>
@@ -553,8 +549,12 @@ export function PagesTab({
                   id="page-path"
                   value={pathPattern}
                   onChange={(e) => setPathPattern(e.target.value)}
-                  placeholder="/admin/reports"
+                  placeholder="/about or /promos"
                 />
+                <p className="text-xs text-muted-foreground">
+                  Built-in prefixes like /admin, /api, /menu, /orders, and /staff
+                  are reserved.
+                </p>
               </div>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -630,7 +630,7 @@ export function PagesTab({
 
             <PageParentSelect
               id="rbac-page-parent"
-              pages={sameScopePages}
+              pages={allPages}
               excludePageId={editingPage?.id}
               value={parentIds}
               onChange={setParentIds}

@@ -104,7 +104,7 @@ export async function placeCustomerOrderAction(input: CustomerCheckoutInput) {
 }
 
 export async function placePosOrderAction(input: PosOrderInput) {
-  const userAccess = await assertPermission(PERMISSIONS.POS_ACCESS);
+  const userAccess = await assertPermission(PERMISSIONS.POS_VIEW);
   const parsed = posOrderSchema.parse(input);
 
   const deliveryAddressSnapshot =

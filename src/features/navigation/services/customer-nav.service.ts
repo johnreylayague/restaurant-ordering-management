@@ -1,44 +1,31 @@
 import "server-only";
 import { cache } from "react";
-import { PERMISSIONS } from "@/features/authentication/constants/permissions";
 import {
   buildNavTree,
   getPublicPages,
   getUserAccessiblePages,
-  type EvaluatablePage,
   type NavTreeNode,
 } from "@/features/rbac/services/evaluator";
-import { resolvePortalScope } from "@/features/rbac/services/page-hierarchy";
 
-export const getCustomerNavTree = cache(
+export const getCustomerNavTree = cache(async (): Promise<NavTreeNode[]> => {
+  const publicPages = await getPublicPages();
+  return buildNavTree(
+    publicPages.filter((page) => page.showInNav),
+    "",
+  );
+});
+
+export const getCustomerAccountNavTree = cache(
   async (userId: string | null): Promise<NavTreeNode[]> => {
-    const [publicPages, privatePages] = await Promise.all([
-      getPublicPages(),
-      userId
-        ? getUserAccessiblePages(userId, PERMISSIONS.CUSTOMER_ACCESS)
-        : Promise.resolve<EvaluatablePage[]>([]),
-    ]);
-
-    const visibleById = new Map<number, EvaluatablePage>();
-
-    for (const page of publicPages) {
-      if (
-        page.showInNav &&
-        resolvePortalScope(page.navPermissionCodes) === "customer"
-      ) {
-        visibleById.set(page.id, page);
-      }
+    if (!userId) {
+      return [];
     }
 
-    for (const page of privatePages) {
-      if (
-        page.showInNav &&
-        resolvePortalScope(page.navPermissionCodes) === "customer"
-      ) {
-        visibleById.set(page.id, page);
-      }
-    }
+    const privatePages = await getUserAccessiblePages(userId);
 
-    return buildNavTree(Array.from(visibleById.values()), "");
+    return buildNavTree(
+      privatePages.filter((page) => page.showInNav),
+      "",
+    );
   },
 );

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
-import { LuClipboardList, LuShield, LuUtensilsCrossed } from "react-icons/lu";
+import { LuClipboardList, LuUtensilsCrossed } from "react-icons/lu";
 import { buttonVariants } from "@/components/ui/button";
 import {
   PERMISSIONS,
@@ -26,13 +26,12 @@ export default async function StaffLayout({
     redirect("/");
   }
 
-  const isAdmin = hasPermission(userAccess.permissions, PERMISSIONS.ADMIN_ACCESS);
   const canAccessDashboard = hasPermission(
     userAccess.permissions,
-    PERMISSIONS.STAFF_ACCESS,
+    PERMISSIONS.STAFF_DASHBOARD_VIEW,
   );
-  const canAccessPos = hasPermission(userAccess.permissions, PERMISSIONS.POS_ACCESS);
-  const canAccessKds = hasPermission(userAccess.permissions, PERMISSIONS.KDS_ACCESS);
+  const canAccessPos = hasPermission(userAccess.permissions, PERMISSIONS.POS_VIEW);
+  const canAccessKds = hasPermission(userAccess.permissions, PERMISSIONS.KDS_VIEW);
   const canViewDelivery = hasPermission(
     userAccess.permissions,
     PERMISSIONS.DELIVERY_VIEW,
@@ -44,14 +43,9 @@ export default async function StaffLayout({
       : canViewDelivery
         ? "/staff/delivery"
         : "/staff/pos";
-  const accessiblePages = await getUserAccessiblePages(
-    userAccess.userId,
-    "portal.staff.access",
-  );
+  const accessiblePages = await getUserAccessiblePages(userAccess.userId);
   const staffNavItems = buildNavTree(
-    accessiblePages.filter(
-      (p) => p.pathPattern === "/staff" || p.pathPattern.startsWith("/staff/"),
-    ),
+    accessiblePages.filter((p) => p.showInNav),
     "",
   );
 
@@ -82,19 +76,6 @@ export default async function StaffLayout({
               {userAccess.email}
             </p>
           </div>
-          {isAdmin && (
-            <Link
-              href="/admin/staff"
-              className={buttonVariants({
-                variant: "outline",
-                size: "sm",
-                className: "w-full",
-              })}
-            >
-              <LuShield className="mr-2 h-4 w-4" aria-hidden="true" />
-              Admin (Staff &amp; RBAC)
-            </Link>
-          )}
           <Link
             href="/"
             className={buttonVariants({

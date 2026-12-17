@@ -16,12 +16,7 @@ interface EditCmsPageRouteProps {
 export default async function EditCmsPageRoute({
   params,
 }: EditCmsPageRouteProps) {
-  await requirePermissionOrRedirect(
-    PERMISSIONS.CMS_MANAGE,
-    "/403",
-    "/admin/sign-in",
-    "/admin/pages",
-  );
+  await requirePermissionOrRedirect(PERMISSIONS.CMS_MANAGE, "/admin/pages");
 
   const { id } = await params;
   const [page, parentOptions] = await Promise.all([

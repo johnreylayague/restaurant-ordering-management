@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
-import { LuClipboardList, LuStore, LuUtensilsCrossed } from "react-icons/lu";
+import { LuClipboardList, LuUtensilsCrossed } from "react-icons/lu";
 import { buttonVariants } from "@/components/ui/button";
 import {
   PERMISSIONS,
@@ -26,12 +26,9 @@ export default async function AdminLayout({
     redirect("/");
   }
 
-  const accessiblePages = await getUserAccessiblePages(
-    userAccess.userId,
-    "portal.admin.access",
-  );
+  const accessiblePages = await getUserAccessiblePages(userAccess.userId);
   const adminNavItems = buildNavTree(
-    accessiblePages.filter((p) => p.pathPattern.startsWith("/admin/")),
+    accessiblePages.filter((p) => p.showInNav),
     "",
   );
 
@@ -62,17 +59,6 @@ export default async function AdminLayout({
               {userAccess.email}
             </p>
           </div>
-          <Link
-            href="/staff"
-            className={buttonVariants({
-              variant: "outline",
-              size: "sm",
-              className: "w-full",
-            })}
-          >
-            <LuStore className="mr-2 h-4 w-4" aria-hidden="true" />
-            Staff Operations
-          </Link>
           <Link
             href="/"
             className={buttonVariants({

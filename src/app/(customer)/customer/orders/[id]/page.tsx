@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { requireAuthenticatedUserAccess } from "@/features/authentication/services/rbac";
+import {
+  requireActivePage,
+  requireAuthenticatedUserAccess,
+} from "@/features/authentication/services/rbac";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -19,6 +22,7 @@ export default async function CustomerOrderDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await requireActivePage("/customer/orders/[id]");
   const { id } = await params;
   const orderId = Number(id);
   if (!Number.isInteger(orderId) || orderId <= 0) {

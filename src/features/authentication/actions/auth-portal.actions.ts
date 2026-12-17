@@ -1,7 +1,11 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { z } from "zod";
-import { getCurrentUserAccess } from "@/features/authentication/services/rbac";
+import {
+  getCurrentUserAccess,
+  setActivePortalCookie,
+} from "@/features/authentication/services/rbac";
 import {
   PERMISSIONS,
   hasPermission,
@@ -30,11 +34,10 @@ export async function verifyPortalAccessAction(portal: LoginPortal): Promise<
         error: "This portal requires the admin.access permission.",
       };
     }
-    const pages = await getUserAccessiblePages(
-      userAccess.userId,
-      PERMISSIONS.ADMIN_ACCESS,
-    );
-    return { ok: true, redirectTo: pages[0]?.pathPattern ?? "/403" };
+    const pages = await getUserAccessiblePages(userAccess.userId);
+    const adminPage = pages.find((p) => p.pathPattern.startsWith("/admin"));
+    await setActivePortalCookie("admin");
+    return { ok: true, redirectTo: adminPage?.pathPattern ?? pages[0]?.pathPattern ?? "/403" };
   }
 
   if (parsedPortal === "staff") {
@@ -45,11 +48,10 @@ export async function verifyPortalAccessAction(portal: LoginPortal): Promise<
       };
     }
 
-    const pages = await getUserAccessiblePages(
-      userAccess.userId,
-      PERMISSIONS.STAFF_ACCESS,
-    );
-    return { ok: true, redirectTo: pages[0]?.pathPattern ?? "/403" };
+    const pages = await getUserAccessiblePages(userAccess.userId);
+    const staffPage = pages.find((p) => p.pathPattern.startsWith("/staff"));
+    await setActivePortalCookie("staff");
+    return { ok: true, redirectTo: staffPage?.pathPattern ?? pages[0]?.pathPattern ?? "/403" };
   }
 
   if (!hasPermission(userAccess.permissions, PERMISSIONS.CUSTOMER_ACCESS)) {
@@ -59,5 +61,14 @@ export async function verifyPortalAccessAction(portal: LoginPortal): Promise<
     };
   }
 
+  await setActivePortalCookie("customer");
   return { ok: true, redirectTo: "/" };
+}
+
+export async function selectPortalAction(portal: LoginPortal): Promise<void> {
+  const result = await verifyPortalAccessAction(portal);
+  if (!result.ok) {
+    redirect("/403");
+  }
+  redirect(result.redirectTo);
 }

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   LuArrowRight,
@@ -18,6 +17,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { SignOutButton } from "@/features/authentication/components/sign-out-button";
+import { selectPortalAction } from "@/features/authentication/actions/auth-portal.actions";
 import {
   getAccessiblePortalOptions,
   requireAuthenticatedUserAccess,
@@ -81,29 +81,33 @@ export default async function ChoosePortalPage() {
 
           <CardContent className="space-y-3 pt-6">
             {portals.map((portal) => (
-              <Link
+              <form
                 key={portal.id}
-                href={portal.href}
-                className="group flex cursor-pointer items-center justify-between gap-4 rounded-xl border bg-card p-4 transition-colors hover:border-primary/50 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                action={selectPortalAction.bind(null, portal.id)}
               >
-                <div className="flex items-start gap-3">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                    {renderPortalIcon(portal.id)}
-                  </span>
-                  <div>
-                    <div className="font-semibold text-foreground">
-                      {portal.label}
+                <button
+                  type="submit"
+                  className="group flex w-full cursor-pointer items-center justify-between gap-4 rounded-xl border bg-card p-4 text-left transition-colors hover:border-primary/50 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <div className="flex items-start gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                      {renderPortalIcon(portal.id)}
+                    </span>
+                    <div>
+                      <div className="font-semibold text-foreground">
+                        {portal.label}
+                      </div>
+                      <p className="text-sm text-muted-foreground">
+                        {portal.description}
+                      </p>
                     </div>
-                    <p className="text-sm text-muted-foreground">
-                      {portal.description}
-                    </p>
                   </div>
-                </div>
-                <LuArrowRight
-                  className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
-                  aria-hidden="true"
-                />
-              </Link>
+                  <LuArrowRight
+                    className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
+                    aria-hidden="true"
+                  />
+                </button>
+              </form>
             ))}
           </CardContent>
 

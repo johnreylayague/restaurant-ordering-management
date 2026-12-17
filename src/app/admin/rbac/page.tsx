@@ -26,8 +26,6 @@ export default async function AdminRbacPage({
 }: AdminRbacPageProps) {
   const userAccess = await requirePermissionOrRedirect(
     PERMISSIONS.RBAC_VIEW,
-    "/403",
-    "/admin/sign-in",
     "/admin/rbac",
   );
   const sp = await searchParams;

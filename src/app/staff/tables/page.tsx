@@ -28,7 +28,7 @@ export default async function AdminTablesPage({
 }: AdminTablesPageProps) {
   const userAccess = await requirePermissionOrRedirect(
     PERMISSIONS.TABLES_VIEW,
-    "/staff",
+    "/staff/tables",
   );
   const canManage = userAccess.permissions.has(PERMISSIONS.TABLES_MANAGE);
   const resolvedSearchParams = await searchParams;

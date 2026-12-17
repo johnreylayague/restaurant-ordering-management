@@ -2,54 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { IconType } from "react-icons";
-import {
-  LuBoxes,
-  LuChartBar,
-  LuChefHat,
-  LuClipboardList,
-  LuFileCode2,
-  LuLayoutDashboard,
-  LuMonitor,
-  LuSettings,
-  LuShoppingBag,
-  LuTruck,
-  LuUsers,
-  LuUtensils,
-} from "react-icons/lu";
 import type { NavTreeNode } from "@/features/rbac/services/evaluator";
+import { resolveSidebarNavIcon } from "@/components/shared/sidebar-nav-icons";
 import { cn } from "@/lib/utils";
-
-const STAFF_ICONS: Record<string, IconType> = {
-  "/staff": LuLayoutDashboard,
-  "/staff/orders": LuShoppingBag,
-  "/staff/pos": LuMonitor,
-  "/staff/kds": LuChefHat,
-  "/staff/menu": LuUtensils,
-  "/staff/inventory": LuBoxes,
-  "/staff/tables": LuClipboardList,
-  "/staff/delivery": LuTruck,
-  "/staff/customers": LuUsers,
-  "/staff/reports": LuChartBar,
-  "/staff/settings": LuSettings,
-  LuLayoutDashboard,
-  LuShoppingBag,
-  LuMonitor,
-  LuChefHat,
-  LuUtensils,
-  LuBoxes,
-  LuClipboardList,
-  LuTruck,
-  LuUsers,
-  LuChartBar,
-  LuSettings,
-};
-
-function resolveIcon(node: NavTreeNode): IconType {
-  if (node.icon && STAFF_ICONS[node.icon]) return STAFF_ICONS[node.icon];
-  if (STAFF_ICONS[node.pathPattern]) return STAFF_ICONS[node.pathPattern];
-  return LuFileCode2;
-}
 
 function StaffNavNodeList({
   items,
@@ -63,7 +18,7 @@ function StaffNavNodeList({
   return (
     <>
       {items.map((item) => {
-        const Icon = resolveIcon(item);
+        const Icon = resolveSidebarNavIcon(item);
         const exact = item.pathPattern === "/staff";
         const isActive = exact
           ? pathname === item.pathPattern

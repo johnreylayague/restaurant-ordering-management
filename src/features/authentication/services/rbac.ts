@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect, notFound } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -56,9 +56,7 @@ export async function requireActivePage(pathPattern: string): Promise<void> {
     ? pathPattern.slice(0, -1)
     : pathPattern;
   const page = await prisma.page.findFirst({
-    where: {
-      pathPattern: { in: [pathPattern, normalized, `${normalized}/`] },
-    },
+    where: { pathPattern: normalized },
     select: { isActive: true },
   });
 
@@ -92,10 +90,10 @@ export async function requireAuthenticatedUserAccess(
 
 async function resolveFirstAccessiblePortalPath(
   userId: string,
-  portalPermission: PermissionCode,
+  _portalPermission: PermissionCode,
   portalPrefix: string,
 ): Promise<string> {
-  const pages = await getUserAccessiblePages(userId, portalPermission);
+  const pages = await getUserAccessiblePages(userId);
   const firstPage = pages.find(
     (page) =>
       (page.pathPattern === portalPrefix ||
@@ -175,20 +173,97 @@ export async function redirectIfAuthenticated(): Promise<void> {
   redirect("/");
 }
 
+function resolveLoginRedirect(currentPath: string): string {
+  if (currentPath === "/admin" || currentPath.startsWith("/admin/")) {
+    return "/admin/sign-in";
+  }
+  if (currentPath === "/staff" || currentPath.startsWith("/staff/")) {
+    return "/staff/sign-in";
+  }
+  return "/sign-in";
+}
+
 export async function requirePermissionOrRedirect(
   permission: PermissionCode,
-  unauthorizedRedirect = "/403",
-  loginRedirect = "/sign-in",
-  currentPath?: string,
+  currentPath: string,
+  loginRedirect?: string,
 ): Promise<AuthenticatedUserAccess> {
-  if (currentPath) {
-    await requireActivePage(currentPath);
-  }
-  const userAccess = await requireAuthenticatedUserAccess(loginRedirect, currentPath);
+  await requireActivePage(currentPath);
+  const resolvedLoginRedirect =
+    loginRedirect ?? resolveLoginRedirect(currentPath);
+  const userAccess = await requireAuthenticatedUserAccess(
+    resolvedLoginRedirect,
+    currentPath,
+  );
   if (!hasPermission(userAccess.permissions, permission)) {
-    redirect(unauthorizedRedirect);
+    redirect("/403");
   }
   return userAccess;
+}
+
+export const ACTIVE_PORTAL_COOKIE_NAME = "kusina_portal";
+
+export type PortalId = "admin" | "staff" | "customer";
+
+export async function setActivePortalCookie(portal: PortalId): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.set(ACTIVE_PORTAL_COOKIE_NAME, portal, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+  });
+}
+
+export interface ActivePortalDestination {
+  portalId: PortalId;
+  label: string;
+  href: string;
+  signInHref: string;
+}
+
+export async function resolveActivePortalDestination(): Promise<ActivePortalDestination> {
+  const userAccess = await getCurrentUserAccess();
+  if (!userAccess) {
+    return {
+      portalId: "customer",
+      label: "Back to Home",
+      href: "/",
+      signInHref: "/sign-in",
+    };
+  }
+
+  const portals = await getAccessiblePortalOptions(userAccess);
+  const cookieStore = await cookies();
+  const cookiePortal = cookieStore.get(ACTIVE_PORTAL_COOKIE_NAME)?.value;
+
+  const matchedPortal =
+    portals.find((p) => p.id === cookiePortal) ?? portals[0];
+
+  if (!matchedPortal || matchedPortal.id === "customer") {
+    return {
+      portalId: "customer",
+      label: "Back to Home",
+      href: "/",
+      signInHref: "/sign-in",
+    };
+  }
+
+  if (matchedPortal.id === "admin") {
+    return {
+      portalId: "admin",
+      label: "Back to Admin Portal",
+      href: matchedPortal.href,
+      signInHref: "/admin/sign-in",
+    };
+  }
+
+  return {
+    portalId: "staff",
+    label: "Back to Staff Portal",
+    href: matchedPortal.href,
+    signInHref: "/staff/sign-in",
+  };
 }
 
 export async function assertPermission(

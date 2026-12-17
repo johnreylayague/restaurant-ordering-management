@@ -14,7 +14,6 @@ export interface EvaluatablePage {
   icon: string | null;
   requiredPermissionCode: string | null;
   parentIds: number[];
-  navPermissionCodes: string[];
 }
 
 export interface NavTreeNode {
@@ -141,7 +140,6 @@ export const getPublicPages = cache(async (): Promise<EvaluatablePage[]> => {
     include: {
       requiredPermission: { select: { code: true } },
       parents: { select: { parentId: true } },
-      navPermissions: { include: { permission: { select: { code: true } } } },
     },
   });
 
@@ -157,20 +155,14 @@ export const getPublicPages = cache(async (): Promise<EvaluatablePage[]> => {
     icon: p.icon,
     requiredPermissionCode: p.requiredPermission?.code ?? null,
     parentIds: p.parents.map((pr) => pr.parentId),
-    navPermissionCodes: p.navPermissions.map((np) => np.permission.code),
   }));
 });
 
 export function filterAccessiblePages(
   pages: readonly EvaluatablePage[],
   userPermissions: ReadonlySet<string>,
-  navScopeKey?: string,
 ): EvaluatablePage[] {
   if (userPermissions.size === 0) {
-    return [];
-  }
-
-  if (navScopeKey && !userPermissions.has(navScopeKey)) {
     return [];
   }
 
@@ -179,45 +171,19 @@ export function filterAccessiblePages(
       return false;
     }
 
-    const hasRequiredPermission = Boolean(page.requiredPermissionCode);
-    const hasNavPermissions = page.navPermissionCodes.length > 0;
-
-    if (!hasRequiredPermission && !hasNavPermissions) {
+    if (!page.requiredPermissionCode) {
       return false;
     }
 
-    if (navScopeKey) {
-      if (hasNavPermissions && !page.navPermissionCodes.includes(navScopeKey)) {
-        return false;
-      }
-    } else if (
-      hasNavPermissions &&
-      !page.navPermissionCodes.some((code) => userPermissions.has(code))
-    ) {
-      return false;
-    }
-
-    if (
-      page.requiredPermissionCode &&
-      !userPermissions.has(page.requiredPermissionCode)
-    ) {
-      return false;
-    }
-
-    return true;
+    return userPermissions.has(page.requiredPermissionCode);
   });
 }
 
 export const getUserAccessiblePages = cache(async (
   userId: string,
-  navScopeKey?: string,
 ): Promise<EvaluatablePage[]> => {
   const permissions = await getUserPermissions(userId);
   if (permissions.size === 0) {
-    return [];
-  }
-
-  if (navScopeKey && !permissions.has(navScopeKey)) {
     return [];
   }
 
@@ -227,7 +193,6 @@ export const getUserAccessiblePages = cache(async (
     include: {
       requiredPermission: { select: { code: true } },
       parents: { select: { parentId: true } },
-      navPermissions: { include: { permission: { select: { code: true } } } },
     },
   });
 
@@ -243,10 +208,9 @@ export const getUserAccessiblePages = cache(async (
     icon: p.icon,
     requiredPermissionCode: p.requiredPermission?.code ?? null,
     parentIds: p.parents.map((pr) => pr.parentId),
-    navPermissionCodes: p.navPermissions.map((np) => np.permission.code),
   }));
 
-  return filterAccessiblePages(mapped, permissions, navScopeKey);
+  return filterAccessiblePages(mapped, permissions);
 });
 
 /**

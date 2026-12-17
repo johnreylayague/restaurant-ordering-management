@@ -29,6 +29,7 @@ description: Use before committing or merging to audit git diff for quality, reg
    - No magic strings (Rule of Two) and no legacy or backward-compatibility code.
    - Semantic theme tokens only, shadcn/ui primitives, `Link` for internal navigation.
    - Tables have `TableToolbar` and `PaginationControls`; views handle loading, empty, and error states.
+   - No broken UTF-8 / mojibake characters (e.g., `â€¢`, `â€”`, `â‚±`, `Â©`) in UI text, labels, or placeholders.
 7. **Report**: Write in simple, everyday English (avoid slang or uncommon abbreviations like "nit"). Group findings by severity with `file:line`, the rule broken, and a suggested fix.
    - **Critical**: security, access control, data loss, broken behavior, failing gates.
    - **Warning**: rule violations or likely bugs to fix before merge.

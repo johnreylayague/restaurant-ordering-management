@@ -38,3 +38,8 @@ trigger: always_on
   - App-wide / cross-feature constants (e.g., route paths) → `src/lib/constants/<topic>.ts` (e.g., `src/lib/constants/routes.ts`).
   - Feature-specific constants → `src/features/<domain>/constants.ts`.
 - Use `as const` objects (e.g., `ROUTES.ADMIN.SIGN_IN`) so values remain strictly typed.
+
+## 8. Clean UTF-8 & Readable UI Text (No Garbled Mojibake)
+- Never commit broken UTF-8 / mojibake sequences (such as `â€¢`, `â€”`, `â€“`, `â‚±`, `Â©`, `Â·`) in source files, placeholders, labels, or messages.
+- Use plain, readable text for form placeholders (for example, `placeholder="Enter your password"` instead of repeated bullet symbols).
+- Always save files in clean UTF-8 without encoding corruption, and verify diffs for garbled characters before committing.

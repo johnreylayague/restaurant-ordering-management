@@ -30,3 +30,11 @@ trigger: always_on
 - Prefer clean, complete cutovers when refactoring, renaming, or adopting new conventions (e.g., permission codes, schemas, APIs, UI patterns).
 - Do **not** keep legacy code, deprecated aliases, dual-format shims, or backward-compatibility layers unless explicitly requested by the user.
 - Update all callers, seeds, migrations, and tests in the same change so only the canonical implementation remains.
+
+## 7. No Magic Strings (Constants Extraction)
+- Never repeat hardcoded string literals (route paths, permission codes, query keys, status values, cookie names, etc.) across multiple locations.
+- **Rule of Two:** If a string literal is used more than once—or if you are about to reuse an existing single-use literal—proactively extract it into a dedicated constants module and update all existing usages to reference that constant.
+- **Placement by Scope:**
+  - App-wide / cross-feature constants (e.g., route paths) → `src/lib/constants/<topic>.ts` (e.g., `src/lib/constants/routes.ts`).
+  - Feature-specific constants → `src/features/<domain>/constants.ts`.
+- Use `as const` objects (e.g., `ROUTES.ADMIN.SIGN_IN`) so values remain strictly typed.

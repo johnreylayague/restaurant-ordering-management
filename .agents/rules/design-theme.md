@@ -1,3 +1,7 @@
+---
+trigger: always_on
+---
+
 # Design & Theme Rules — Kusina Central
 
 All UI components, pages, and layouts must follow the **Terracotta & Warm Stone** culinary theme defined in `src/app/globals.css` rather than the monochrome default `shadcn/ui` palette.

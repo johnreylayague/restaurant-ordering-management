@@ -1,3 +1,7 @@
+---
+trigger: always_on
+---
+
 # Communication & Reporting Rules
 
 ## Web Search Reporting

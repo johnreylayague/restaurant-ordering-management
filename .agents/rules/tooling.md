@@ -1,3 +1,7 @@
+---
+trigger: always_on
+---
+
 # Tool & MCP Usage Rules
 
 ## Explicit Fallback Reporting

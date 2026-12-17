@@ -12,3 +12,4 @@ trigger: always_on
 - **No Code Comments:** Do not add comments to the code.
 - **Descriptive Naming:** Name variables, functions, files, and types after what they represent or return (e.g., `userAccess` / `getCurrentUserAccess` instead of vague terms like `actor` / `getCurrentActor`).
 - **Client-Side Internal Navigation**: Always use Next.js `<Link>` (not plain `<a>` tags or `window.location`) for internal routes—including inside generated UI components (fall back to a non-navigable `<a>` only when `href` is undefined/disabled)—so layouts persist without full browser reloads.
+- **No Inline Handlers:** Never write inline arrow functions in JSX props (e.g., `onClick={() => setSearchValue("")}`). Declare named handler functions (e.g., `handleClearSearch`) at the top of the component, above the `return`, and pass them by reference (`onClick={handleClearSearch}`).

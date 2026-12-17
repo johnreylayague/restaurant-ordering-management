@@ -31,3 +31,14 @@
 - **Status**: Accepted
 - **Decision**: Isolate online payments behind a `PaymentProvider` interface and ship a `PlaceholderOnlinePaymentProvider` (sandbox) in Milestone 8 until a real gateway (e.g., PayMongo, Stripe) is selected.
 - **Rationale**: Enables full end-to-end testing of server-side payment verification, idempotency, and refunds without coupling to an unchosen vendor.
+
+
+## ADR-006: Reserved URL Roots & Consistent Portal Menu Filtering
+- **Date**: 2026-12-16
+- **Status**: Accepted
+- **Decision**:
+  - Keep CMS pages at root URLs (`/about`) protected by `RESERVED_CMS_SLUGS` on both the CMS form and the RBAC Pages form (seeds exempt).
+  - Customer header displays public pages with `showInNav = true` only; private customer pages (`portal.customer.access` + `showInNav = true`) are loaded dynamically into `UserMenu` and `MobileNav`.
+  - Admin and Staff sidebars filter by `showInNav` and explicit portal nav permissions (`filterAccessiblePages` requires `navScopeKey` in `navPermissionCodes`) rather than URL prefix matching.
+- **Rationale**: Prevents CMS/UI-created pages from colliding with reserved system routes, honors `showInNav` consistently across all portals, and removes URL-prefix guessing.
+- **Alternatives Considered**: Moving CMS pages under a `/p/` prefix; adding a separate `portalScope` database column.

@@ -14,6 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import {
   Dialog,
@@ -285,11 +286,12 @@ export function PermissionsTab({
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="perm-desc">Description</Label>
-              <Input
+              <Textarea
                 id="perm-desc"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Optional description"
+                rows={3}
               />
             </div>
           </div>

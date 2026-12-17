@@ -38,6 +38,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -164,6 +165,18 @@ export function PagesTab({
     useState<string>(NO_PERMISSION_VALUE);
   const [parentIds, setParentIds] = useState<number[]>([]);
   const [selectedRoleIds, setSelectedRoleIds] = useState<number[]>([]);
+
+  const handleRequiredPermissionChange = (val: string | null) => {
+    const nextValue = val ?? NO_PERMISSION_VALUE;
+    setRequiredPermissionId(nextValue);
+    if (nextValue === NO_PERMISSION_VALUE) {
+      setSelectedRoleIds([]);
+      return;
+    }
+    const permId = Number(nextValue);
+    const matchingPage = pages.find((p) => p.requiredPermissionId === permId);
+    setSelectedRoleIds(matchingPage ? matchingPage.roleIds : []);
+  };
 
   const openCreatePageDialog = () => {
     setEditingPage(null);
@@ -586,9 +599,7 @@ export function PagesTab({
                 <Label htmlFor="page-perm">Required Permission</Label>
                 <Select
                   value={requiredPermissionId}
-                  onValueChange={(val) =>
-                    setRequiredPermissionId(val ?? NO_PERMISSION_VALUE)
-                  }
+                  onValueChange={handleRequiredPermissionChange}
                 >
                   <SelectTrigger id="page-perm" className="w-full">
                     <SelectValue>{selectedPermLabel}</SelectValue>
@@ -634,11 +645,12 @@ export function PagesTab({
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="page-desc">Description</Label>
-                <Input
+                <Textarea
                   id="page-desc"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Optional description"
+                  rows={3}
                 />
               </div>
             </div>

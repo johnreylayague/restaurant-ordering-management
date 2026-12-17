@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveSafeNextPath } from "@/features/authentication/utils/safe-next-path";
+import { resolveSafeNextPath } from "@/features/authentication/utils/safe-next-path.utils";
 
 describe("resolveSafeNextPath", () => {
   it("allows valid same-portal paths including query strings", () => {

@@ -31,7 +31,7 @@ vi.mock("next/navigation", () => ({
   notFound: mockNotFound,
 }));
 
-import { requireActivePage } from "@/features/authentication/services/rbac";
+import { requireActivePage } from "@/features/authentication/services/access-control.service";
 
 describe("RBAC Page Guards", () => {
   beforeEach(() => {

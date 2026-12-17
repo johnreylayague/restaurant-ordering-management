@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { redirectIfAuthenticated } from "@/features/authentication/services/rbac";
+import { redirectIfAuthenticated } from "@/features/authentication/services/access-control.service";
 import { SignInForm } from "@/features/authentication/components/sign-in-form";
 
 export const metadata: Metadata = {

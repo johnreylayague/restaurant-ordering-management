@@ -15,7 +15,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import type { NavTreeNode } from "@/features/rbac/services/evaluator";
+import type { NavTreeNode } from "@/features/rbac/services/access-evaluation.service";
 
 interface UserMenuProps {
   name: string;

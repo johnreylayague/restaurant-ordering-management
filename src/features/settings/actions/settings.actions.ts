@@ -3,9 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { PERMISSIONS } from "@/features/authentication/constants/permissions";
-import { assertPermission } from "@/features/authentication/services/rbac";
-import { recordAuditLog } from "@/features/authentication/services/audit";
+import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
+import { requirePermission } from "@/features/authentication/services/access-control.service";
+import { recordAuditLog } from "@/features/authentication/services/audit-log.service";
 
 const settingsSchema = z.object({
   taxRate: z.coerce.number().min(0).max(50),
@@ -17,7 +17,7 @@ const settingsSchema = z.object({
 export async function updateRestaurantSettingsAction(
   input: z.infer<typeof settingsSchema>,
 ) {
-  const userAccess = await assertPermission(PERMISSIONS.SETTINGS_MANAGE);
+  const userAccess = await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
   const parsed = settingsSchema.parse(input);
 
   await prisma.restaurantSettings.upsert({

@@ -7,7 +7,7 @@ import {
   buildIndentedParentOptions,
   getMaxParentDepth,
   type PageHierarchyItem,
-} from "@/features/rbac/services/page-hierarchy.utils";
+} from "@/features/rbac/utils/page-hierarchy.utils";
 
 interface PageParentSelectProps {
   id?: string;
@@ -72,7 +72,7 @@ export function PageParentSelect({
                 disabled={disabled}
               />
               <span>
-                {option.depth > 0 ? `${"— ".repeat(option.depth)}` : ""}
+                {option.depth > 0 ? `${"â€” ".repeat(option.depth)}` : ""}
                 {option.displayName}{" "}
                 <span className="font-mono text-xs text-muted-foreground">
                   ({option.pathPattern})

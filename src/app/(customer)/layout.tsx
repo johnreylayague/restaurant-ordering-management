@@ -6,8 +6,8 @@ import { ModeToggle } from "@/components/shared/mode-toggle";
 import {
   PERMISSIONS,
   hasAnyPermission,
-} from "@/features/authentication/constants/permissions";
-import { getCurrentUserAccess } from "@/features/authentication/services/rbac";
+} from "@/features/authentication/constants/permissions.constants";
+import { getCurrentUserAccess } from "@/features/authentication/services/access-control.service";
 import { UserMenu } from "@/features/authentication/components/user-menu";
 import { CustomerNav } from "@/features/navigation/components/customer-nav";
 import { MobileNav } from "@/features/navigation/components/mobile-nav";
@@ -89,8 +89,8 @@ export default async function CustomerLayout({
 
       <footer className="border-t bg-muted/30">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:px-6">
-          <p>© {new Date().getFullYear()} Kusina Central. All rights reserved.</p>
-          <p>Prices in Philippine Peso (₱ PHP) • Delivery, Pickup &amp; Dine-in</p>
+          <p>Â© {new Date().getFullYear()} Kusina Central. All rights reserved.</p>
+          <p>Prices in Philippine Peso (â‚± PHP) â€¢ Delivery, Pickup &amp; Dine-in</p>
         </div>
       </footer>
     </div>

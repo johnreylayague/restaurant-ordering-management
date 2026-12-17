@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import {
   getCurrentUserAccess,
   requireActivePage,
-} from "@/features/authentication/services/rbac";
+} from "@/features/authentication/services/access-control.service";
 import { listActiveCategoriesWithProducts } from "@/features/menu/services/menu.service";
 import { CustomerMenuClient } from "@/features/menu/components/customer-menu-client";
 import { PageHeader } from "@/components/shared/page-header";

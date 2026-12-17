@@ -1,7 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { PERMISSIONS } from "@/features/authentication/constants/permissions";
-import { requirePermissionOrRedirect } from "@/features/authentication/services/rbac";
+import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
+import { requirePermissionOrRedirect } from "@/features/authentication/services/access-control.service";
 import { PageHeader } from "@/components/shared/page-header";
 import { InventoryManager } from "@/features/inventory/components/inventory-manager";
 import { PaginationControls } from "@/components/shared/pagination-controls";
@@ -14,13 +14,13 @@ import {
 
 const INVENTORY_UNITS = ["G", "KG", "ML", "L", "PCS"] as const;
 
-interface AdminInventoryPageProps {
+interface StaffInventoryPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-export default async function AdminInventoryPage({
+export default async function StaffInventoryPage({
   searchParams,
-}: AdminInventoryPageProps) {
+}: StaffInventoryPageProps) {
   await requirePermissionOrRedirect(
     PERMISSIONS.INVENTORY_VIEW,
     "/staff/inventory",

@@ -1,7 +1,7 @@
 import "server-only";
 import type { OrderStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { assertOrderStatusTransition } from "@/features/orders/services/state-machine";
+import { validateOrderStatusTransition } from "@/features/orders/services/order-state-machine.service";
 import {
   commitOrderStock,
   releaseOrderStock,
@@ -20,7 +20,7 @@ export async function transitionOrderStatus(params: {
       throw new Error("Order not found.");
     }
 
-    assertOrderStatusTransition(order.status, params.toStatus);
+    validateOrderStatusTransition(order.status, params.toStatus);
 
     if (params.toStatus === "ACCEPTED") {
       await reserveStockForOrder(tx, order.id);

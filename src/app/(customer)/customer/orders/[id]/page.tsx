@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import {
   requireActivePage,
   requireAuthenticatedUserAccess,
-} from "@/features/authentication/services/rbac";
+} from "@/features/authentication/services/access-control.service";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { buttonVariants } from "@/components/ui/button";

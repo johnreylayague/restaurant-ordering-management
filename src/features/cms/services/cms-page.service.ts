@@ -4,12 +4,12 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import type { CmsPageValidatedInput } from "@/features/cms/schemas/cms-page.schema";
 import {
-  assertPageHasNoChildren,
-  assertValidPageParents,
-} from "@/features/rbac/services/page-hierarchy";
-import type { PageHierarchyItem } from "@/features/rbac/services/page-hierarchy.utils";
+  ensurePageHasNoChildren,
+  validatePageParents,
+} from "@/features/rbac/services/page-hierarchy.service";
+import type { PageHierarchyItem } from "@/features/rbac/utils/page-hierarchy.utils";
 
-function toCmsPathPattern(slug: string): string {
+function buildCmsPathPattern(slug: string): string {
   return `/${slug}`;
 }
 
@@ -211,7 +211,7 @@ export const getPublishedCmsPageBySlug = cache(
   async (slug: string): Promise<CmsPageRecord | null> => {
     const page = await prisma.page.findUnique({
       where: {
-        pathPattern: toCmsPathPattern(slug),
+        pathPattern: buildCmsPathPattern(slug),
       },
       include: {
         cmsPage: true,
@@ -269,11 +269,11 @@ export async function createCmsPage(
   input: CmsPageValidatedInput,
   actorUserId: string,
 ): Promise<CmsPageRecord> {
-  const pathPattern = toCmsPathPattern(input.slug);
+  const pathPattern = buildCmsPathPattern(input.slug);
 
   try {
     return await prisma.$transaction(async (tx) => {
-      const validParentIds = await assertValidPageParents(tx, {
+      const validParentIds = await validatePageParents(tx, {
         parentIds: input.parentIds,
       });
 
@@ -369,14 +369,14 @@ export async function updateCmsPage(
   }
 
   const previousSlug = extractSlugFromPathPattern(existing.page.pathPattern);
-  const pathPattern = toCmsPathPattern(input.slug);
+  const pathPattern = buildCmsPathPattern(input.slug);
   const publishedAt = input.isActive
     ? (existing.publishedAt ?? new Date())
     : null;
 
   try {
     return await prisma.$transaction(async (tx) => {
-      const validParentIds = await assertValidPageParents(tx, {
+      const validParentIds = await validatePageParents(tx, {
         pageId: existing.pageId,
         parentIds: input.parentIds,
       });
@@ -475,7 +475,7 @@ export async function deleteCmsPage(id: string, actorUserId: string) {
   const slug = extractSlugFromPathPattern(existing.page.pathPattern);
 
   return prisma.$transaction(async (tx) => {
-    await assertPageHasNoChildren(tx, existing.pageId);
+    await ensurePageHasNoChildren(tx, existing.pageId);
     await tx.page.delete({ where: { id: existing.pageId } });
 
     await tx.auditLog.create({

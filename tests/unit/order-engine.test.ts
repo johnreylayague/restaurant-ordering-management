@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-import { calculateOrderPricing } from "@/features/orders/services/pricing";
+import { calculateOrderPricing } from "@/features/orders/services/order-pricing.service";
 import {
-  assertOrderStatusTransition,
+  validateOrderStatusTransition,
   canTransitionOrderStatus,
-} from "@/features/orders/services/state-machine";
-import { PlaceholderOnlinePaymentProvider } from "@/features/payments/providers/placeholder-provider";
+} from "@/features/orders/services/order-state-machine.service";
+import { PlaceholderOnlinePaymentProvider } from "@/features/payments/providers/placeholder-payment.provider";
 
 describe("Server-side PHP order pricing engine", () => {
   it("computes VAT-inclusive 12% Philippine pricing with delivery fee", () => {
@@ -69,7 +69,7 @@ describe("Order status state machine", () => {
 
   it("blocks invalid backward or terminal transitions", () => {
     expect(canTransitionOrderStatus("COMPLETED", "PENDING")).toBe(false);
-    expect(() => assertOrderStatusTransition("REJECTED", "ACCEPTED")).toThrow(
+    expect(() => validateOrderStatusTransition("REJECTED", "ACCEPTED")).toThrow(
       /INVALID_TRANSITION/,
     );
   });

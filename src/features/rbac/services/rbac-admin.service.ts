@@ -4,9 +4,9 @@ import { hashPassword } from "better-auth/crypto";
 import { formatReservedRouteError } from "@/features/cms/schemas/cms-page.schema";
 import { isReservedPagePath } from "@/features/rbac/schemas/rbac.schema";
 import {
-  assertPageHasNoChildren,
-  assertValidPageParents,
-} from "@/features/rbac/services/page-hierarchy";
+  ensurePageHasNoChildren,
+  validatePageParents,
+} from "@/features/rbac/services/page-hierarchy.service";
 import { prisma } from "@/lib/prisma";
 import {
   buildPaginatedResult,
@@ -28,7 +28,7 @@ import {
   hasActiveRbacManager,
   validateRolePermissionsUpdate,
   validateUserAccessUpdate,
-} from "@/features/rbac/services/policy";
+} from "@/features/rbac/services/rbac-guard.service";
 import {
   RBAC_TABS,
   type CreateGroupInput,
@@ -946,7 +946,7 @@ async function syncPagePermissionRoles(
 
 export async function createPage(actorId: string, input: CreatePageInput) {
   return prisma.$transaction(async (tx) => {
-    const validParentIds = await assertValidPageParents(tx, {
+    const validParentIds = await validatePageParents(tx, {
       parentIds: input.parentIds,
     });
 
@@ -1003,7 +1003,7 @@ export async function updatePage(actorId: string, input: UpdatePageInput) {
       throw new Error(formatReservedRouteError(input.pathPattern));
     }
 
-    const validParentIds = await assertValidPageParents(tx, {
+    const validParentIds = await validatePageParents(tx, {
       pageId: input.id,
       parentIds: input.parentIds,
     });
@@ -1050,7 +1050,7 @@ export async function updatePage(actorId: string, input: UpdatePageInput) {
 export async function deletePage(actorId: string, id: number) {
   return prisma.$transaction(async (tx) => {
     const existing = await tx.page.findUniqueOrThrow({ where: { id } });
-    await assertPageHasNoChildren(tx, id);
+    await ensurePageHasNoChildren(tx, id);
     await tx.page.delete({ where: { id } });
     await tx.auditLog.create({
       data: {

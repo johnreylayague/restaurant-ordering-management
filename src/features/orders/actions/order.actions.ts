@@ -4,13 +4,13 @@ import { randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
-import { PERMISSIONS } from "@/features/authentication/constants/permissions";
+import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
 import {
-  assertPermission,
+  requirePermission,
   getCurrentUserAccess,
-} from "@/features/authentication/services/rbac";
-import { recordAuditLog } from "@/features/authentication/services/audit";
-import { createOrder } from "@/features/orders/services/order-engine";
+} from "@/features/authentication/services/access-control.service";
+import { recordAuditLog } from "@/features/authentication/services/audit-log.service";
+import { createOrder } from "@/features/orders/services/order.service";
 import {
   initiateAndVerifyPlaceholderOnlinePayment,
   recordCashPayment,
@@ -104,7 +104,7 @@ export async function placeCustomerOrderAction(input: CustomerCheckoutInput) {
 }
 
 export async function placePosOrderAction(input: PosOrderInput) {
-  const userAccess = await assertPermission(PERMISSIONS.POS_VIEW);
+  const userAccess = await requirePermission(PERMISSIONS.POS_VIEW);
   const parsed = posOrderSchema.parse(input);
 
   const deliveryAddressSnapshot =

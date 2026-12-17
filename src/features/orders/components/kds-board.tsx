@@ -4,7 +4,7 @@ import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { LuChefHat, LuCheck, LuFlame } from "react-icons/lu";
 import { toast } from "sonner";
-import { transitionOrderStatusAction } from "@/features/orders/actions/lifecycle.actions";
+import { transitionOrderStatusAction } from "@/features/orders/actions/order-lifecycle.actions";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -36,7 +36,7 @@ export function KdsBoard({ tickets }: { tickets: KdsTicket[] }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
-  function advance(orderId: number, toStatus: "PREPARING" | "READY") {
+  function advanceOrderStatus(orderId: number, toStatus: "PREPARING" | "READY") {
     startTransition(async () => {
       try {
         await transitionOrderStatusAction({ orderId, toStatus });
@@ -106,7 +106,7 @@ export function KdsBoard({ tickets }: { tickets: KdsTicket[] }) {
               <Button
                 className="w-full"
                 disabled={isPending}
-                onClick={() => advance(ticket.id, "PREPARING")}
+                onClick={() => advanceOrderStatus(ticket.id, "PREPARING")}
               >
                 <LuFlame className="mr-1.5 h-4 w-4" aria-hidden="true" />
                 Start Preparing
@@ -116,7 +116,7 @@ export function KdsBoard({ tickets }: { tickets: KdsTicket[] }) {
               <Button
                 className="w-full"
                 disabled={isPending}
-                onClick={() => advance(ticket.id, "READY")}
+                onClick={() => advanceOrderStatus(ticket.id, "READY")}
               >
                 <LuCheck className="mr-1.5 h-4 w-4" aria-hidden="true" />
                 Mark Ready

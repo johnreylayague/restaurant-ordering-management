@@ -1,6 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
-import { recordAuditLog } from "@/features/authentication/services/audit";
+import { recordAuditLog } from "@/features/authentication/services/audit-log.service";
 
 export async function openDiningSession(params: {
   diningTableId: number;

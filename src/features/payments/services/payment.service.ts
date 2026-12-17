@@ -1,7 +1,7 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
-import { onlinePaymentProvider } from "@/features/payments/providers/placeholder-provider";
-import { recordAuditLog } from "@/features/authentication/services/audit";
+import { onlinePaymentProvider } from "@/features/payments/providers/placeholder-payment.provider";
+import { recordAuditLog } from "@/features/authentication/services/audit-log.service";
 
 export async function recordCashPayment(params: {
   orderId: number;

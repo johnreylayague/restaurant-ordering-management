@@ -4,9 +4,9 @@ import { revalidatePath } from "next/cache";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
-import { PERMISSIONS } from "@/features/authentication/constants/permissions";
-import { assertPermission } from "@/features/authentication/services/rbac";
-import { recordAuditLog } from "@/features/authentication/services/audit";
+import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
+import { requirePermission } from "@/features/authentication/services/access-control.service";
+import { recordAuditLog } from "@/features/authentication/services/audit-log.service";
 import {
   categorySchema,
   productSchema,
@@ -21,7 +21,7 @@ import {
   type AddonInput,
 } from "@/features/menu/schemas/menu.schema";
 
-function handleMenuMutationError(error: unknown, context: string): never {
+function throwMenuMutationError(error: unknown, context: string): never {
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
     if (error.code === "P2002") {
       throw new Error("A record with this unique value already exists.");
@@ -38,7 +38,7 @@ function handleMenuMutationError(error: unknown, context: string): never {
 }
 
 export async function createCategoryAction(input: CategoryInput) {
-  const userAccess = await assertPermission(PERMISSIONS.MENU_MANAGE);
+  const userAccess = await requirePermission(PERMISSIONS.MENU_MANAGE);
   const parsed = categorySchema.parse(input);
 
   let category;
@@ -53,7 +53,7 @@ export async function createCategoryAction(input: CategoryInput) {
       },
     });
   } catch (error) {
-    handleMenuMutationError(error, "createCategoryAction");
+    throwMenuMutationError(error, "createCategoryAction");
   }
 
   await recordAuditLog({
@@ -70,7 +70,7 @@ export async function createCategoryAction(input: CategoryInput) {
 }
 
 export async function createProductAction(input: ProductInput) {
-  const userAccess = await assertPermission(PERMISSIONS.MENU_MANAGE);
+  const userAccess = await requirePermission(PERMISSIONS.MENU_MANAGE);
   const parsed = productSchema.parse(input);
 
   let product;
@@ -89,7 +89,7 @@ export async function createProductAction(input: ProductInput) {
       },
     });
   } catch (error) {
-    handleMenuMutationError(error, "createProductAction");
+    throwMenuMutationError(error, "createProductAction");
   }
 
   await recordAuditLog({
@@ -111,7 +111,7 @@ export async function toggleProductAvailabilityAction(
 ): Promise<{ ok: boolean; error?: string }> {
   let userAccess;
   try {
-    userAccess = await assertPermission(PERMISSIONS.MENU_MANAGE);
+    userAccess = await requirePermission(PERMISSIONS.MENU_MANAGE);
   } catch (err) {
     if (err instanceof Error && err.message.startsWith("FORBIDDEN:")) {
       return {
@@ -138,7 +138,7 @@ export async function toggleProductAvailabilityAction(
       data: { isAvailable: parsed.isAvailable },
     });
   } catch (error) {
-    handleMenuMutationError(error, "toggleProductAvailabilityAction");
+    throwMenuMutationError(error, "toggleProductAvailabilityAction");
   }
 
   await recordAuditLog({
@@ -155,7 +155,7 @@ export async function toggleProductAvailabilityAction(
 }
 
 export async function createVariantAction(input: VariantInput) {
-  const userAccess = await assertPermission(PERMISSIONS.MENU_MANAGE);
+  const userAccess = await requirePermission(PERMISSIONS.MENU_MANAGE);
   const parsed = variantSchema.parse(input);
 
   let variant;
@@ -171,7 +171,7 @@ export async function createVariantAction(input: VariantInput) {
       },
     });
   } catch (error) {
-    handleMenuMutationError(error, "createVariantAction");
+    throwMenuMutationError(error, "createVariantAction");
   }
 
   await recordAuditLog({
@@ -188,14 +188,14 @@ export async function createVariantAction(input: VariantInput) {
 }
 
 export async function createAddonGroupAction(input: AddonGroupInput) {
-  const userAccess = await assertPermission(PERMISSIONS.MENU_MANAGE);
+  const userAccess = await requirePermission(PERMISSIONS.MENU_MANAGE);
   const parsed = addonGroupSchema.parse(input);
 
   let group;
   try {
     group = await prisma.addonGroup.create({ data: parsed });
   } catch (error) {
-    handleMenuMutationError(error, "createAddonGroupAction");
+    throwMenuMutationError(error, "createAddonGroupAction");
   }
 
   await recordAuditLog({
@@ -211,14 +211,14 @@ export async function createAddonGroupAction(input: AddonGroupInput) {
 }
 
 export async function createAddonAction(input: AddonInput) {
-  const userAccess = await assertPermission(PERMISSIONS.MENU_MANAGE);
+  const userAccess = await requirePermission(PERMISSIONS.MENU_MANAGE);
   const parsed = addonSchema.parse(input);
 
   let addon;
   try {
     addon = await prisma.addon.create({ data: parsed });
   } catch (error) {
-    handleMenuMutationError(error, "createAddonAction");
+    throwMenuMutationError(error, "createAddonAction");
   }
 
   await recordAuditLog({

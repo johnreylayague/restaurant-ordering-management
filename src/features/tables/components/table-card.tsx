@@ -37,7 +37,7 @@ export function TableCard({
 }) {
   const [isPending, startTransition] = useTransition();
 
-  function handleOpen() {
+  function handleOpenSession() {
     startTransition(async () => {
       try {
         await openDiningSessionAction({
@@ -51,7 +51,7 @@ export function TableCard({
     });
   }
 
-  function handleClose(sessionId: number) {
+  function handleCloseSession(sessionId: number) {
     startTransition(async () => {
       try {
         await closeDiningSessionAction({ diningSessionId: sessionId });
@@ -89,7 +89,7 @@ export function TableCard({
               variant="outline"
               className="w-full"
               disabled={isPending}
-              onClick={() => handleClose(table.openSessionId!)}
+              onClick={() => handleCloseSession(table.openSessionId!)}
             >
               <LuDoorClosed className="mr-1.5 h-4 w-4" aria-hidden="true" />
               {isPending ? "Closing..." : "Close Session"}
@@ -99,7 +99,7 @@ export function TableCard({
               size="sm"
               className="w-full"
               disabled={isPending}
-              onClick={handleOpen}
+              onClick={handleOpenSession}
             >
               <LuDoorOpen className="mr-1.5 h-4 w-4" aria-hidden="true" />
               {isPending ? "Opening..." : "Open Session"}

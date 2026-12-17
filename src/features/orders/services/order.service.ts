@@ -2,7 +2,7 @@ import "server-only";
 import { randomBytes } from "crypto";
 import type { FulfillmentType, OrderSource } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { calculateOrderPricing } from "@/features/orders/services/pricing";
+import { calculateOrderPricing } from "@/features/orders/services/order-pricing.service";
 
 export interface CreateOrderItemRequest {
   productId: number;

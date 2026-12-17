@@ -31,7 +31,7 @@ export function PageSizeSelect({
     ? optionStrings
     : [...optionStrings, currentValue].sort((a, b) => Number(a) - Number(b));
 
-  function handleChange(value: string | null) {
+  function handlePageSizeChange(value: string | null) {
     if (!value) return;
     const nextSize = value === "all" ? "all" : Number(value);
     const href = buildPageHref(pathname, searchParams, 1, nextSize);
@@ -47,7 +47,7 @@ export function PageSizeSelect({
       <span className="text-sm text-muted-foreground">Rows per page</span>
       <Select
         value={currentValue}
-        onValueChange={handleChange}
+        onValueChange={handlePageSizeChange}
         disabled={isPending}
       >
         <SelectTrigger

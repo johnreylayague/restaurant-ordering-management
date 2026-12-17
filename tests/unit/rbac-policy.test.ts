@@ -15,7 +15,7 @@ import {
   ensureRoleCanBeDeleted,
   ensureRoleCanBeUpdated,
   evaluateUserAccessLockout,
-} from "@/features/rbac/services/policy";
+} from "@/features/rbac/services/rbac-guard.service";
 
 describe("RBAC Policy Guards", () => {
   it("protects system roles from deletion and slug renaming", () => {

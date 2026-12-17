@@ -5,7 +5,7 @@ import {
   getPublicPages,
   getUserAccessiblePages,
   type NavTreeNode,
-} from "@/features/rbac/services/evaluator";
+} from "@/features/rbac/services/access-evaluation.service";
 
 export const getCustomerNavTree = cache(async (): Promise<NavTreeNode[]> => {
   const publicPages = await getPublicPages();

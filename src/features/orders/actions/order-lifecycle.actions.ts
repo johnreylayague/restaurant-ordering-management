@@ -5,9 +5,9 @@ import { z } from "zod";
 import {
   PERMISSIONS,
   hasAnyPermission,
-} from "@/features/authentication/constants/permissions";
-import { getCurrentUserAccess } from "@/features/authentication/services/rbac";
-import { recordAuditLog } from "@/features/authentication/services/audit";
+} from "@/features/authentication/constants/permissions.constants";
+import { getCurrentUserAccess } from "@/features/authentication/services/access-control.service";
+import { recordAuditLog } from "@/features/authentication/services/audit-log.service";
 import { transitionOrderStatus } from "@/features/orders/services/order-lifecycle.service";
 
 const transitionSchema = z.object({

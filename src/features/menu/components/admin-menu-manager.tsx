@@ -88,7 +88,7 @@ interface AdminMenuManagerProps {
   addonGroups: AdminAddonGroup[];
 }
 
-function slugify(value: string): string {
+function formatCategorySlug(value: string): string {
   return value
     .toLowerCase()
     .trim()
@@ -143,7 +143,7 @@ export function AdminMenuManager({
       try {
         await createCategoryAction({
           name: catName,
-          slug: catSlug || slugify(catName),
+          slug: catSlug || formatCategorySlug(catName),
           description: catDesc || null,
           sortOrder: categories.length,
           isActive: true,
@@ -167,7 +167,7 @@ export function AdminMenuManager({
         await createProductAction({
           categoryId: Number(prodCategoryId || categories[0]?.id || 0),
           name: prodName,
-          slug: prodSlug || slugify(prodName),
+          slug: prodSlug || formatCategorySlug(prodName),
           basePrice: Number(prodPrice),
           prepTimeMinutes: Number(prodPrep),
           isAvailable: true,
@@ -287,7 +287,7 @@ export function AdminMenuManager({
                   value={catName}
                   onChange={(e) => {
                     setCatName(e.target.value);
-                    setCatSlug(slugify(e.target.value));
+                    setCatSlug(formatCategorySlug(e.target.value));
                   }}
                   placeholder="e.g., Silog Meals"
                 />
@@ -367,7 +367,7 @@ export function AdminMenuManager({
                   value={prodName}
                   onChange={(e) => {
                     setProdName(e.target.value);
-                    setProdSlug(slugify(e.target.value));
+                    setProdSlug(formatCategorySlug(e.target.value));
                   }}
                   placeholder="e.g., Pork Sisig"
                 />

@@ -1,8 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { PERMISSIONS } from "@/features/authentication/constants/permissions";
-import { assertPermission } from "@/features/authentication/services/rbac";
+import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
+import { requirePermission } from "@/features/authentication/services/access-control.service";
 import {
   cmsPageIdSchema,
   cmsPageInputSchema,
@@ -17,7 +17,7 @@ import {
 import {
   InvalidPageParentError,
   PageHasChildrenError,
-} from "@/features/rbac/services/page-hierarchy";
+} from "@/features/rbac/services/page-hierarchy.service";
 
 export interface CmsPageActionResult {
   success: boolean;
@@ -41,7 +41,7 @@ function revalidateCmsRoutes(slugs: string[]) {
 export async function createCmsPageAction(
   input: CmsPageFormValues,
 ): Promise<CmsPageActionResult> {
-  const userAccess = await assertPermission(PERMISSIONS.CMS_MANAGE);
+  const userAccess = await requirePermission(PERMISSIONS.CMS_MANAGE);
 
   const parsed = cmsPageInputSchema.safeParse(input);
   if (!parsed.success) {
@@ -86,7 +86,7 @@ export async function updateCmsPageAction(
   id: string,
   input: CmsPageFormValues,
 ): Promise<CmsPageActionResult> {
-  const userAccess = await assertPermission(PERMISSIONS.CMS_MANAGE);
+  const userAccess = await requirePermission(PERMISSIONS.CMS_MANAGE);
 
   const parsedId = cmsPageIdSchema.safeParse(id);
   if (!parsedId.success) {
@@ -144,7 +144,7 @@ export async function updateCmsPageAction(
 export async function deleteCmsPageAction(
   id: string,
 ): Promise<CmsPageActionResult> {
-  const userAccess = await assertPermission(PERMISSIONS.CMS_DELETE);
+  const userAccess = await requirePermission(PERMISSIONS.CMS_DELETE);
 
   const parsedId = cmsPageIdSchema.safeParse(id);
   if (!parsedId.success) {

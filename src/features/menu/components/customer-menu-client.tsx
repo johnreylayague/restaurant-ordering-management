@@ -153,7 +153,7 @@ export function CustomerMenuClient({
     [cart],
   );
 
-  function openCustomize(product: CustomerMenuProduct) {
+  function openProductCustomizer(product: CustomerMenuProduct) {
     setSelectedProduct(product);
     setSelectedVariantId(product.variants[0]?.id ? String(product.variants[0].id) : "");
     setSelectedAddonIds([]);
@@ -169,7 +169,7 @@ export function CustomerMenuClient({
     );
   }
 
-  function addToCart() {
+  function addProductToCart() {
     if (!selectedProduct) return;
     const variant = selectedProduct.variants.find(
       (v) => String(v.id) === selectedVariantId,
@@ -218,7 +218,7 @@ export function CustomerMenuClient({
     setSelectedProduct(null);
   }
 
-  function updateQty(key: string, delta: number) {
+  function updateCartItemQuantity(key: string, delta: number) {
     setCart((prev) =>
       prev
         .map((item) =>
@@ -230,7 +230,7 @@ export function CustomerMenuClient({
     );
   }
 
-  function removeItem(key: string) {
+  function removeCartItem(key: string) {
     setCart((prev) => prev.filter((item) => item.key !== key));
   }
 
@@ -344,7 +344,7 @@ export function CustomerMenuClient({
                           </span>
                           <Button
                             size="sm"
-                            onClick={() => openCustomize(product)}
+                            onClick={() => openProductCustomizer(product)}
                           >
                             <LuPlus className="mr-1.5 h-4 w-4" aria-hidden="true" />
                             Add
@@ -405,7 +405,7 @@ export function CustomerMenuClient({
                         size="icon"
                         variant="outline"
                         className="h-7 w-7"
-                        onClick={() => updateQty(item.key, -1)}
+                        onClick={() => updateCartItemQuantity(item.key, -1)}
                         aria-label={`Decrease quantity for ${item.productName}`}
                       >
                         <LuMinus className="h-3 w-3" aria-hidden="true" />
@@ -417,7 +417,7 @@ export function CustomerMenuClient({
                         size="icon"
                         variant="outline"
                         className="h-7 w-7"
-                        onClick={() => updateQty(item.key, 1)}
+                        onClick={() => updateCartItemQuantity(item.key, 1)}
                         aria-label={`Increase quantity for ${item.productName}`}
                       >
                         <LuPlus className="h-3 w-3" aria-hidden="true" />
@@ -426,7 +426,7 @@ export function CustomerMenuClient({
                         size="icon"
                         variant="ghost"
                         className="h-7 w-7"
-                        onClick={() => removeItem(item.key)}
+                        onClick={() => removeCartItem(item.key)}
                         aria-label={`Remove ${item.productName}`}
                       >
                         <LuTrash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -710,7 +710,7 @@ export function CustomerMenuClient({
                 </div>
               </div>
               <DialogFooter>
-                <Button onClick={addToCart}>Add to Cart</Button>
+                <Button onClick={addProductToCart}>Add to Cart</Button>
               </DialogFooter>
             </>
           )}

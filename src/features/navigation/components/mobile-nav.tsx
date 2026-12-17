@@ -12,7 +12,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import type { NavTreeNode } from "@/features/rbac/services/evaluator";
+import type { NavTreeNode } from "@/features/rbac/services/access-evaluation.service";
 import { cn } from "@/lib/utils";
 
 interface MobileNavProps {
@@ -105,7 +105,7 @@ export function MobileNav({
   const [open, setOpen] = useState(false);
   const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set());
 
-  const toggleExpand = (id: number) => {
+  const toggleExpandedNavItem = (id: number) => {
     setExpandedIds((prev) => {
       const next = new Set(prev);
       if (next.has(id)) {
@@ -143,7 +143,7 @@ export function MobileNav({
                 depth={0}
                 pathname={pathname}
                 expandedIds={expandedIds}
-                onToggle={toggleExpand}
+                onToggle={toggleExpandedNavItem}
                 onNavigate={() => setOpen(false)}
               />
             ) : (
@@ -161,7 +161,7 @@ export function MobileNav({
                   depth={0}
                   pathname={pathname}
                   expandedIds={expandedIds}
-                  onToggle={toggleExpand}
+                  onToggle={toggleExpandedNavItem}
                   onNavigate={() => setOpen(false)}
                 />
               </div>

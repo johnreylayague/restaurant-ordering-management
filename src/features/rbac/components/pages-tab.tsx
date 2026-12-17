@@ -165,7 +165,7 @@ export function PagesTab({
   const [parentIds, setParentIds] = useState<number[]>([]);
   const [selectedRoleIds, setSelectedRoleIds] = useState<number[]>([]);
 
-  const openCreate = () => {
+  const openCreatePageDialog = () => {
     setEditingPage(null);
     setPathPattern("");
     setDisplayName("");
@@ -181,7 +181,7 @@ export function PagesTab({
     setDialogOpen(true);
   };
 
-  const openEdit = (p: RbacDashboardData["pages"][number]) => {
+  const openEditPageDialog = (p: RbacDashboardData["pages"][number]) => {
     setEditingPage(p);
     setPathPattern(p.pathPattern);
     setDisplayName(p.displayName);
@@ -205,7 +205,7 @@ export function PagesTab({
     );
   };
 
-  const handleSave = () => {
+  const handleSavePage = () => {
     startTransition(async () => {
       const payload = {
         pathPattern,
@@ -238,7 +238,7 @@ export function PagesTab({
     });
   };
 
-  const confirmDelete = () => {
+  const confirmDeletePage = () => {
     if (!deletingPage) return;
     const target = deletingPage;
     startTransition(async () => {
@@ -286,7 +286,7 @@ export function PagesTab({
           </div>
         </div>
         {canCreate && (
-          <Button onClick={openCreate} disabled={isPending}>
+          <Button onClick={openCreatePageDialog} disabled={isPending}>
             <LuPlus className="mr-1.5 h-4 w-4" aria-hidden="true" />
             New Page
           </Button>
@@ -494,7 +494,7 @@ export function PagesTab({
                           <Button
                             variant="outline"
                             size="sm"
-                            onClick={() => openEdit(p)}
+                            onClick={() => openEditPageDialog(p)}
                             disabled={isPending}
                           >
                             <LuPencil className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
@@ -706,7 +706,7 @@ export function PagesTab({
             >
               Cancel
             </Button>
-            <Button onClick={handleSave} disabled={isPending}>
+            <Button onClick={handleSavePage} disabled={isPending}>
               {isPending ? "Saving..." : "Save Page"}
             </Button>
           </DialogFooter>
@@ -737,7 +737,7 @@ export function PagesTab({
             </Button>
             <Button
               variant="destructive"
-              onClick={confirmDelete}
+              onClick={confirmDeletePage}
               disabled={isPending}
             >
               {isPending ? "Deleting..." : "Confirm Delete"}

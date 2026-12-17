@@ -11,7 +11,7 @@ import {
   LuShield,
   LuTrash2,
 } from "react-icons/lu";
-import { PERMISSION_SCOPE_GROUPS } from "@/features/authentication/constants/permissions";
+import { PERMISSION_SCOPE_GROUPS } from "@/features/authentication/constants/permissions.constants";
 import type { RbacDashboardData } from "@/features/rbac/services/rbac-admin.service";
 import type { PaginationMeta } from "@/lib/pagination";
 import {
@@ -248,7 +248,7 @@ export function RolesTab({
     });
   };
 
-  const openCreate = () => {
+  const openCreateRoleDialog = () => {
     setEditingRole(null);
     setName("");
     setSlug("");
@@ -258,7 +258,7 @@ export function RolesTab({
     setDialogOpen(true);
   };
 
-  const openEdit = (r: RbacDashboardData["roles"][number]) => {
+  const openEditRoleDialog = (r: RbacDashboardData["roles"][number]) => {
     setEditingRole(r);
     setName(r.name);
     setSlug(r.slug);
@@ -284,7 +284,7 @@ export function RolesTab({
     );
   };
 
-  const handleSave = () => {
+  const handleSaveRole = () => {
     startTransition(async () => {
       const res = editingRole
         ? await updateRoleAction({
@@ -313,7 +313,7 @@ export function RolesTab({
     });
   };
 
-  const confirmDelete = () => {
+  const confirmDeleteRole = () => {
     if (!deletingRole) return;
     const target = deletingRole;
     startTransition(async () => {
@@ -344,7 +344,7 @@ export function RolesTab({
           </div>
         </div>
         {canCreate && (
-          <Button onClick={openCreate} disabled={isPending}>
+          <Button onClick={openCreateRoleDialog} disabled={isPending}>
             <LuPlus className="mr-1.5 h-4 w-4" aria-hidden="true" />
             New Role
           </Button>
@@ -437,7 +437,7 @@ export function RolesTab({
                             <Button
                               variant="outline"
                               size="sm"
-                              onClick={() => openEdit(r)}
+                              onClick={() => openEditRoleDialog(r)}
                               disabled={isPending}
                             >
                               <LuPencil
@@ -564,7 +564,7 @@ export function RolesTab({
             >
               Cancel
             </Button>
-            <Button onClick={handleSave} disabled={isPending}>
+            <Button onClick={handleSaveRole} disabled={isPending}>
               {isPending ? "Saving..." : "Save Role"}
             </Button>
           </DialogFooter>
@@ -634,7 +634,7 @@ export function RolesTab({
             </Button>
             <Button
               variant="destructive"
-              onClick={confirmDelete}
+              onClick={confirmDeleteRole}
               disabled={isPending}
             >
               {isPending ? "Deleting..." : "Confirm Delete"}

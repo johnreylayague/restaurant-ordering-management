@@ -29,8 +29,8 @@ import { TableToolbar } from "@/components/shared/table-toolbar";
 import {
   hasPermission,
   PERMISSIONS,
-} from "@/features/authentication/constants/permissions";
-import { requirePermissionOrRedirect } from "@/features/authentication/services/rbac";
+} from "@/features/authentication/constants/permissions.constants";
+import { requirePermissionOrRedirect } from "@/features/authentication/services/access-control.service";
 import { CmsPageDeleteButton } from "@/features/cms/components/cms-page-delete-button";
 import { listCmsPages } from "@/features/cms/services/cms-page.service";
 import { parsePaginationParams, type PaginationMeta } from "@/lib/pagination";
@@ -199,7 +199,7 @@ export default async function AdminCmsPagesPage({
                           <div className="flex flex-wrap gap-1">
                             {item.parentNames.map((pn) => (
                               <Badge key={pn} variant="secondary" className="text-xs">
-                                ↳ {pn}
+                                â†³ {pn}
                               </Badge>
                             ))}
                           </div>

@@ -101,7 +101,7 @@ export function TableToolbar({
     });
   }
 
-  function handleClearAll() {
+  function handleClearAllFilters() {
     const next = new URLSearchParams(searchParams.toString());
     next.delete(searchParamKey);
     for (const f of filters) {
@@ -198,7 +198,7 @@ export function TableToolbar({
           type="button"
           variant="outline"
           size="sm"
-          onClick={handleClearAll}
+          onClick={handleClearAllFilters}
           className="h-8 border-destructive/40 bg-destructive/10 px-3 text-xs font-medium text-destructive hover:bg-destructive/20 hover:text-destructive"
         >
           <LuX className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />

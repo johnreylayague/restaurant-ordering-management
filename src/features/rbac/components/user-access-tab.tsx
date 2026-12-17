@@ -90,7 +90,7 @@ export function UserAccessTab({
   );
   const [generatedForEmail, setGeneratedForEmail] = useState<string>("");
 
-  const openCreate = () => {
+  const openCreateUserDialog = () => {
     setNewName("");
     setNewEmail("");
     setNewPassword("");
@@ -100,7 +100,7 @@ export function UserAccessTab({
     setCreateOpen(true);
   };
 
-  const openEdit = (u: RbacDashboardData["users"][number]) => {
+  const openEditUserAccessDialog = (u: RbacDashboardData["users"][number]) => {
     setEditingUser(u);
     setSelectedRoleIds(u.roleIds);
     setSelectedGroupIds(u.groupIds);
@@ -203,7 +203,7 @@ export function UserAccessTab({
           </div>
         </div>
         {canCreate && (
-          <Button onClick={openCreate} disabled={isPending}>
+          <Button onClick={openCreateUserDialog} disabled={isPending}>
             <LuUserPlus className="mr-1.5 h-4 w-4" aria-hidden="true" />
             New User
           </Button>
@@ -315,7 +315,7 @@ export function UserAccessTab({
                             <Button
                               variant="outline"
                               size="sm"
-                              onClick={() => openEdit(u)}
+                              onClick={() => openEditUserAccessDialog(u)}
                               disabled={isPending}
                             >
                               <LuPencil className="mr-1 h-3.5 w-3.5" aria-hidden="true" />

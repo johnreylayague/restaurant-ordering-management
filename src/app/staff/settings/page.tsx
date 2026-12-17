@@ -1,10 +1,10 @@
 import { prisma } from "@/lib/prisma";
-import { PERMISSIONS } from "@/features/authentication/constants/permissions";
-import { requirePermissionOrRedirect } from "@/features/authentication/services/rbac";
+import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
+import { requirePermissionOrRedirect } from "@/features/authentication/services/access-control.service";
 import { PageHeader } from "@/components/shared/page-header";
 import { SettingsForm } from "@/features/settings/components/settings-form";
 
-export default async function AdminSettingsPage() {
+export default async function StaffSettingsPage() {
   await requirePermissionOrRedirect(
     PERMISSIONS.SETTINGS_VIEW,
     "/staff/settings",

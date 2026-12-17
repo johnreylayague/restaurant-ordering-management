@@ -15,7 +15,7 @@ export class PageHasChildrenError extends Error {
   }
 }
 
-export async function assertValidPageParents(
+export async function validatePageParents(
   tx: Prisma.TransactionClient,
   params: {
     pageId?: number;
@@ -79,7 +79,7 @@ export async function assertValidPageParents(
   return uniqueParentIds;
 }
 
-export async function assertPageHasNoChildren(
+export async function ensurePageHasNoChildren(
   tx: Prisma.TransactionClient,
   pageId: number,
 ): Promise<void> {

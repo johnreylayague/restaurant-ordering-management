@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { NavTreeNode } from "@/features/rbac/services/evaluator";
+import type { NavTreeNode } from "@/features/rbac/services/access-evaluation.service";
 import { resolveSidebarNavIcon } from "@/components/shared/sidebar-nav-icons";
 import { cn } from "@/lib/utils";
 

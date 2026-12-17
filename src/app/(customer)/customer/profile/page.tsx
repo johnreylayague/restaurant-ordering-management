@@ -4,7 +4,7 @@ import { ROUTES } from "@/lib/constants/routes";
 import {
   requireActivePage,
   requireAuthenticatedUserAccess,
-} from "@/features/authentication/services/rbac";
+} from "@/features/authentication/services/access-control.service";
 import { PageHeader } from "@/components/shared/page-header";
 import { AddressManager } from "@/features/customers/components/address-manager";
 import { PaginationControls } from "@/components/shared/pagination-controls";

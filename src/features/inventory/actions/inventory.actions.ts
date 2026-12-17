@@ -3,10 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { PERMISSIONS } from "@/features/authentication/constants/permissions";
-import { assertPermission } from "@/features/authentication/services/rbac";
-import { recordAuditLog } from "@/features/authentication/services/audit";
-import { manualStockAdjustment } from "@/features/inventory/services/inventory.service";
+import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
+import { requirePermission } from "@/features/authentication/services/access-control.service";
+import { recordAuditLog } from "@/features/authentication/services/audit-log.service";
+import { adjustStockManually } from "@/features/inventory/services/inventory.service";
 
 const createInventoryItemSchema = z.object({
   name: z.string().trim().min(2).max(120),
@@ -25,7 +25,7 @@ const adjustStockSchema = z.object({
 export async function createInventoryItemAction(
   input: z.infer<typeof createInventoryItemSchema>,
 ) {
-  const userAccess = await assertPermission(PERMISSIONS.INVENTORY_ADJUST);
+  const userAccess = await requirePermission(PERMISSIONS.INVENTORY_ADJUST);
   const parsed = createInventoryItemSchema.parse(input);
 
   const item = await prisma.inventoryItem.create({
@@ -54,10 +54,10 @@ export async function createInventoryItemAction(
 export async function adjustStockAction(
   input: z.infer<typeof adjustStockSchema>,
 ) {
-  const userAccess = await assertPermission(PERMISSIONS.INVENTORY_ADJUST);
+  const userAccess = await requirePermission(PERMISSIONS.INVENTORY_ADJUST);
   const parsed = adjustStockSchema.parse(input);
 
-  await manualStockAdjustment({
+  await adjustStockManually({
     inventoryItemId: parsed.inventoryItemId,
     quantityDelta: parsed.quantityDelta,
     reason: parsed.reason,

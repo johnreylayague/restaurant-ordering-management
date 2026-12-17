@@ -2,8 +2,8 @@ import Link from "next/link";
 import type { Prisma } from "@prisma/client";
 import { LuSearchX, LuUsers } from "react-icons/lu";
 import { prisma } from "@/lib/prisma";
-import { PERMISSIONS } from "@/features/authentication/constants/permissions";
-import { requirePermissionOrRedirect } from "@/features/authentication/services/rbac";
+import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
+import { requirePermissionOrRedirect } from "@/features/authentication/services/access-control.service";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { buttonVariants } from "@/components/ui/button";
@@ -24,13 +24,13 @@ import {
   parsePaginationParams,
 } from "@/lib/pagination";
 
-interface AdminCustomersPageProps {
+interface StaffCustomersPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-export default async function AdminCustomersPage({
+export default async function StaffCustomersPage({
   searchParams,
-}: AdminCustomersPageProps) {
+}: StaffCustomersPageProps) {
   await requirePermissionOrRedirect(
     PERMISSIONS.CUSTOMERS_VIEW,
     "/staff/customers",
@@ -147,7 +147,7 @@ export default async function AdminCustomersPage({
                     <TableCell className="font-medium">
                       {c.user?.name ?? c.fullName}
                     </TableCell>
-                    <TableCell>{c.user?.email ?? "—"}</TableCell>
+                    <TableCell>{c.user?.email ?? "â€”"}</TableCell>
                     <TableCell>{c._count.addresses}</TableCell>
                     <TableCell>{c._count.orders}</TableCell>
                   </TableRow>

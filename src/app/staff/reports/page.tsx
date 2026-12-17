@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LuChartBar, LuSearchX } from "react-icons/lu";
-import { PERMISSIONS } from "@/features/authentication/constants/permissions";
-import { requirePermissionOrRedirect } from "@/features/authentication/services/rbac";
+import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
+import { requirePermissionOrRedirect } from "@/features/authentication/services/access-control.service";
 import { getOperationsReport } from "@/features/reports/services/reports.service";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -30,13 +30,13 @@ import {
   parsePaginationParams,
 } from "@/lib/pagination";
 
-interface AdminReportsPageProps {
+interface StaffReportsPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-export default async function AdminReportsPage({
+export default async function StaffReportsPage({
   searchParams,
-}: AdminReportsPageProps) {
+}: StaffReportsPageProps) {
   await requirePermissionOrRedirect(
     PERMISSIONS.REPORTS_VIEW,
     "/staff/reports",

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LuArrowLeft, LuLogIn, LuShieldAlert } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
-import { resolveActivePortalDestination } from "@/features/authentication/services/rbac";
+import { resolveActivePortalDestination } from "@/features/authentication/services/access-control.service";
 
 export const dynamic = "force-dynamic";
 

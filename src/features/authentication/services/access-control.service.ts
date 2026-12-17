@@ -9,11 +9,11 @@ import {
   PERMISSIONS,
   hasPermission,
   type PermissionCode,
-} from "@/features/authentication/constants/permissions";
+} from "@/features/authentication/constants/permissions.constants";
 import {
   getUserAccessiblePages,
   getUserEffectiveAccess,
-} from "@/features/rbac/services/evaluator";
+} from "@/features/rbac/services/access-evaluation.service";
 
 export interface AuthenticatedUserAccess {
   userId: string;
@@ -267,7 +267,7 @@ export async function resolveActivePortalDestination(): Promise<ActivePortalDest
   };
 }
 
-export async function assertPermission(
+export async function requirePermission(
   permission: PermissionCode,
 ): Promise<AuthenticatedUserAccess> {
   const userAccess = await getCurrentUserAccess();

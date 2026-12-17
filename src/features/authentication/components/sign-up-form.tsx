@@ -38,7 +38,7 @@ export function SignUpForm() {
     defaultValues: { name: "", email: "", password: "" },
   });
 
-  async function onSubmit(values: SignUpInput) {
+  async function handleSignUpSubmit(values: SignUpInput) {
     setServerError(null);
     const { error } = await signUp.email({
       name: values.name,
@@ -64,7 +64,7 @@ export function SignUpForm() {
           Sign up to order online, save delivery addresses, and track orders.
         </CardDescription>
       </CardHeader>
-      <form onSubmit={handleSubmit(onSubmit)} noValidate>
+      <form onSubmit={handleSubmit(handleSignUpSubmit)} noValidate>
         <CardContent className="space-y-4">
           {serverError ? (
             <div

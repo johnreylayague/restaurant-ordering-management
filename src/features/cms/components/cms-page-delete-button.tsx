@@ -31,7 +31,7 @@ export function CmsPageDeleteButton({
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 
-  function handleDelete() {
+  function handleDeleteCmsPage() {
     startTransition(async () => {
       const result = await deleteCmsPageAction(pageId);
       if (!result.success) {
@@ -81,7 +81,7 @@ export function CmsPageDeleteButton({
           <Button
             type="button"
             variant="destructive"
-            onClick={handleDelete}
+            onClick={handleDeleteCmsPage}
             disabled={isPending}
           >
             {isPending ? (

@@ -1,5 +1,5 @@
-import { PERMISSIONS } from "@/features/authentication/constants/permissions";
-import { requirePermissionOrRedirect } from "@/features/authentication/services/rbac";
+import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
+import { requirePermissionOrRedirect } from "@/features/authentication/services/access-control.service";
 import { listAllCatalogForAdmin } from "@/features/menu/services/menu.service";
 import { AdminMenuManager } from "@/features/menu/components/admin-menu-manager";
 import { PageHeader } from "@/components/shared/page-header";
@@ -17,13 +17,13 @@ import {
   parsePaginationParams,
 } from "@/lib/pagination";
 
-interface AdminMenuPageProps {
+interface StaffMenuPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-export default async function AdminMenuPage({
+export default async function StaffMenuPage({
   searchParams,
-}: AdminMenuPageProps) {
+}: StaffMenuPageProps) {
   await requirePermissionOrRedirect(PERMISSIONS.MENU_VIEW, "/staff/menu");
   const resolvedSearchParams = await searchParams;
   const { page, pageSize, skip, take } = parsePaginationParams(

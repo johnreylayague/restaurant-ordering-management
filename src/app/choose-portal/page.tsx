@@ -22,7 +22,7 @@ import {
   getAccessiblePortalOptions,
   requireAuthenticatedUserAccess,
   type AccessiblePortalOption,
-} from "@/features/authentication/services/rbac";
+} from "@/features/authentication/services/access-control.service";
 import { ROUTES } from "@/lib/constants/routes";
 
 export const metadata: Metadata = {

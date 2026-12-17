@@ -86,7 +86,7 @@ export function buildIndentedParentOptions(
   const options: PageParentOption[] = [];
   const visited = new Set<number>();
 
-  const visit = (parentId: number | null, depth: number) => {
+  const visitPageNode = (parentId: number | null, depth: number) => {
     const children = sortItems(childrenByParent.get(parentId) ?? []);
     for (const child of children) {
       if (visited.has(child.id)) {
@@ -99,11 +99,11 @@ export function buildIndentedParentOptions(
         pathPattern: child.pathPattern,
         depth,
       });
-      visit(child.id, depth + 1);
+      visitPageNode(child.id, depth + 1);
     }
   };
 
-  visit(null, 0);
+  visitPageNode(null, 0);
   return options;
 }
 

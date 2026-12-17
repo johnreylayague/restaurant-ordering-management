@@ -38,7 +38,7 @@ import {
   updateCmsPageAction,
 } from "@/features/cms/actions/cms-page.actions";
 import { normalizeSlug } from "@/features/cms/schemas/cms-page.schema";
-import type { PageHierarchyItem } from "@/features/rbac/services/page-hierarchy.utils";
+import type { PageHierarchyItem } from "@/features/rbac/utils/page-hierarchy.utils";
 
 export interface CmsPageInitialData {
   id: string;
@@ -106,7 +106,7 @@ export function CmsPageForm({
     }
   }
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  function handleSubmitCmsPage(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError(null);
     setFieldErrors({});
@@ -148,7 +148,7 @@ export function CmsPageForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={handleSubmitCmsPage} className="space-y-6">
       <div className="flex flex-col gap-3 border-b pb-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
           <Link
@@ -285,7 +285,7 @@ export function CmsPageForm({
                 <code className="font-mono text-foreground">
                   /{slug || "your-slug"}
                 </code>
-                {" · "}Built-in prefixes like /admin, /api, /menu, /orders, and
+                {" Â· "}Built-in prefixes like /admin, /api, /menu, /orders, and
                 /staff are reserved.
               </p>
               {fieldErrors.slug?.[0] ? (
@@ -454,7 +454,7 @@ export function CmsPageForm({
               id="cms-meta-description"
               value={metaDescription}
               onChange={(event) => setMetaDescription(event.target.value)}
-              placeholder="Short summary for Google search results (recommended 120–160 characters)."
+              placeholder="Short summary for Google search results (recommended 120â€“160 characters)."
               rows={3}
               maxLength={320}
             />

@@ -69,7 +69,7 @@ export function GroupsTab({
   const [description, setDescription] = useState("");
   const [selectedRoleIds, setSelectedRoleIds] = useState<number[]>([]);
 
-  const openCreate = () => {
+  const openCreateGroupDialog = () => {
     setEditingGroup(null);
     setName("");
     setDescription("");
@@ -77,7 +77,7 @@ export function GroupsTab({
     setDialogOpen(true);
   };
 
-  const openEdit = (g: RbacDashboardData["groups"][number]) => {
+  const openEditGroupDialog = (g: RbacDashboardData["groups"][number]) => {
     setEditingGroup(g);
     setName(g.name);
     setDescription(g.description ?? "");
@@ -93,7 +93,7 @@ export function GroupsTab({
     );
   };
 
-  const handleSave = () => {
+  const handleSaveGroup = () => {
     startTransition(async () => {
       const res = editingGroup
         ? await updateGroupAction({
@@ -118,7 +118,7 @@ export function GroupsTab({
     });
   };
 
-  const confirmDelete = () => {
+  const confirmDeleteGroup = () => {
     if (!deletingGroup) return;
     const target = deletingGroup;
     startTransition(async () => {
@@ -148,7 +148,7 @@ export function GroupsTab({
           </div>
         </div>
         {canCreate && (
-          <Button onClick={openCreate} disabled={isPending}>
+          <Button onClick={openCreateGroupDialog} disabled={isPending}>
             <LuPlus className="mr-1.5 h-4 w-4" aria-hidden="true" />
             New Group
           </Button>
@@ -205,7 +205,7 @@ export function GroupsTab({
                           <Button
                             variant="outline"
                             size="sm"
-                            onClick={() => openEdit(g)}
+                            onClick={() => openEditGroupDialog(g)}
                             disabled={isPending}
                           >
                             <LuPencil className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
@@ -299,7 +299,7 @@ export function GroupsTab({
             >
               Cancel
             </Button>
-            <Button onClick={handleSave} disabled={isPending}>
+            <Button onClick={handleSaveGroup} disabled={isPending}>
               {isPending ? "Saving..." : "Save Group"}
             </Button>
           </DialogFooter>
@@ -331,7 +331,7 @@ export function GroupsTab({
             </Button>
             <Button
               variant="destructive"
-              onClick={confirmDelete}
+              onClick={confirmDeleteGroup}
               disabled={isPending}
             >
               {isPending ? "Deleting..." : "Confirm Delete"}

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { PERMISSIONS } from "@/features/authentication/constants/permissions";
-import { requirePermissionOrRedirect } from "@/features/authentication/services/rbac";
+import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
+import { requirePermissionOrRedirect } from "@/features/authentication/services/access-control.service";
 import { getRbacDashboardData } from "@/features/rbac/services/rbac-admin.service";
 import { RbacDashboard } from "@/features/rbac/components/rbac-dashboard";
 import { PageHeader } from "@/components/shared/page-header";
@@ -15,7 +15,7 @@ interface AdminRbacPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-function firstString(
+function getFirstParamValue(
   value: string | string[] | undefined,
 ): string | undefined {
   return Array.isArray(value) ? value[0] : value;
@@ -31,17 +31,17 @@ export default async function AdminRbacPage({
   const sp = await searchParams;
 
   const data = await getRbacDashboardData({
-    tab: firstString(sp.tab),
-    q: firstString(sp.q),
-    page: firstString(sp.page),
-    pageSize: firstString(sp.pageSize),
-    groupId: firstString(sp.groupId),
-    roleId: firstString(sp.roleId),
-    isActive: firstString(sp.isActive),
-    isPublic: firstString(sp.isPublic),
-    showInNav: firstString(sp.showInNav),
-    type: firstString(sp.type),
-    module: firstString(sp.module),
+    tab: getFirstParamValue(sp.tab),
+    q: getFirstParamValue(sp.q),
+    page: getFirstParamValue(sp.page),
+    pageSize: getFirstParamValue(sp.pageSize),
+    groupId: getFirstParamValue(sp.groupId),
+    roleId: getFirstParamValue(sp.roleId),
+    isActive: getFirstParamValue(sp.isActive),
+    isPublic: getFirstParamValue(sp.isPublic),
+    showInNav: getFirstParamValue(sp.showInNav),
+    type: getFirstParamValue(sp.type),
+    module: getFirstParamValue(sp.module),
   });
 
   return (

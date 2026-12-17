@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { NavTreeNode } from "@/features/rbac/services/evaluator";
+import type { NavTreeNode } from "@/features/rbac/services/access-evaluation.service";
 import { resolveSidebarNavIcon } from "@/components/shared/sidebar-nav-icons";
 import { cn } from "@/lib/utils";
 
-function matchesPathname(pathPattern: string, pathname: string): boolean {
+function isMatchingPathname(pathPattern: string, pathname: string): boolean {
   return pathname === pathPattern || pathname.startsWith(`${pathPattern}/`);
 }
 
@@ -17,22 +17,22 @@ function findActiveNavItemId(
   let bestId: number | null = null;
   let bestLength = -1;
 
-  function visit(nodes: NavTreeNode[]) {
+  function visitNavNodes(nodes: NavTreeNode[]) {
     for (const node of nodes) {
       if (
-        matchesPathname(node.pathPattern, pathname) &&
+        isMatchingPathname(node.pathPattern, pathname) &&
         node.pathPattern.length > bestLength
       ) {
         bestId = node.id;
         bestLength = node.pathPattern.length;
       }
       if (node.children.length > 0) {
-        visit(node.children);
+        visitNavNodes(node.children);
       }
     }
   }
 
-  visit(items);
+  visitNavNodes(items);
   return bestId;
 }
 

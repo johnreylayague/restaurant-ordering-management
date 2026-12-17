@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { getCurrentUserAccess } from "@/features/authentication/services/rbac";
+import { getCurrentUserAccess } from "@/features/authentication/services/access-control.service";
 
 const addressSchema = z.object({
   label: z.string().trim().min(1, "Label is required").max(50),

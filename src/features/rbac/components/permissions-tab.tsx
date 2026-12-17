@@ -68,7 +68,7 @@ export function PermissionsTab({
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
 
-  const openCreate = () => {
+  const openCreatePermissionDialog = () => {
     setEditingPerm(null);
     setCode("");
     setName("");
@@ -76,7 +76,7 @@ export function PermissionsTab({
     setDialogOpen(true);
   };
 
-  const openEdit = (p: RbacDashboardData["permissions"][number]) => {
+  const openEditPermissionDialog = (p: RbacDashboardData["permissions"][number]) => {
     setEditingPerm(p);
     setCode(p.code);
     setName(p.name);
@@ -84,7 +84,7 @@ export function PermissionsTab({
     setDialogOpen(true);
   };
 
-  const handleSave = () => {
+  const handleSavePermission = () => {
     startTransition(async () => {
       const res = editingPerm
         ? await updatePermissionAction({
@@ -111,7 +111,7 @@ export function PermissionsTab({
     });
   };
 
-  const confirmDelete = () => {
+  const confirmDeletePermission = () => {
     if (!deletingPerm) return;
     const target = deletingPerm;
     startTransition(async () => {
@@ -144,7 +144,7 @@ export function PermissionsTab({
           </div>
         </div>
         {canCreate && (
-          <Button onClick={openCreate} disabled={isPending}>
+          <Button onClick={openCreatePermissionDialog} disabled={isPending}>
             <LuPlus className="mr-1.5 h-4 w-4" aria-hidden="true" />
             New Permission
           </Button>
@@ -217,7 +217,7 @@ export function PermissionsTab({
                           <Button
                             variant="outline"
                             size="sm"
-                            onClick={() => openEdit(p)}
+                            onClick={() => openEditPermissionDialog(p)}
                             disabled={isPending}
                           >
                             <LuPencil className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
@@ -301,7 +301,7 @@ export function PermissionsTab({
             >
               Cancel
             </Button>
-            <Button onClick={handleSave} disabled={isPending}>
+            <Button onClick={handleSavePermission} disabled={isPending}>
               {isPending ? "Saving..." : "Save Permission"}
             </Button>
           </DialogFooter>
@@ -332,7 +332,7 @@ export function PermissionsTab({
             </Button>
             <Button
               variant="destructive"
-              onClick={confirmDelete}
+              onClick={confirmDeletePermission}
               disabled={isPending}
             >
               {isPending ? "Deleting..." : "Confirm Delete"}

@@ -62,7 +62,7 @@ export function InventoryManager({
   const [currentStock, setCurrentStock] = useState("0");
   const [reorderThreshold, setReorderThreshold] = useState("10");
 
-  function handleCreate(e: React.FormEvent) {
+  function handleCreateInventoryItem(e: React.FormEvent) {
     e.preventDefault();
     startTransition(async () => {
       try {
@@ -84,7 +84,7 @@ export function InventoryManager({
     });
   }
 
-  function handleQuickAdjust(itemId: number, delta: number, reason: string) {
+  function handleQuickAdjustStock(itemId: number, delta: number, reason: string) {
     startTransition(async () => {
       try {
         await adjustStockAction({
@@ -107,7 +107,7 @@ export function InventoryManager({
           <CardTitle className="text-base">Add Ingredient</CardTitle>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleCreate} className="grid gap-3 sm:grid-cols-6">
+          <form onSubmit={handleCreateInventoryItem} className="grid gap-3 sm:grid-cols-6">
             <div className="space-y-1 sm:col-span-2">
               <Label htmlFor="inv-name">Name</Label>
               <Input
@@ -263,7 +263,7 @@ export function InventoryManager({
                             variant="outline"
                             disabled={isPending}
                             onClick={() =>
-                              handleQuickAdjust(item.id, 10, "Quick restock (+10)")
+                              handleQuickAdjustStock(item.id, 10, "Quick restock (+10)")
                             }
                           >
                             +10
@@ -273,7 +273,7 @@ export function InventoryManager({
                             variant="outline"
                             disabled={isPending}
                             onClick={() =>
-                              handleQuickAdjust(item.id, -1, "Manual adjustment (-1)")
+                              handleQuickAdjustStock(item.id, -1, "Manual adjustment (-1)")
                             }
                           >
                             -1

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LuClipboardList, LuEye, LuSearchX } from "react-icons/lu";
 import { toast } from "sonner";
-import { transitionOrderStatusAction } from "@/features/orders/actions/lifecycle.actions";
+import { transitionOrderStatusAction } from "@/features/orders/actions/order-lifecycle.actions";
 import {
   issueRefundAction,
   recordCashPaymentAction,
@@ -76,7 +76,7 @@ export function AdminOrdersBoard({
     null,
   );
 
-  function transition(
+  function transitionOrderStatus(
     orderId: number,
     toStatus:
       | "ACCEPTED"
@@ -98,7 +98,7 @@ export function AdminOrdersBoard({
     });
   }
 
-  function markPaid(orderId: number, totalAmount: number) {
+  function markOrderPaid(orderId: number, totalAmount: number) {
     startTransition(async () => {
       try {
         await recordCashPaymentAction({ orderId, amount: totalAmount });
@@ -110,7 +110,7 @@ export function AdminOrdersBoard({
     });
   }
 
-  function refund(paymentId: number, amount: number) {
+  function refundPayment(paymentId: number, amount: number) {
     startTransition(async () => {
       try {
         await issueRefundAction({
@@ -182,14 +182,14 @@ export function AdminOrdersBoard({
               </TableCell>
               <TableCell className="text-xs">
                 <p className="font-medium text-foreground">
-                  {order.source} • {order.fulfillmentType}
+                  {order.source} â€¢ {order.fulfillmentType}
                   {order.tableNumber ? ` (Table ${order.tableNumber})` : ""}
                 </p>
                 {order.customerName && (
                   <p className="text-muted-foreground">{order.customerName}</p>
                 )}
               </TableCell>
-              <TableCell className="max-w-[220px] text-xs">
+              <TableCell className="max-w-55 text-xs">
                 <p className="truncate font-medium text-foreground">
                   {order.items
                     .map((i) => `${i.quantity}x ${i.productName}`)
@@ -236,7 +236,7 @@ export function AdminOrdersBoard({
                       <Button
                         size="sm"
                         disabled={isPending}
-                        onClick={() => transition(order.id, "ACCEPTED")}
+                        onClick={() => transitionOrderStatus(order.id, "ACCEPTED")}
                       >
                         Accept
                       </Button>
@@ -244,7 +244,7 @@ export function AdminOrdersBoard({
                         size="sm"
                         variant="outline"
                         disabled={isPending}
-                        onClick={() => transition(order.id, "REJECTED")}
+                        onClick={() => transitionOrderStatus(order.id, "REJECTED")}
                       >
                         Reject
                       </Button>
@@ -255,7 +255,7 @@ export function AdminOrdersBoard({
                       <Button
                         size="sm"
                         disabled={isPending}
-                        onClick={() => transition(order.id, "PREPARING")}
+                        onClick={() => transitionOrderStatus(order.id, "PREPARING")}
                       >
                         Start Prep
                       </Button>
@@ -263,7 +263,7 @@ export function AdminOrdersBoard({
                         size="sm"
                         variant="destructive"
                         disabled={isPending}
-                        onClick={() => transition(order.id, "CANCELLED")}
+                        onClick={() => transitionOrderStatus(order.id, "CANCELLED")}
                       >
                         Cancel
                       </Button>
@@ -274,7 +274,7 @@ export function AdminOrdersBoard({
                       <Button
                         size="sm"
                         disabled={isPending}
-                        onClick={() => transition(order.id, "READY")}
+                        onClick={() => transitionOrderStatus(order.id, "READY")}
                       >
                         Mark Ready
                       </Button>
@@ -282,7 +282,7 @@ export function AdminOrdersBoard({
                         size="sm"
                         variant="destructive"
                         disabled={isPending}
-                        onClick={() => transition(order.id, "CANCELLED")}
+                        onClick={() => transitionOrderStatus(order.id, "CANCELLED")}
                       >
                         Cancel
                       </Button>
@@ -296,7 +296,7 @@ export function AdminOrdersBoard({
                           variant="outline"
                           disabled={isPending}
                           onClick={() =>
-                            transition(order.id, "OUT_FOR_DELIVERY")
+                            transitionOrderStatus(order.id, "OUT_FOR_DELIVERY")
                           }
                         >
                           Out for Delivery
@@ -305,7 +305,7 @@ export function AdminOrdersBoard({
                       <Button
                         size="sm"
                         disabled={isPending}
-                        onClick={() => transition(order.id, "COMPLETED")}
+                        onClick={() => transitionOrderStatus(order.id, "COMPLETED")}
                       >
                         Complete
                       </Button>
@@ -316,7 +316,7 @@ export function AdminOrdersBoard({
                       <Button
                         size="sm"
                         disabled={isPending}
-                        onClick={() => transition(order.id, "COMPLETED")}
+                        onClick={() => transitionOrderStatus(order.id, "COMPLETED")}
                       >
                         Complete
                       </Button>
@@ -324,7 +324,7 @@ export function AdminOrdersBoard({
                         size="sm"
                         variant="destructive"
                         disabled={isPending}
-                        onClick={() => transition(order.id, "CANCELLED")}
+                        onClick={() => transitionOrderStatus(order.id, "CANCELLED")}
                       >
                         Cancel
                       </Button>
@@ -336,7 +336,7 @@ export function AdminOrdersBoard({
                         size="sm"
                         variant="outline"
                         disabled={isPending}
-                        onClick={() => markPaid(order.id, order.totalAmount)}
+                        onClick={() => markOrderPaid(order.id, order.totalAmount)}
                       >
                         Mark Cash Paid
                       </Button>
@@ -347,7 +347,7 @@ export function AdminOrdersBoard({
                       variant="outline"
                       disabled={isPending}
                       onClick={() =>
-                        refund(order.paidPaymentId!, order.totalAmount)
+                        refundPayment(order.paidPaymentId!, order.totalAmount)
                       }
                     >
                       Refund
@@ -373,11 +373,11 @@ export function AdminOrdersBoard({
                   Order {selectedOrder.orderNumber}
                 </DialogTitle>
                 <DialogDescription>
-                  {selectedOrder.source} • {selectedOrder.fulfillmentType}
+                  {selectedOrder.source} â€¢ {selectedOrder.fulfillmentType}
                   {selectedOrder.tableNumber
-                    ? ` • Table ${selectedOrder.tableNumber}`
+                    ? ` â€¢ Table ${selectedOrder.tableNumber}`
                     : ""}{" "}
-                  • {selectedOrder.createdAt}
+                  â€¢ {selectedOrder.createdAt}
                 </DialogDescription>
               </DialogHeader>
 
@@ -392,7 +392,7 @@ export function AdminOrdersBoard({
                   <div>
                     <p className="text-muted-foreground">Status / Payment</p>
                     <p className="font-medium">
-                      {selectedOrder.status} • {selectedOrder.paymentStatus}
+                      {selectedOrder.status} â€¢ {selectedOrder.paymentStatus}
                     </p>
                   </div>
                   {selectedOrder.deliveryAddress && (

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import {
   redirectIfAuthenticated,
   requireActivePage,
-} from "@/features/authentication/services/rbac";
+} from "@/features/authentication/services/access-control.service";
 import { SignUpForm } from "@/features/authentication/components/sign-up-form";
 import { ROUTES } from "@/lib/constants/routes";
 

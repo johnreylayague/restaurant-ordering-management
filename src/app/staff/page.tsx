@@ -15,8 +15,8 @@ import { prisma } from "@/lib/prisma";
 import {
   PERMISSIONS,
   hasPermission,
-} from "@/features/authentication/constants/permissions";
-import { requirePermissionOrRedirect } from "@/features/authentication/services/rbac";
+} from "@/features/authentication/constants/permissions.constants";
+import { requirePermissionOrRedirect } from "@/features/authentication/services/access-control.service";
 import { getOperationsReport } from "@/features/reports/services/reports.service";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -65,13 +65,13 @@ const PAYMENT_STATUS_VALUES: PaymentStatus[] = [
   "REFUNDED",
 ];
 
-interface AdminDashboardPageProps {
+interface StaffDashboardPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-export default async function AdminDashboardPage({
+export default async function StaffDashboardPage({
   searchParams,
-}: AdminDashboardPageProps) {
+}: StaffDashboardPageProps) {
   const userAccess = await requirePermissionOrRedirect(
     PERMISSIONS.STAFF_ACCESS,
     "/staff",
@@ -286,7 +286,7 @@ export default async function AdminDashboardPage({
                         {order.orderNumber}
                       </TableCell>
                       <TableCell className="text-xs">
-                        {order.source} • {order.fulfillmentType}
+                        {order.source} â€¢ {order.fulfillmentType}
                       </TableCell>
                       <TableCell>{order.items.length}</TableCell>
                       <TableCell>

@@ -5,12 +5,12 @@ import { z } from "zod";
 import {
   getCurrentUserAccess,
   setActivePortalCookie,
-} from "@/features/authentication/services/rbac";
+} from "@/features/authentication/services/access-control.service";
 import {
   PERMISSIONS,
   hasPermission,
-} from "@/features/authentication/constants/permissions";
-import { getUserAccessiblePages } from "@/features/rbac/services/evaluator";
+} from "@/features/authentication/constants/permissions.constants";
+import { getUserAccessiblePages } from "@/features/rbac/services/access-evaluation.service";
 
 const portalSchema = z.enum(["customer", "admin", "staff"]);
 

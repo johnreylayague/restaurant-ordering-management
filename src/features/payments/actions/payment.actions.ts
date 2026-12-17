@@ -2,8 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { PERMISSIONS } from "@/features/authentication/constants/permissions";
-import { assertPermission } from "@/features/authentication/services/rbac";
+import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
+import { requirePermission } from "@/features/authentication/services/access-control.service";
 import {
   issueRefund,
   recordCashPayment,
@@ -23,7 +23,7 @@ const refundSchema = z.object({
 export async function recordCashPaymentAction(
   input: z.infer<typeof cashPaymentSchema>,
 ) {
-  const userAccess = await assertPermission(PERMISSIONS.PAYMENTS_MANAGE);
+  const userAccess = await requirePermission(PERMISSIONS.PAYMENTS_MANAGE);
   const parsed = cashPaymentSchema.parse(input);
   const result = await recordCashPayment({
     orderId: parsed.orderId,
@@ -36,7 +36,7 @@ export async function recordCashPaymentAction(
 }
 
 export async function issueRefundAction(input: z.infer<typeof refundSchema>) {
-  const userAccess = await assertPermission(PERMISSIONS.PAYMENTS_MANAGE);
+  const userAccess = await requirePermission(PERMISSIONS.PAYMENTS_MANAGE);
   const parsed = refundSchema.parse(input);
   const refund = await issueRefund({
     paymentId: parsed.paymentId,

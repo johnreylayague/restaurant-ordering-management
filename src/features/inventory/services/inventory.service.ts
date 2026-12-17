@@ -1,7 +1,7 @@
 import "server-only";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { recordAuditLog } from "@/features/authentication/services/audit";
+import { recordAuditLog } from "@/features/authentication/services/audit-log.service";
 
 /**
  * Reserves ingredient stock when an order is ACCEPTED.
@@ -148,7 +148,7 @@ export async function releaseOrderStock(
   }
 }
 
-export async function manualStockAdjustment(params: {
+export async function adjustStockManually(params: {
   inventoryItemId: number;
   quantityDelta: number;
   reason: string;

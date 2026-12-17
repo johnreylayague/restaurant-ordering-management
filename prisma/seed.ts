@@ -6,7 +6,7 @@ import {
   PERMISSIONS,
   type PermissionCode,
   type RoleSlug,
-} from "../src/features/authentication/constants/permissions";
+} from "../src/features/authentication/constants/permissions.constants";
 import { ROUTES } from "../src/lib/constants/routes";
 
 const databaseUrl = process.env.DATABASE_URL;

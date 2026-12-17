@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { LuTriangleAlert } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
 
-export default function AdminError({
+export default function StaffError({
   error,
   reset,
 }: {

@@ -8,7 +8,7 @@ import {
   computeEffectivePermissions,
   filterAccessiblePages,
   type EvaluatablePage,
-} from "@/features/rbac/services/evaluator";
+} from "@/features/rbac/services/access-evaluation.service";
 
 describe("RBAC Evaluator", () => {
   it("computes the union of direct role permissions and group role permissions", () => {

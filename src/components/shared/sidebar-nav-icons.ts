@@ -19,7 +19,7 @@ import {
   LuUsers,
   LuUtensils,
 } from "react-icons/lu";
-import type { NavTreeNode } from "@/features/rbac/services/evaluator";
+import type { NavTreeNode } from "@/features/rbac/services/access-evaluation.service";
 
 const SIDEBAR_NAV_ICONS: Record<string, IconType> = {
   LuHouse,

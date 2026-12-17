@@ -6,12 +6,12 @@ import { buttonVariants } from "@/components/ui/button";
 import {
   PERMISSIONS,
   hasPermission,
-} from "@/features/authentication/constants/permissions";
-import { requireAuthenticatedUserAccess } from "@/features/authentication/services/rbac";
+} from "@/features/authentication/constants/permissions.constants";
+import { requireAuthenticatedUserAccess } from "@/features/authentication/services/access-control.service";
 import {
   buildNavTree,
   getUserAccessiblePages,
-} from "@/features/rbac/services/evaluator";
+} from "@/features/rbac/services/access-evaluation.service";
 import { SignOutButton } from "@/features/authentication/components/sign-out-button";
 import { ModeToggle } from "@/components/shared/mode-toggle";
 import { StaffSidebarNav } from "@/components/shared/staff-sidebar-nav";

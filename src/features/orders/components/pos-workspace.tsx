@@ -82,7 +82,7 @@ export function PosWorkspace({
     [cart],
   );
 
-  function addItem(product: PosProduct) {
+  function addCartItem(product: PosProduct) {
     setCart((prev) => {
       const existing = prev.find((i) => i.productId === product.id);
       if (existing) {
@@ -102,7 +102,7 @@ export function PosWorkspace({
     });
   }
 
-  function updateQty(productId: number, delta: number) {
+  function updateCartItemQuantity(productId: number, delta: number) {
     setCart((prev) =>
       prev
         .map((i) =>
@@ -112,7 +112,7 @@ export function PosWorkspace({
     );
   }
 
-  function handleSubmit(e: React.FormEvent) {
+  function handleSubmitPosOrder(e: React.FormEvent) {
     e.preventDefault();
     if (cart.length === 0) {
       toast.error("Add items to the POS ticket first");
@@ -205,7 +205,7 @@ export function PosWorkspace({
                   type="button"
                   size="sm"
                   variant="outline"
-                  onClick={() => addItem(product)}
+                  onClick={() => addCartItem(product)}
                 >
                   <LuPlus className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
                   Add
@@ -226,7 +226,7 @@ export function PosWorkspace({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmitPosOrder} className="space-y-4">
             {cart.length === 0 ? (
               <p className="text-sm text-muted-foreground">
                 Tap products on the left to add them to this ticket.
@@ -250,7 +250,7 @@ export function PosWorkspace({
                         size="icon"
                         variant="outline"
                         className="h-7 w-7"
-                        onClick={() => updateQty(item.productId, -1)}
+                        onClick={() => updateCartItemQuantity(item.productId, -1)}
                         aria-label={`Decrease ${item.name}`}
                       >
                         <LuMinus className="h-3 w-3" aria-hidden="true" />
@@ -263,7 +263,7 @@ export function PosWorkspace({
                         size="icon"
                         variant="outline"
                         className="h-7 w-7"
-                        onClick={() => updateQty(item.productId, 1)}
+                        onClick={() => updateCartItemQuantity(item.productId, 1)}
                         aria-label={`Increase ${item.name}`}
                       >
                         <LuPlus className="h-3 w-3" aria-hidden="true" />
@@ -273,7 +273,7 @@ export function PosWorkspace({
                         size="icon"
                         variant="ghost"
                         className="h-7 w-7"
-                        onClick={() => updateQty(item.productId, -item.quantity)}
+                        onClick={() => updateCartItemQuantity(item.productId, -item.quantity)}
                         aria-label={`Remove ${item.name}`}
                       >
                         <LuTrash2 className="h-3.5 w-3.5" aria-hidden="true" />

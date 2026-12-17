@@ -6,12 +6,12 @@ vi.mock("@/lib/prisma", () => ({ prisma: {} }));
 import {
   buildNavTree,
   type EvaluatablePage,
-} from "@/features/rbac/services/evaluator";
+} from "@/features/rbac/services/access-evaluation.service";
 import {
   buildIndentedParentOptions,
   getDescendantIds,
   getMaxParentDepth,
-} from "@/features/rbac/services/page-hierarchy.utils";
+} from "@/features/rbac/utils/page-hierarchy.utils";
 
 function makePage(
   overrides: Partial<EvaluatablePage> & {

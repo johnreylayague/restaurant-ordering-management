@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { PERMISSIONS } from "@/features/authentication/constants/permissions";
-import { assertPermission } from "@/features/authentication/services/rbac";
+import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
+import { requirePermission } from "@/features/authentication/services/access-control.service";
 import {
   closeDiningSession,
   openDiningSession,
@@ -28,7 +28,7 @@ const closeSessionSchema = z.object({
 export async function createDiningTableAction(
   input: z.infer<typeof createTableSchema>,
 ) {
-  await assertPermission(PERMISSIONS.TABLES_MANAGE);
+  await requirePermission(PERMISSIONS.TABLES_MANAGE);
   const parsed = createTableSchema.parse(input);
   const table = await prisma.diningTable.create({
     data: {
@@ -44,7 +44,7 @@ export async function createDiningTableAction(
 export async function openDiningSessionAction(
   input: z.infer<typeof openSessionSchema>,
 ) {
-  const userAccess = await assertPermission(PERMISSIONS.TABLES_MANAGE);
+  const userAccess = await requirePermission(PERMISSIONS.TABLES_MANAGE);
   const parsed = openSessionSchema.parse(input);
   const session = await openDiningSession({
     diningTableId: parsed.diningTableId,
@@ -59,7 +59,7 @@ export async function openDiningSessionAction(
 export async function closeDiningSessionAction(
   input: z.infer<typeof closeSessionSchema>,
 ) {
-  const userAccess = await assertPermission(PERMISSIONS.TABLES_MANAGE);
+  const userAccess = await requirePermission(PERMISSIONS.TABLES_MANAGE);
   const parsed = closeSessionSchema.parse(input);
   await closeDiningSession({
     diningSessionId: parsed.diningSessionId,

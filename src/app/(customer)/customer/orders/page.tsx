@@ -6,7 +6,7 @@ import { ROUTES } from "@/lib/constants/routes";
 import {
   requireActivePage,
   requireAuthenticatedUserAccess,
-} from "@/features/authentication/services/rbac";
+} from "@/features/authentication/services/access-control.service";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -159,7 +159,7 @@ export default async function CustomerOrdersPage({
                     {order.orderNumber}
                   </CardTitle>
                   <CardDescription>
-                    {order.fulfillmentType} • {order.items.length} item(s)
+                    {order.fulfillmentType} â€¢ {order.items.length} item(s)
                   </CardDescription>
                 </div>
                 <div className="flex items-center gap-2">

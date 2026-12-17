@@ -3,7 +3,7 @@ import {
   PERMISSIONS,
   hasAnyPermission,
   hasPermission,
-} from "@/features/authentication/constants/permissions";
+} from "@/features/authentication/constants/permissions.constants";
 import {
   signInSchema,
   signUpSchema,

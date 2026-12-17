@@ -17,7 +17,7 @@ import {
   verifyPortalAccessAction,
   type LoginPortal,
 } from "@/features/authentication/actions/auth-portal.actions";
-import { resolveSafeNextPath } from "@/features/authentication/utils/safe-next-path";
+import { resolveSafeNextPath } from "@/features/authentication/utils/safe-next-path.utils";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -109,7 +109,7 @@ export function SignInForm({ portal = "customer" }: { portal?: LoginPortal }) {
     },
   });
 
-  async function onSubmit(values: SignInInput) {
+  async function handleSignInSubmit(values: SignInInput) {
     setServerError(null);
     const result = await signIn.email({
       email: values.email,
@@ -142,7 +142,7 @@ export function SignInForm({ portal = "customer" }: { portal?: LoginPortal }) {
         <CardTitle className="text-2xl font-bold">{meta.title}</CardTitle>
         <CardDescription>{meta.description}</CardDescription>
       </CardHeader>
-      <form onSubmit={handleSubmit(onSubmit)} noValidate>
+      <form onSubmit={handleSubmit(handleSignInSubmit)} noValidate>
         <CardContent className="space-y-4">
           {serverError ? (
             <div
@@ -174,7 +174,7 @@ export function SignInForm({ portal = "customer" }: { portal?: LoginPortal }) {
               id="password"
               type="password"
               autoComplete="current-password"
-              placeholder="••••••••"
+              placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
               aria-invalid={!!errors.password}
               {...register("password")}
             />

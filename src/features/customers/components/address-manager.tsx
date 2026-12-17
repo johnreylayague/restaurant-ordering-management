@@ -46,7 +46,7 @@ export function AddressManager({
   const [city, setCity] = useState("");
   const [province, setProvince] = useState("Metro Manila");
 
-  function handleAdd(e: React.FormEvent) {
+  function handleAddAddress(e: React.FormEvent) {
     e.preventDefault();
     startTransition(async () => {
       try {
@@ -69,7 +69,7 @@ export function AddressManager({
     });
   }
 
-  function handleDelete(id: number) {
+  function handleDeleteAddress(id: number) {
     startTransition(async () => {
       try {
         await deleteCustomerAddressAction(id);
@@ -138,7 +138,7 @@ export function AddressManager({
                   size="icon"
                   variant="ghost"
                   disabled={isPending}
-                  onClick={() => handleDelete(addr.id)}
+                  onClick={() => handleDeleteAddress(addr.id)}
                   aria-label={`Delete ${addr.label} address`}
                 >
                   <LuTrash2 className="h-4 w-4" aria-hidden="true" />
@@ -154,7 +154,7 @@ export function AddressManager({
           <CardTitle className="text-base">Add Delivery Address</CardTitle>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleAdd} className="space-y-3">
+          <form onSubmit={handleAddAddress} className="space-y-3">
             <div className="space-y-1">
               <Label htmlFor="addr-label">Label</Label>
               <Input

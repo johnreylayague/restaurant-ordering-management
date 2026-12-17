@@ -4,7 +4,7 @@ import {
   PERMISSIONS,
   ROLE_SLUGS,
   SYSTEM_ROLE_SLUGS,
-} from "@/features/authentication/constants/permissions";
+} from "@/features/authentication/constants/permissions.constants";
 
 export {
   CODEBASE_PERMISSIONS,

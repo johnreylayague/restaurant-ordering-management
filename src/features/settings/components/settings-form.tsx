@@ -29,7 +29,7 @@ export function SettingsForm(props: SettingsFormProps) {
     props.allowNegativeStock,
   );
 
-  function handleSave(e: React.FormEvent) {
+  function handleSaveSettings(e: React.FormEvent) {
     e.preventDefault();
     startTransition(async () => {
       try {
@@ -53,7 +53,7 @@ export function SettingsForm(props: SettingsFormProps) {
         <CardTitle className="text-base">Operational Settings</CardTitle>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSave} className="space-y-4">
+        <form onSubmit={handleSaveSettings} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <Label htmlFor="set-tax">Tax Rate (%)</Label>

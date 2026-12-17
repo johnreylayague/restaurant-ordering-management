@@ -1,7 +1,7 @@
 import type { Prisma, TableStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { PERMISSIONS } from "@/features/authentication/constants/permissions";
-import { requirePermissionOrRedirect } from "@/features/authentication/services/rbac";
+import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
+import { requirePermissionOrRedirect } from "@/features/authentication/services/access-control.service";
 import { PageHeader } from "@/components/shared/page-header";
 import { TablesBoard } from "@/features/tables/components/tables-board";
 import { PaginationControls } from "@/components/shared/pagination-controls";
@@ -19,13 +19,13 @@ const TABLE_STATUS_VALUES: TableStatus[] = [
   "OUT_OF_SERVICE",
 ];
 
-interface AdminTablesPageProps {
+interface StaffTablesPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-export default async function AdminTablesPage({
+export default async function StaffTablesPage({
   searchParams,
-}: AdminTablesPageProps) {
+}: StaffTablesPageProps) {
   const userAccess = await requirePermissionOrRedirect(
     PERMISSIONS.TABLES_VIEW,
     "/staff/tables",

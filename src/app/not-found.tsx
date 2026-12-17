@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LuFileQuestion, LuHouse, LuUtensilsCrossed } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
-import { resolveActivePortalDestination } from "@/features/authentication/services/rbac";
+import { resolveActivePortalDestination } from "@/features/authentication/services/access-control.service";
 
 export default async function NotFound() {
   const destination = await resolveActivePortalDestination();
@@ -15,7 +15,7 @@ export default async function NotFound() {
 
         <div className="space-y-2">
           <p className="text-sm font-semibold uppercase tracking-wider text-primary">
-            404 — Not Found
+            404 â€” Not Found
           </p>
           <h1 className="text-3xl font-bold tracking-tight text-foreground">
             Page not found

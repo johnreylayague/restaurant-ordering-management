@@ -18,7 +18,7 @@ export function canTransitionOrderStatus(
   return ALLOWED_TRANSITIONS[from].includes(to);
 }
 
-export function assertOrderStatusTransition(
+export function validateOrderStatusTransition(
   from: OrderStatus,
   to: OrderStatus,
 ): void {

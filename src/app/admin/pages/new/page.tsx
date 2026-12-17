@@ -1,5 +1,5 @@
-import { PERMISSIONS } from "@/features/authentication/constants/permissions";
-import { requirePermissionOrRedirect } from "@/features/authentication/services/rbac";
+import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
+import { requirePermissionOrRedirect } from "@/features/authentication/services/access-control.service";
 import { CmsPageForm } from "@/features/cms/components/cms-page-form";
 import { listCustomerScopeParentOptions } from "@/features/cms/services/cms-page.service";
 

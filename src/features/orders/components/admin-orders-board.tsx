@@ -182,7 +182,7 @@ export function AdminOrdersBoard({
               </TableCell>
               <TableCell className="text-xs">
                 <p className="font-medium text-foreground">
-                  {order.source} â€¢ {order.fulfillmentType}
+                  {order.source} • {order.fulfillmentType}
                   {order.tableNumber ? ` (Table ${order.tableNumber})` : ""}
                 </p>
                 {order.customerName && (
@@ -373,11 +373,11 @@ export function AdminOrdersBoard({
                   Order {selectedOrder.orderNumber}
                 </DialogTitle>
                 <DialogDescription>
-                  {selectedOrder.source} â€¢ {selectedOrder.fulfillmentType}
+                  {selectedOrder.source} • {selectedOrder.fulfillmentType}
                   {selectedOrder.tableNumber
-                    ? ` â€¢ Table ${selectedOrder.tableNumber}`
+                    ? ` • Table ${selectedOrder.tableNumber}`
                     : ""}{" "}
-                  â€¢ {selectedOrder.createdAt}
+                  • {selectedOrder.createdAt}
                 </DialogDescription>
               </DialogHeader>
 
@@ -392,7 +392,7 @@ export function AdminOrdersBoard({
                   <div>
                     <p className="text-muted-foreground">Status / Payment</p>
                     <p className="font-medium">
-                      {selectedOrder.status} â€¢ {selectedOrder.paymentStatus}
+                      {selectedOrder.status} • {selectedOrder.paymentStatus}
                     </p>
                   </div>
                   {selectedOrder.deliveryAddress && (

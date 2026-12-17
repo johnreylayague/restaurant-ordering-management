@@ -269,7 +269,7 @@ export default async function StaffDashboardPage({
                         {order.orderNumber}
                       </TableCell>
                       <TableCell className="text-xs">
-                        {order.source} â€¢ {order.fulfillmentType}
+                        {order.source} • {order.fulfillmentType}
                       </TableCell>
                       <TableCell>{order.items.length}</TableCell>
                       <TableCell>

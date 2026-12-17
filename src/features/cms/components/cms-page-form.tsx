@@ -285,7 +285,7 @@ export function CmsPageForm({
                 <code className="font-mono text-foreground">
                   /{slug || "your-slug"}
                 </code>
-                {" Â· "}Built-in prefixes like /admin, /api, /menu, /orders, and
+                {" · "}Built-in prefixes like /admin, /api, /menu, /orders, and
                 /staff are reserved.
               </p>
               {fieldErrors.slug?.[0] ? (
@@ -454,7 +454,7 @@ export function CmsPageForm({
               id="cms-meta-description"
               value={metaDescription}
               onChange={(event) => setMetaDescription(event.target.value)}
-              placeholder="Short summary for Google search results (recommended 120â€“160 characters)."
+              placeholder="Short summary for Google search results (recommended 120-160 characters)."
               rows={3}
               maxLength={320}
             />

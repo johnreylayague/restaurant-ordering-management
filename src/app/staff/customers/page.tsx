@@ -125,7 +125,7 @@ export default async function StaffCustomersPage({
                     <TableCell className="font-medium">
                       {c.user?.name ?? c.fullName}
                     </TableCell>
-                    <TableCell>{c.user?.email ?? "â€”"}</TableCell>
+                    <TableCell>{c.user?.email ?? "—"}</TableCell>
                     <TableCell>{c._count.addresses}</TableCell>
                     <TableCell>{c._count.orders}</TableCell>
                   </TableRow>

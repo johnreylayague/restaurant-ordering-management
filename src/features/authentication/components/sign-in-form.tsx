@@ -174,7 +174,7 @@ export function SignInForm({ portal = "customer" }: { portal?: LoginPortal }) {
               id="password"
               type="password"
               autoComplete="current-password"
-              placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
+              placeholder="Enter your password"
               aria-invalid={!!errors.password}
               {...register("password")}
             />

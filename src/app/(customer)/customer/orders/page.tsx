@@ -147,7 +147,7 @@ export default async function CustomerOrdersPage({
                     {order.orderNumber}
                   </CardTitle>
                   <CardDescription>
-                    {order.fulfillmentType} â€¢ {order.items.length} item(s)
+                    {order.fulfillmentType} • {order.items.length} item(s)
                   </CardDescription>
                 </div>
                 <div className="flex items-center gap-2">

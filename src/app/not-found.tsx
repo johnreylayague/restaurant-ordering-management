@@ -15,7 +15,7 @@ export default async function NotFound() {
 
         <div className="space-y-2">
           <p className="text-sm font-semibold uppercase tracking-wider text-primary">
-            404 â€” Not Found
+            404 — Not Found
           </p>
           <h1 className="text-3xl font-bold tracking-tight text-foreground">
             Page not found

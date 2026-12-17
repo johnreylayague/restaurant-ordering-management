@@ -7,6 +7,7 @@ trigger: always_on
 ## App Router & React
 - Prefer **Server Components** by default; add `"use client"` only when client state, event handlers, or browser APIs are required.
 - Keep Route Handlers (`route.ts`) and Server Actions thin: validate input, enforce authorization, and delegate business logic to reusable modules/services.
+- **No Direct Prisma Queries in Pages or Layouts:** Keep `src/app/**/page.tsx` and `layout.tsx` clean and focused on auth checks, reading route/search params, calling feature service functions, and rendering UI. Never import `prisma` directly in `src/app/**/page.tsx` or `layout.tsx`; put all database queries inside `src/features/<domain>/services/` modules marked with `import "server-only"`.
 - Use strict TypeScript types; avoid `any` unless explicitly justified.
 - **No Experimental Next.js Features:** Never implement or enable experimental Next.js features or flags (e.g., `experimental.authInterrupts`, `forbidden()`); always use stable Next.js APIs.
 - **No Code Comments:** Do not add comments to the code.

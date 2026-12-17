@@ -19,6 +19,7 @@ trigger: always_on
 - `prisma/seed.ts` may import canonical runtime constants or types (such as `PERMISSIONS` or `RoleSlug`) when needed to stay in sync, but data whose only purpose is inserting initial rows belongs strictly in the seed file.
 
 ## Data Modeling
+- Use auto-incrementing integer primary keys (`Int @id @default(autoincrement())`) for all custom application tables (excluding singleton tables like `RestaurantSettings` and composite join tables). Do not use `String` / `VARCHAR` (`cuid()` / `uuid()`) primary keys on custom tables—only third-party package tables (such as Better Auth's `user`, `session`, `account`, and `verification` tables) may keep their package-managed string IDs.
 - Store all timestamps in **UTC** (`DateTime @default(now())`, `@updatedAt`).
 - Define explicit foreign-key relations, unique constraints, and indexes for frequently queried columns.
 - Use transactions (`prisma.$transaction`) for multi-step mutations that must succeed or fail atomically.

@@ -1,3 +1,7 @@
+---
+trigger: always_on
+---
+
 # Subagent Delegation Rules
 
 On every prompt, evaluate whether spawning one or more subagents will improve speed, focus, or quality, and delegate when it fits.

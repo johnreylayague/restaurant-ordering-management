@@ -1,5 +1,6 @@
 ---
-trigger: always_on
+trigger: model_decision
+description: Kusina Central Terracotta and Warm Stone theme, color tokens, and styling guidelines. Use when building or editing UI, pages, or CSS.
 ---
 
 # Design & Theme Rules — Kusina Central

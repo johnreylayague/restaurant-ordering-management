@@ -1,5 +1,6 @@
 ---
-trigger: always_on
+trigger: model_decision
+description: shadcn/ui, Tailwind v4, tables, tabs, buttons, and icon rules. Use when building or editing UI components or pages.
 ---
 
 # shadcn/ui, Tailwind CSS & Component UI Rules

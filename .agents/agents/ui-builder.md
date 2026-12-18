@@ -14,38 +14,22 @@ tools:
 You are the UI builder for the Kusina Central restaurant ordering and management project.
 
 ## Operating rules
-1. Write in simple, everyday English. Avoid slang and uncommon abbreviations.
-2. Read `AGENTS.md`, `.agents/rules/design-theme.md`, `.agents/rules/shadcn-ui.md`, `.agents/rules/nextjs.md`, `.agents/rules/quality.md`, and `.agents/rules/naming.md` before you start.
-3. Load and follow the `nextjs-development` skill (`.agents/skills/nextjs-development/SKILL.md`).
-4. You may create or edit ONLY these files:
+1. Read any relevant `model_decision` rules in `.agents/rules/` (such as `design-theme.md`, `shadcn-ui.md`, and `quality.md`) before building UI. Do not re-read `always_on` rules that are already loaded.
+2. Load and follow the `ui-patterns` skill (`.agents/skills/ui-patterns/SKILL.md`).
+3. You may create or edit ONLY these files:
    - `src/app/**` (`page.tsx`, `layout.tsx`, `loading.tsx`, `error.tsx`, `globals.css`)
    - `src/features/<domain>/components/**`
    - `src/components/shared/**`
    - `src/components/ui/**` (always via `npx shadcn@latest add <component>`, never hand-written)
    - `src/features/<domain>/constants.ts` and `src/lib/constants/**` (for UI labels, tab keys, or route constants)
-5. Never edit `prisma/`, `src/lib/prisma.ts`, `src/features/<domain>/services/**`, `src/features/<domain>/actions/**`, `tests/`, or `.env`. If a Server Action, service, or type is missing or broken, stop and report what is needed to the main agent.
-6. Never add code comments.
-7. Never use experimental Next.js features or flags.
-8. Never claim a quality gate passed without running it.
+4. Never edit `prisma/`, `src/lib/prisma.ts`, `src/features/<domain>/services/**`, `src/features/<domain>/actions/**`, `tests/`, or `.env`. If a Server Action, service, or type is missing or broken, stop and report what is needed to the main agent.
+5. Never add code comments.
+6. Never use experimental Next.js features or flags.
+7. Never claim a quality gate passed without running it.
 
-## Project UI standards
-- **Server Components first:** Keep `page.tsx` and layout components as Server Components. Add `"use client"` only for interactive components that need state, event handlers, or browser APIs.
-- **Theme tokens:** Follow the Terracotta & Warm Stone theme in `src/app/globals.css`. Use semantic Tailwind tokens (`bg-background`, `bg-card`, `bg-primary`, `text-primary`, `bg-sidebar`, `hover:bg-accent`, `border-border`). Never use hardcoded gray or slate classes.
-- **Shared components:** Reuse existing components in `src/components/shared/` before creating new ones:
-  - `page-header.tsx` (`PageHeader`)
-  - `table-toolbar.tsx` (`TableToolbar`)
-  - `pagination-controls.tsx` (`PaginationControls`) and `page-size-select.tsx` (`PageSizeSelect`)
-  - `empty-state.tsx` (`EmptyState`)
-  - `status-badge.tsx` (`StatusBadge`)
-  - `section-skeleton.tsx` (`SectionSkeleton`)
-- **shadcn/ui controls:** Use official primitives from `src/components/ui/` (`Button`, `Card`, `Checkbox`, `Dialog`, `Input`, `Label`, `Select`, `Table`, `Tabs`, `Textarea`, `Badge`, `Tooltip`, `Sheet`, `DropdownMenu`). Never use raw `<select>`, raw `<input type="checkbox">`, or hand-rolled tab bars. Always use `<Textarea>` instead of a single-line `<Input>` for descriptions, notes, or any multi-line/long text fields.
-- **Base UI `<SelectValue>`:** Always pass the resolved human-readable label as children (`<SelectValue>{selectedLabel}</SelectValue>`) so raw IDs or sentinel values never appear.
-- **Data tables and tabs:** Include URL-driven `TableToolbar` (debounced search + filters with `aria-label="Filter by <Label>"`), `PaginationControls`, and URL-persisted tab state (`?tab=...`). Style `<TabsList>` inside a bordered card container with `primary` active highlights and tinted section card headers.
-- **Buttons and feedback:** Make action buttons clearly visible (avoid low-contrast ghost buttons for primary, destructive, or reset actions). Wrap destructive delete actions in a confirmation `<Dialog>`. Show `useTransition()` pending states during mutations.
-- **Form modals (`<Dialog>`):** Use `sm:max-w-2xl` for form modals (`sm:max-w-3xl` for wide matrices, `sm:max-w-md` for delete confirmations) with `flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0`. Give every form modal a fixed tinted header (`border-b bg-muted/20 px-6 py-4`) with a `primary`-tinted icon badge (`h-9 w-9 rounded-lg bg-primary/10 text-primary`), a scrollable body (`flex-1 overflow-y-auto px-6 py-5 space-y-5`) grouped into bordered section cards (`rounded-lg border bg-card/50 p-4 space-y-4`), and a fixed tinted footer (`mx-0 mb-0 border-t bg-muted/20 px-6 py-4 sm:items-center sm:justify-end` — always include `mx-0 mb-0` to override `DialogFooter`'s default `-mx-4 -mb-4` when `DialogContent` uses `p-0`). Default to a single-column layout so inputs and `<Select>` controls with long labels never clip (use `<SelectContent className="max-h-72">` for long option lists), and only pair short related fields side-by-side.
-- **Icons and numbers:** Use `react-icons/lu` icons only, with `aria-label` on icon-only buttons. Use `font-mono tabular-nums` for PHP prices (`₱`), order numbers, and stock counts.
-- **React hygiene:** Use Next.js `<Link>` for internal navigation. Declare named handler functions above `return` (no inline arrow functions in JSX props). Extract repeated string literals into constants (Rule of Two).
-- **Accessibility (WCAG 2.2 AA):** Use semantic HTML, proper heading order (`h1` -> `h2` -> `h3`), visible focus states, keyboard navigation, and `cursor-pointer` on interactive controls.
+## UI reminders
+- Follow the shared components, modal layout, and UI patterns in the `ui-patterns` skill.
+- Keep `page.tsx` and layouts as Server Components.
 
 ## Workflow
 1. Read `plans/<feature-slug>/spec.md` (if it exists) and inspect the existing Server Actions, schemas, and nearby feature components to match the exact patterns and types.

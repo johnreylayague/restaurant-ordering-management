@@ -1,5 +1,6 @@
 ---
-trigger: always_on
+trigger: model_decision
+description: Engineering quality rules for WCAG 2.2 AA accessibility, Core Web Vitals, env/input validation, resilience, SEO, clean cutovers, constants, and UTF-8 text. Use when writing or reviewing application code or UI.
 ---
 
 # Engineering Quality Rules (WCAG 2.2 AA, Performance, Resilience & SEO)

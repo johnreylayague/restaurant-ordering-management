@@ -18,21 +18,15 @@ Single-restaurant centralized ordering and management platform with two primary 
 - **Testing**: Vitest (unit & integration) + Playwright (E2E & accessibility)
 - **Currency & Locale**: Philippine Peso (`PHP`, `₱`), UTC timestamps in DB, `Asia/Manila` display formatting
 
-## 3. Architectural Constraints
+## 3. Core Architecture & Domain Invariants
 
-1. **Server Components by Default**: Add `"use client"` only when client state, event handlers, or browser APIs are required.
-2. **Feature-Oriented Structure**: Keep domain logic inside `src/features/<domain>/` (`services/`, `actions/`, `schemas/`, `components/`). Keep presentation components free of business logic and direct Prisma calls.
-3. **Server-Only Boundaries**: Add `import "server-only"` to `src/lib/prisma.ts` and server service modules.
-4. **Prisma First**: Never put `url = env("DATABASE_URL")` in `prisma/schema.prisma`. Use `prisma.config.ts` and the singleton `PrismaMariaDb` client in `src/lib/prisma.ts`. Manage all schema changes via `npx prisma migrate dev` and run `npx prisma validate` after every schema edit.
-5. **Centralized Order Engine**: Both Customer Portal and POS must create orders through the exact same transactional order service.
-6. **Never Trust Client Pricing or Payment Redirects**: Always compute subtotals, discounts, tax, delivery fees, and totals on the server. Payment status is independent of order status and must be verified server-side.
-7. **Transactional Inventory**: Use interactive Prisma `$transaction` and row-level locking (`SELECT ... FOR UPDATE`) for stock reservations, commits, and releases.
-8. **Security (OWASP Top 10:2025)**:
-   - Enforce authentication and permission-based RBAC on every Server Action, Route Handler, and protected Server Component.
-   - Validate all inputs with Zod on the server.
-   - Audit all critical administrative mutations (`AuditLog`).
-   - Never expose secrets or `.env` contents.
-9. **Accessibility (WCAG 2.2 AA)**: Semantic HTML, keyboard navigation, visible focus states, and ARIA labels on icon-only buttons.
+Detailed coding, database, security, UI, and testing standards live in `.agents/rules/`. In addition, every feature must preserve these domain invariants:
+
+1. **Feature-Oriented Structure**: Keep domain logic inside `src/features/<domain>/` (`services/`, `actions/`, `schemas/`, `components/`). Keep presentation components free of business logic and direct Prisma calls.
+2. **Centralized Order Engine**: Both Customer Portal and POS must create orders through the exact same transactional order service.
+3. **Never Trust Client Pricing or Payment Redirects**: Always compute subtotals, discounts, tax, delivery fees, and totals on the server. Payment status is independent of order status and must be verified server-side.
+4. **Transactional Inventory**: Use interactive Prisma `$transaction` and row-level locking (`SELECT ... FOR UPDATE`) for stock reservations, commits, and releases.
+5. **Audit Critical Mutations**: Record critical administrative mutations in `AuditLog`.
 
 ## 4. Feature Loop Execution Rules
 

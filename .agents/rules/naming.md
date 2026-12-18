@@ -1,3 +1,7 @@
+---
+trigger: model_decision
+description: Naming conventions for TypeScript functions. Use when writing or renaming functions, services, or actions.
+---
 
 # Function Naming Rules
 

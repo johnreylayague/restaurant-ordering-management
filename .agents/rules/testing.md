@@ -1,5 +1,6 @@
 ---
-trigger: always_on
+trigger: model_decision
+description: Playwright and Vitest testing and verification rules. Use when writing, running, or debugging tests.
 ---
 
 # Playwright Testing & Verification Rules

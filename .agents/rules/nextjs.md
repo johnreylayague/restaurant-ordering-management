@@ -1,5 +1,7 @@
 ---
-trigger: always_on
+trigger: glob
+globs: "src/app/**, src/features/**"
+description: Next.js App Router, Server Components, Server Actions, Route Handlers, and React coding rules.
 ---
 
 # Next.js App Router & React Rules

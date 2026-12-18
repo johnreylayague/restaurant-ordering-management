@@ -1,5 +1,6 @@
 ---
-trigger: always_on
+trigger: model_decision
+description: OWASP Top 10:2025 security rules for auth, RBAC, input validation, headers, and error handling. Use when writing or reviewing code, Server Actions, Route Handlers, or Prisma queries.
 ---
 
 # Security Rules (OWASP Top 10:2025)

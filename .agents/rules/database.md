@@ -1,5 +1,7 @@
 ---
-trigger: always_on
+trigger: glob
+globs: "prisma/**, src/**/services/**, src/lib/prisma.ts"
+description: Prisma 7, MySQL schema, migrations, seeding, and data modeling rules.
 ---
 
 # Database & Prisma ORM (MySQL) Rules

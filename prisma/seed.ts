@@ -727,11 +727,6 @@ async function main() {
     });
   }
 
-  // Clean cutover: remove any legacy 2-part permissions no longer in canonical PERMISSIONS
-  await prisma.permission.deleteMany({
-    where: { code: { notIn: Object.values(PERMISSIONS) } },
-  });
-
   // 7. Seed sample dining tables
   for (const tbl of [
     { tableNumber: "T-01", capacity: 2 },

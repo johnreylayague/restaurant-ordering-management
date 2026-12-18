@@ -1,6 +1,6 @@
 ---
 trigger: glob
-globs: "prisma/**, src/**/services/**, src/lib/prisma.ts"
+globs: "prisma/**, src/**/services/**, src/lib/prisma.ts, src/lib/auth.ts"
 description: Prisma 7, MySQL schema, migrations, seeding, and data modeling rules.
 ---
 
@@ -9,6 +9,7 @@ description: Prisma 7, MySQL schema, migrations, seeding, and data modeling rule
 ## Prisma First (Prisma 7)
 - Use **Prisma 7** (`prisma@7`, `@prisma/client@7`, `@prisma/adapter-mariadb`) with `prisma.config.ts` (`defineConfig` + `DATABASE_URL`) and **never** put `url = env("DATABASE_URL")` inside `prisma/schema.prisma`.
 - Perform all database access through **Prisma ORM** using a shared singleton client (`src/lib/prisma.ts`) initialized with `PrismaMariaDb`.
+- Do not add Prisma queries or `databaseHooks` in `src/lib/auth.ts` unless explicitly needed; keep `src/lib/auth.ts` limited to Better Auth configuration and handle user creation side effects (such as role assignment) in the calling service or Server Action.
 - Do not use raw SQL (`$queryRawUnsafe`, `$executeRawUnsafe`) unless explicitly approved; if raw SQL is ever required, use parameterized `$queryRaw` tagged templates only.
 
 ## Schema & Migrations

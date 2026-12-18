@@ -127,7 +127,6 @@ const basePageSchema = z.object({
   icon: z.string().trim().max(64).optional().nullable(),
   requiredPermissionId: z.number().int().positive().nullable().optional(),
   parentIds: z.array(z.number().int().positive()).default([]),
-  roleIds: z.array(z.number().int().positive()).default([]),
 });
 
 function requirePermissionForPrivatePage(

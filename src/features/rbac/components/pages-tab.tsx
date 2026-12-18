@@ -164,18 +164,9 @@ export function PagesTab({
   const [requiredPermissionId, setRequiredPermissionId] =
     useState<string>(NO_PERMISSION_VALUE);
   const [parentIds, setParentIds] = useState<number[]>([]);
-  const [selectedRoleIds, setSelectedRoleIds] = useState<number[]>([]);
 
   const handleRequiredPermissionChange = (val: string | null) => {
-    const nextValue = val ?? NO_PERMISSION_VALUE;
-    setRequiredPermissionId(nextValue);
-    if (nextValue === NO_PERMISSION_VALUE) {
-      setSelectedRoleIds([]);
-      return;
-    }
-    const permId = Number(nextValue);
-    const matchingPage = pages.find((p) => p.requiredPermissionId === permId);
-    setSelectedRoleIds(matchingPage ? matchingPage.roleIds : []);
+    setRequiredPermissionId(val ?? NO_PERMISSION_VALUE);
   };
 
   const openCreatePageDialog = () => {
@@ -190,7 +181,6 @@ export function PagesTab({
     setIcon(NO_ICON_VALUE);
     setRequiredPermissionId(NO_PERMISSION_VALUE);
     setParentIds([]);
-    setSelectedRoleIds([]);
     setDialogOpen(true);
   };
 
@@ -208,14 +198,7 @@ export function PagesTab({
       p.requiredPermissionId ? String(p.requiredPermissionId) : NO_PERMISSION_VALUE,
     );
     setParentIds(p.parentIds);
-    setSelectedRoleIds(p.roleIds);
     setDialogOpen(true);
-  };
-
-  const toggleRole = (id: number) => {
-    setSelectedRoleIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
-    );
   };
 
   const isDynamicRoute = pathPattern.includes("[");
@@ -240,7 +223,6 @@ export function PagesTab({
             ? Number(requiredPermissionId)
             : null,
         parentIds,
-        roleIds: selectedRoleIds,
       };
 
       const res = editingPage
@@ -275,15 +257,19 @@ export function PagesTab({
     });
   };
 
+  const selectedPermission =
+    requiredPermissionId === NO_PERMISSION_VALUE
+      ? null
+      : (permissions.find((p) => String(p.id) === requiredPermissionId) ?? null);
+
+  const selectedPermissionRoleNames = selectedPermission?.roleNames ?? [];
+
   const selectedPermLabel =
     requiredPermissionId === NO_PERMISSION_VALUE
       ? "None (Public / Authenticated)"
-      : (() => {
-          const found = permissions.find(
-            (p) => String(p.id) === requiredPermissionId,
-          );
-          return found ? `${found.code} — ${found.name}` : "None";
-        })();
+      : selectedPermission
+        ? `${selectedPermission.code} — ${selectedPermission.name}`
+        : "None";
 
   const selectedIconOption = PAGE_ICON_OPTIONS.find((o) => o.value === icon);
   const selectedIconLabel = selectedIconOption
@@ -665,28 +651,31 @@ export function PagesTab({
             />
 
             <div className="space-y-2">
-              <Label>Assigned Roles ({selectedRoleIds.length})</Label>
+              <div className="flex items-center justify-between gap-2">
+                <Label>
+                  Roles with Access ({selectedPermissionRoleNames.length})
+                </Label>
+                <span className="text-xs text-muted-foreground">
+                  Managed in the Roles tab
+                </span>
+              </div>
               {requiredPermissionId === NO_PERMISSION_VALUE ? (
                 <p className="rounded-md border border-dashed p-3 text-xs text-muted-foreground">
-                  Select a Required Permission above to assign specific roles to
-                  this page.
+                  {isPublic
+                    ? "Public page — anyone can access this route."
+                    : "Select a Required Permission above to see which roles can access this page."}
+                </p>
+              ) : selectedPermissionRoleNames.length === 0 ? (
+                <p className="rounded-md border border-dashed p-3 text-xs text-muted-foreground">
+                  No roles currently have this permission. Assign it in the
+                  Roles tab.
                 </p>
               ) : (
-                <div className="max-h-36 space-y-2 overflow-y-auto rounded-md border p-3">
-                  {roles.map((role) => (
-                    <label
-                      key={role.id}
-                      className="flex cursor-pointer items-center gap-2.5 text-sm"
-                    >
-                      <Checkbox
-                        checked={selectedRoleIds.includes(role.id)}
-                        onCheckedChange={() => toggleRole(role.id)}
-                      />
-                      <span>{role.name}</span>
-                      <span className="text-xs text-muted-foreground">
-                        ({role.slug})
-                      </span>
-                    </label>
+                <div className="flex flex-wrap gap-1.5 rounded-md border bg-muted/20 p-3">
+                  {selectedPermissionRoleNames.map((roleName) => (
+                    <Badge key={roleName} variant="secondary">
+                      {roleName}
+                    </Badge>
                   ))}
                 </div>
               )}

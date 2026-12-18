@@ -17,7 +17,6 @@ import {
   CODEBASE_PERMISSIONS,
   CORE_SYSTEM_PERMISSIONS,
   RBAC_ERROR_CODES,
-  ROLE_SLUGS,
   SYSTEM_ROLE_SLUGS,
 } from "@/features/rbac/constants/rbac.constants";
 import {
@@ -80,6 +79,7 @@ export interface RbacDashboardData {
       name: string;
       description: string | null;
       isCoreSystem: boolean;
+      roleNames: string[];
     }[];
     pages: {
       id: number;
@@ -482,6 +482,7 @@ export async function getRbacDashboardData(
         name: p.name,
         description: p.description,
         isCoreSystem: p.isCoreSystem,
+        roleNames: p.roleNames,
       })),
       pages: allPages.map((p) => ({
         id: p.id,
@@ -923,40 +924,6 @@ export async function updateUserAccess(
 // Pages
 // ---------------------------------------------------------------------------
 
-async function syncPagePermissionRoles(
-  tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0],
-  requiredPermissionId: number | null | undefined,
-  roleIds: number[],
-) {
-  if (!requiredPermissionId) return;
-
-  const perm = await tx.permission.findUnique({
-    where: { id: requiredPermissionId },
-    select: { code: true },
-  });
-  if (!perm) return;
-
-  const isCoreAdminPerm = CORE_SYSTEM_PERMISSIONS.has(perm.code);
-
-  if (roleIds.length > 0) {
-    await tx.rolePermission.createMany({
-      data: roleIds.map((roleId) => ({
-        roleId,
-        permissionId: requiredPermissionId,
-      })),
-      skipDuplicates: true,
-    });
-  }
-
-  await tx.rolePermission.deleteMany({
-    where: {
-      permissionId: requiredPermissionId,
-      roleId: { notIn: roleIds },
-      ...(isCoreAdminPerm ? { role: { slug: { not: ROLE_SLUGS.ADMIN } } } : {}),
-    },
-  });
-}
-
 export async function createPage(actorId: string, input: CreatePageInput) {
   return prisma.$transaction(async (tx) => {
     const validParentIds = await validatePageParents(tx, {
@@ -987,8 +954,6 @@ export async function createPage(actorId: string, input: CreatePageInput) {
           : {}),
       },
     });
-    await syncPagePermissionRoles(tx, input.requiredPermissionId, input.roleIds);
-    await ensureRbacManagersRemainInTransaction(tx, actorId);
     await tx.auditLog.create({
       data: {
         actorId,
@@ -999,7 +964,6 @@ export async function createPage(actorId: string, input: CreatePageInput) {
           pathPattern: page.pathPattern,
           parentIds: validParentIds,
           showInNav: effectiveShowInNav,
-          roleIds: input.roleIds,
         },
       },
     });
@@ -1053,8 +1017,6 @@ export async function updatePage(actorId: string, input: UpdatePageInput) {
         },
       },
     });
-    await syncPagePermissionRoles(tx, input.requiredPermissionId, input.roleIds);
-    await ensureRbacManagersRemainInTransaction(tx, actorId);
     await tx.auditLog.create({
       data: {
         actorId,
@@ -1065,7 +1027,6 @@ export async function updatePage(actorId: string, input: UpdatePageInput) {
           pathPattern: page.pathPattern,
           parentIds: validParentIds,
           showInNav: effectiveShowInNav,
-          roleIds: input.roleIds,
         },
       },
     });

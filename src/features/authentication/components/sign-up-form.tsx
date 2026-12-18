@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { LuLoader } from "react-icons/lu";
-import { signUp } from "@/lib/auth-client";
+import { signUpCustomerAction } from "@/features/authentication/actions/auth-sign-up.actions";
 import { ROUTES } from "@/lib/constants/routes";
 import {
   signUpSchema,
@@ -40,14 +40,14 @@ export function SignUpForm() {
 
   async function handleSignUpSubmit(values: SignUpInput) {
     setServerError(null);
-    const { error } = await signUp.email({
+    const result = await signUpCustomerAction({
       name: values.name,
       email: values.email,
       password: values.password,
     });
 
-    if (error) {
-      setServerError(error.message ?? "Could not create account.");
+    if (!result.ok) {
+      setServerError(result.error);
       return;
     }
 

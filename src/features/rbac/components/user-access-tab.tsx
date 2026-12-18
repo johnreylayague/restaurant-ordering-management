@@ -363,99 +363,113 @@ export function UserAccessTab({
         />
       </CardContent>
 
-      {/* Create New User Dialog */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Create New User</DialogTitle>
-            <DialogDescription>
-              Create a user account and assign initial groups or direct roles.
-              Leave password blank to auto-generate a one-time temporary password.
-            </DialogDescription>
+        <DialogContent className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
+          <DialogHeader className="border-b bg-muted/20 px-6 py-4">
+            <div className="flex items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <LuUserPlus className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div className="space-y-0.5 text-left">
+                <DialogTitle>Create New User</DialogTitle>
+                <DialogDescription>
+                  Create a user account and assign initial groups or direct
+                  roles. Leave password blank to auto-generate a one-time
+                  temporary password.
+                </DialogDescription>
+              </div>
+            </div>
           </DialogHeader>
-          <div className="max-h-[70vh] space-y-4 overflow-y-auto py-2 pr-1">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="new-user-name">Full Name</Label>
-                <Input
-                  id="new-user-name"
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  placeholder="e.g. Maria Santos"
-                />
+          <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+            <section className="space-y-4 rounded-lg border bg-card/50 p-4">
+              <h3 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                Account Details
+              </h3>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="new-user-name">Full Name</Label>
+                  <Input
+                    id="new-user-name"
+                    value={newName}
+                    onChange={(e) => setNewName(e.target.value)}
+                    placeholder="e.g. Maria Santos"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="new-user-email">Email</Label>
+                  <Input
+                    id="new-user-email"
+                    type="email"
+                    value={newEmail}
+                    onChange={(e) => setNewEmail(e.target.value)}
+                    placeholder="maria@kusinacentral.ph"
+                  />
+                </div>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="new-user-email">Email</Label>
+                <Label htmlFor="new-user-password">Password (optional)</Label>
                 <Input
-                  id="new-user-email"
-                  type="email"
-                  value={newEmail}
-                  onChange={(e) => setNewEmail(e.target.value)}
-                  placeholder="maria@kusinacentral.ph"
+                  id="new-user-password"
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Leave blank to auto-generate"
                 />
               </div>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="new-user-password">
-                Password (optional)
-              </Label>
-              <Input
-                id="new-user-password"
-                type="password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Leave blank to auto-generate"
-              />
-            </div>
+              <label className="flex cursor-pointer items-center gap-2.5 rounded-md border bg-background px-3 py-2.5 text-sm">
+                <Checkbox
+                  checked={newIsActive}
+                  onCheckedChange={(checked) => setNewIsActive(Boolean(checked))}
+                />
+                <span>Active account (can sign in immediately)</span>
+              </label>
+            </section>
 
-            <label className="flex cursor-pointer items-center gap-2.5 text-sm">
-              <Checkbox
-                checked={newIsActive}
-                onCheckedChange={(checked) => setNewIsActive(Boolean(checked))}
-              />
-              <span>Active account (can sign in immediately)</span>
-            </label>
-
-            <div className="space-y-2">
-              <Label>Groups</Label>
-              <div className="max-h-36 space-y-2 overflow-y-auto rounded-md border p-3">
-                {groups.map((g) => (
-                  <label
-                    key={g.id}
-                    className="flex cursor-pointer items-center gap-2.5 text-sm"
-                  >
-                    <Checkbox
-                      checked={newGroupIds.includes(g.id)}
-                      onCheckedChange={() => toggleId(setNewGroupIds, g.id)}
-                    />
-                    <span>{g.name}</span>
-                  </label>
-                ))}
+            <section className="space-y-4 rounded-lg border bg-card/50 p-4">
+              <h3 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                Access Assignments
+              </h3>
+              <div className="space-y-2">
+                <Label>Groups</Label>
+                <div className="max-h-40 space-y-2 overflow-y-auto rounded-md border bg-background p-3">
+                  {groups.map((g) => (
+                    <label
+                      key={g.id}
+                      className="flex cursor-pointer items-center gap-2.5 text-sm"
+                    >
+                      <Checkbox
+                        checked={newGroupIds.includes(g.id)}
+                        onCheckedChange={() => toggleId(setNewGroupIds, g.id)}
+                      />
+                      <span>{g.name}</span>
+                    </label>
+                  ))}
+                </div>
               </div>
-            </div>
 
-            <div className="space-y-2">
-              <Label>Direct Roles</Label>
-              <div className="max-h-36 space-y-2 overflow-y-auto rounded-md border p-3">
-                {roles.map((r) => (
-                  <label
-                    key={r.id}
-                    className="flex cursor-pointer items-center gap-2.5 text-sm"
-                  >
-                    <Checkbox
-                      checked={newRoleIds.includes(r.id)}
-                      onCheckedChange={() => toggleId(setNewRoleIds, r.id)}
-                    />
-                    <span>{r.name}</span>
-                    <span className="text-xs text-muted-foreground">
-                      ({r.slug})
-                    </span>
-                  </label>
-                ))}
+              <div className="space-y-2">
+                <Label>Direct Roles</Label>
+                <div className="max-h-40 space-y-2 overflow-y-auto rounded-md border bg-background p-3">
+                  {roles.map((r) => (
+                    <label
+                      key={r.id}
+                      className="flex cursor-pointer items-center gap-2.5 text-sm"
+                    >
+                      <Checkbox
+                        checked={newRoleIds.includes(r.id)}
+                        onCheckedChange={() => toggleId(setNewRoleIds, r.id)}
+                      />
+                      <span>{r.name}</span>
+                      <span className="text-xs text-muted-foreground">
+                        ({r.slug})
+                      </span>
+                    </label>
+                  ))}
+                </div>
               </div>
-            </div>
+            </section>
           </div>
-          <DialogFooter>
+          <DialogFooter className="mx-0 mb-0 border-t bg-muted/20 px-6 py-4 sm:items-center sm:justify-end">
             <Button
               variant="outline"
               onClick={() => setCreateOpen(false)}
@@ -470,7 +484,6 @@ export function UserAccessTab({
         </DialogContent>
       </Dialog>
 
-      {/* One-time Generated Password Dialog */}
       <Dialog
         open={Boolean(generatedPassword)}
         onOpenChange={(open) => {
@@ -510,24 +523,32 @@ export function UserAccessTab({
         </DialogContent>
       </Dialog>
 
-      {/* Edit User Access Dialog */}
       <Dialog
         open={Boolean(editingUser)}
         onOpenChange={(open) => {
           if (!open) setEditingUser(null);
         }}
       >
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Edit Access: {editingUser?.name}</DialogTitle>
-            <DialogDescription>
-              Assign groups and direct roles for {editingUser?.email}.
-            </DialogDescription>
+        <DialogContent className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
+          <DialogHeader className="border-b bg-muted/20 px-6 py-4">
+            <div className="flex items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <LuUserCog className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div className="space-y-0.5 text-left">
+                <DialogTitle>Edit Access: {editingUser?.name}</DialogTitle>
+                <DialogDescription>
+                  Assign groups and direct roles for {editingUser?.email}.
+                </DialogDescription>
+              </div>
+            </div>
           </DialogHeader>
-          <div className="space-y-4 py-2">
-            <div className="space-y-2">
-              <Label>Groups</Label>
-              <div className="max-h-40 space-y-2 overflow-y-auto rounded-md border p-3">
+          <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+            <section className="space-y-3 rounded-lg border bg-card/50 p-4">
+              <h3 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                Groups ({selectedGroupIds.length})
+              </h3>
+              <div className="max-h-48 space-y-2 overflow-y-auto rounded-md border bg-background p-3">
                 {groups.map((g) => (
                   <label
                     key={g.id}
@@ -541,10 +562,12 @@ export function UserAccessTab({
                   </label>
                 ))}
               </div>
-            </div>
-            <div className="space-y-2">
-              <Label>Direct Roles</Label>
-              <div className="max-h-40 space-y-2 overflow-y-auto rounded-md border p-3">
+            </section>
+            <section className="space-y-3 rounded-lg border bg-card/50 p-4">
+              <h3 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                Direct Roles ({selectedRoleIds.length})
+              </h3>
+              <div className="max-h-48 space-y-2 overflow-y-auto rounded-md border bg-background p-3">
                 {roles.map((r) => (
                   <label
                     key={r.id}
@@ -561,9 +584,9 @@ export function UserAccessTab({
                   </label>
                 ))}
               </div>
-            </div>
+            </section>
           </div>
-          <DialogFooter>
+          <DialogFooter className="mx-0 mb-0 border-t bg-muted/20 px-6 py-4 sm:items-center sm:justify-end">
             <Button
               variant="outline"
               onClick={() => setEditingUser(null)}

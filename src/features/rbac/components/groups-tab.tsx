@@ -243,38 +243,53 @@ export function GroupsTab({
       </CardContent>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>
-              {editingGroup ? "Edit Group" : "Create Group"}
-            </DialogTitle>
-            <DialogDescription>
-              Bundle multiple roles into a group for easier user assignment.
-            </DialogDescription>
+        <DialogContent className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
+          <DialogHeader className="border-b bg-muted/20 px-6 py-4">
+            <div className="flex items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <LuLayers className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div className="space-y-0.5 text-left">
+                <DialogTitle>
+                  {editingGroup ? "Edit Group" : "Create Group"}
+                </DialogTitle>
+                <DialogDescription>
+                  Bundle multiple roles into a group for easier user assignment.
+                </DialogDescription>
+              </div>
+            </div>
           </DialogHeader>
-          <div className="space-y-4 py-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="group-name">Group Name</Label>
-              <Input
-                id="group-name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Store Supervisors"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="group-desc">Description</Label>
-              <Textarea
-                id="group-desc"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Optional description"
-                rows={3}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Assigned Roles</Label>
-              <div className="max-h-48 space-y-2 overflow-y-auto rounded-md border p-3">
+          <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+            <section className="space-y-4 rounded-lg border bg-card/50 p-4">
+              <h3 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                Group Details
+              </h3>
+              <div className="space-y-1.5">
+                <Label htmlFor="group-name">Group Name</Label>
+                <Input
+                  id="group-name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="e.g. Store Supervisors"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="group-desc">Description</Label>
+                <Textarea
+                  id="group-desc"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Optional description"
+                  rows={3}
+                />
+              </div>
+            </section>
+
+            <section className="space-y-3 rounded-lg border bg-card/50 p-4">
+              <h3 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                Assigned Roles ({selectedRoleIds.length})
+              </h3>
+              <div className="max-h-56 space-y-2 overflow-y-auto rounded-md border bg-background p-3">
                 {roles.map((r) => (
                   <label
                     key={r.id}
@@ -291,9 +306,9 @@ export function GroupsTab({
                   </label>
                 ))}
               </div>
-            </div>
+            </section>
           </div>
-          <DialogFooter>
+          <DialogFooter className="mx-0 mb-0 border-t bg-muted/20 px-6 py-4 sm:items-center sm:justify-end">
             <Button
               variant="outline"
               onClick={() => setDialogOpen(false)}

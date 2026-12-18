@@ -537,17 +537,27 @@ export function PagesTab({
       </CardContent>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>
-              {editingPage ? "Edit Page" : "Register Page"}
-            </DialogTitle>
-            <DialogDescription>
-              Register a route pattern and its required RBAC permission.
-            </DialogDescription>
+        <DialogContent className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
+          <DialogHeader className="border-b bg-muted/20 px-6 py-4">
+            <div className="flex items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <LuFileCode2 className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div className="space-y-0.5 text-left">
+                <DialogTitle>
+                  {editingPage ? "Edit Page" : "Register Page"}
+                </DialogTitle>
+                <DialogDescription>
+                  Register a route pattern and its required RBAC permission.
+                </DialogDescription>
+              </div>
+            </div>
           </DialogHeader>
-          <div className="max-h-[70vh] space-y-4 overflow-y-auto py-2 pr-1">
-            <div className="grid gap-4 sm:grid-cols-2">
+          <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+            <section className="space-y-4 rounded-lg border bg-card/50 p-4">
+              <h3 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                Route Details
+              </h3>
               <div className="space-y-1.5">
                 <Label htmlFor="page-name">Display Name</Label>
                 <Input
@@ -570,17 +580,22 @@ export function PagesTab({
                   are reserved.
                 </p>
               </div>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="page-order">Sort Order</Label>
-                <Input
-                  id="page-order"
-                  type="number"
-                  value={sortOrder}
-                  onChange={(e) => setSortOrder(Number(e.target.value))}
+                <Label htmlFor="page-desc">Description</Label>
+                <Textarea
+                  id="page-desc"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Optional description"
+                  rows={3}
                 />
               </div>
+            </section>
+
+            <section className="space-y-4 rounded-lg border bg-card/50 p-4">
+              <h3 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                Access &amp; Permissions
+              </h3>
               <div className="space-y-1.5">
                 <Label htmlFor="page-perm">Required Permission</Label>
                 <Select
@@ -590,7 +605,7 @@ export function PagesTab({
                   <SelectTrigger id="page-perm" className="w-full">
                     <SelectValue>{selectedPermLabel}</SelectValue>
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="max-h-72">
                     <SelectItem value={NO_PERMISSION_VALUE}>
                       None (Public / Authenticated)
                     </SelectItem>
@@ -602,120 +617,124 @@ export function PagesTab({
                   </SelectContent>
                 </Select>
               </div>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="page-icon">Sidebar Icon</Label>
-                <Select
-                  value={icon}
-                  onValueChange={(val) => setIcon(val ?? NO_ICON_VALUE)}
-                >
-                  <SelectTrigger id="page-icon" className="w-full">
-                    <SelectValue>{selectedIconLabel}</SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={NO_ICON_VALUE}>Auto (by path)</SelectItem>
-                    {PAGE_ICON_OPTIONS.map((opt) => {
-                      const OptIcon = opt.icon;
-                      return (
-                        <SelectItem key={opt.value} value={opt.value}>
-                          <span className="inline-flex items-center gap-2">
-                            <OptIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>{opt.label}</span>
-                          </span>
-                        </SelectItem>
-                      );
-                    })}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="page-desc">Description</Label>
-                <Textarea
-                  id="page-desc"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Optional description"
-                  rows={3}
-                />
-              </div>
-            </div>
-
-            <PageParentSelect
-              id="rbac-page-parent"
-              pages={allPages}
-              excludePageId={editingPage?.id}
-              value={parentIds}
-              onChange={setParentIds}
-              disabled={isPending}
-            />
-
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <Label>
-                  Roles with Access ({selectedPermissionRoleNames.length})
-                </Label>
-                <span className="text-xs text-muted-foreground">
-                  Managed in the Roles tab
-                </span>
-              </div>
-              {requiredPermissionId === NO_PERMISSION_VALUE ? (
-                <p className="rounded-md border border-dashed p-3 text-xs text-muted-foreground">
-                  {isPublic
-                    ? "Public page — anyone can access this route."
-                    : "Select a Required Permission above to see which roles can access this page."}
-                </p>
-              ) : selectedPermissionRoleNames.length === 0 ? (
-                <p className="rounded-md border border-dashed p-3 text-xs text-muted-foreground">
-                  No roles currently have this permission. Assign it in the
-                  Roles tab.
-                </p>
-              ) : (
-                <div className="flex flex-wrap gap-1.5 rounded-md border bg-muted/20 p-3">
-                  {selectedPermissionRoleNames.map((roleName) => (
-                    <Badge key={roleName} variant="secondary">
-                      {roleName}
-                    </Badge>
-                  ))}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <Label>
+                    Roles with Access ({selectedPermissionRoleNames.length})
+                  </Label>
+                  <span className="text-xs text-muted-foreground">
+                    Managed in the Roles tab
+                  </span>
                 </div>
-              )}
-            </div>
+                {requiredPermissionId === NO_PERMISSION_VALUE ? (
+                  <p className="rounded-md border border-dashed bg-background p-3 text-xs text-muted-foreground">
+                    {isPublic
+                      ? "Public page — anyone can access this route."
+                      : "Select a Required Permission above to see which roles can access this page."}
+                  </p>
+                ) : selectedPermissionRoleNames.length === 0 ? (
+                  <p className="rounded-md border border-dashed bg-background p-3 text-xs text-muted-foreground">
+                    No roles currently have this permission. Assign it in the
+                    Roles tab.
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5 rounded-md border bg-background p-3">
+                    {selectedPermissionRoleNames.map((roleName) => (
+                      <Badge key={roleName} variant="secondary">
+                        {roleName}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </section>
 
-            <div className="flex items-center gap-6">
-              <label className="flex cursor-pointer items-center gap-2 text-sm">
-                <Checkbox
-                  checked={isActive}
-                  onCheckedChange={(checked) => setIsActive(Boolean(checked))}
-                />
-                <span>Active</span>
-              </label>
-              <label className="flex cursor-pointer items-center gap-2 text-sm">
-                <Checkbox
-                  checked={isPublic}
-                  onCheckedChange={(checked) => setIsPublic(Boolean(checked))}
-                />
-                <span>Public</span>
-              </label>
-              <label
-                className={`flex items-center gap-2 text-sm ${
-                  isDynamicRoute
-                    ? "cursor-not-allowed text-muted-foreground"
-                    : "cursor-pointer"
-                }`}
-              >
-                <Checkbox
-                  checked={isDynamicRoute ? false : showInNav}
-                  onCheckedChange={handleShowInNavChange}
-                  disabled={isDynamicRoute}
-                />
-                <span>
-                  Show in navigation
-                  {isDynamicRoute ? " (Always hidden for dynamic routes)" : ""}
-                </span>
-              </label>
-            </div>
+            <section className="space-y-4 rounded-lg border bg-card/50 p-4">
+              <h3 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                Navigation &amp; Visibility
+              </h3>
+              <div className="grid gap-4 sm:grid-cols-[1fr_140px]">
+                <div className="space-y-1.5">
+                  <Label htmlFor="page-icon">Sidebar Icon</Label>
+                  <Select
+                    value={icon}
+                    onValueChange={(val) => setIcon(val ?? NO_ICON_VALUE)}
+                  >
+                    <SelectTrigger id="page-icon" className="w-full">
+                      <SelectValue>{selectedIconLabel}</SelectValue>
+                    </SelectTrigger>
+                    <SelectContent className="max-h-72">
+                      <SelectItem value={NO_ICON_VALUE}>Auto (by path)</SelectItem>
+                      {PAGE_ICON_OPTIONS.map((opt) => {
+                        const OptIcon = opt.icon;
+                        return (
+                          <SelectItem key={opt.value} value={opt.value}>
+                            <span className="inline-flex items-center gap-2">
+                              <OptIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>{opt.label}</span>
+                            </span>
+                          </SelectItem>
+                        );
+                      })}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="page-order">Sort Order</Label>
+                  <Input
+                    id="page-order"
+                    type="number"
+                    value={sortOrder}
+                    onChange={(e) => setSortOrder(Number(e.target.value))}
+                  />
+                </div>
+              </div>
+
+              <PageParentSelect
+                id="rbac-page-parent"
+                pages={allPages}
+                excludePageId={editingPage?.id}
+                value={parentIds}
+                onChange={setParentIds}
+                disabled={isPending}
+              />
+
+              <div className="grid gap-3 sm:grid-cols-3">
+                <label className="flex cursor-pointer items-center gap-2.5 rounded-md border bg-background px-3 py-2.5 text-sm">
+                  <Checkbox
+                    checked={isActive}
+                    onCheckedChange={(checked) => setIsActive(Boolean(checked))}
+                  />
+                  <span>Active</span>
+                </label>
+                <label className="flex cursor-pointer items-center gap-2.5 rounded-md border bg-background px-3 py-2.5 text-sm">
+                  <Checkbox
+                    checked={isPublic}
+                    onCheckedChange={(checked) => setIsPublic(Boolean(checked))}
+                  />
+                  <span>Public</span>
+                </label>
+                <label
+                  className={`flex items-center gap-2.5 rounded-md border bg-background px-3 py-2.5 text-sm ${
+                    isDynamicRoute
+                      ? "cursor-not-allowed text-muted-foreground"
+                      : "cursor-pointer"
+                  }`}
+                >
+                  <Checkbox
+                    checked={isDynamicRoute ? false : showInNav}
+                    onCheckedChange={handleShowInNavChange}
+                    disabled={isDynamicRoute}
+                  />
+                  <span>
+                    Show in navigation
+                    {isDynamicRoute ? " (Always hidden for dynamic routes)" : ""}
+                  </span>
+                </label>
+              </div>
+            </section>
           </div>
-          <DialogFooter>
+          <DialogFooter className="mx-0 mb-0 border-t bg-muted/20 px-6 py-4 sm:items-center sm:justify-end">
             <Button
               variant="outline"
               onClick={() => setDialogOpen(false)}

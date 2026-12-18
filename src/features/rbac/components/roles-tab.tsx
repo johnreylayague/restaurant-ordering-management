@@ -482,51 +482,67 @@ export function RolesTab({
       </CardContent>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="sm:max-w-3xl">
-          <DialogHeader>
-            <DialogTitle>
-              {editingRole ? `Edit Role: ${editingRole.name}` : "Create Role"}
-            </DialogTitle>
-            <DialogDescription>
-              Configure role metadata, assigned groups, and permissions.
-            </DialogDescription>
+        <DialogContent className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl">
+          <DialogHeader className="border-b bg-muted/20 px-6 py-4">
+            <div className="flex items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <LuShield className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div className="space-y-0.5 text-left">
+                <DialogTitle>
+                  {editingRole
+                    ? `Edit Role: ${editingRole.name}`
+                    : "Create Role"}
+                </DialogTitle>
+                <DialogDescription>
+                  Configure role metadata, assigned groups, and permissions.
+                </DialogDescription>
+              </div>
+            </div>
           </DialogHeader>
-          <div className="max-h-[70vh] space-y-4 overflow-y-auto py-2 pr-1">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="role-name">Role Name</Label>
-                <Input
-                  id="role-name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Shift Supervisor"
-                />
+          <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+            <section className="space-y-4 rounded-lg border bg-card/50 p-4">
+              <h3 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                Role Details
+              </h3>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="role-name">Role Name</Label>
+                  <Input
+                    id="role-name"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="e.g. Shift Supervisor"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="role-slug">Slug</Label>
+                  <Input
+                    id="role-slug"
+                    value={slug}
+                    onChange={(e) => setSlug(e.target.value)}
+                    placeholder="e.g. shift-supervisor"
+                    disabled={editingRole?.isSystem ?? false}
+                  />
+                </div>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="role-slug">Slug</Label>
-                <Input
-                  id="role-slug"
-                  value={slug}
-                  onChange={(e) => setSlug(e.target.value)}
-                  placeholder="e.g. shift-supervisor"
-                  disabled={editingRole?.isSystem ?? false}
+                <Label htmlFor="role-desc">Description</Label>
+                <Textarea
+                  id="role-desc"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Optional description"
+                  rows={3}
                 />
               </div>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="role-desc">Description</Label>
-              <Textarea
-                id="role-desc"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Optional description"
-                rows={3}
-              />
-            </div>
+            </section>
 
-            <div className="space-y-2">
-              <Label>Assigned Groups ({selectedGroupIds.length})</Label>
-              <div className="max-h-36 space-y-2 overflow-y-auto rounded-md border p-3">
+            <section className="space-y-3 rounded-lg border bg-card/50 p-4">
+              <h3 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                Assigned Groups ({selectedGroupIds.length})
+              </h3>
+              <div className="max-h-40 space-y-2 overflow-y-auto rounded-md border bg-background p-3">
                 {groups.length === 0 ? (
                   <p className="text-xs text-muted-foreground">
                     No groups available yet.
@@ -546,19 +562,21 @@ export function RolesTab({
                   ))
                 )}
               </div>
-            </div>
+            </section>
 
-            <div className="space-y-2">
-              <Label>Permissions ({selectedPermIds.length} selected)</Label>
+            <section className="space-y-3 rounded-lg border bg-card/50 p-4">
+              <h3 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                Permissions ({selectedPermIds.length} selected)
+              </h3>
               {renderPermissionSections(
                 selectedPermIds,
                 togglePerm,
                 editingRole?.slug === "admin",
                 "max-h-80",
               )}
-            </div>
+            </section>
           </div>
-          <DialogFooter>
+          <DialogFooter className="mx-0 mb-0 border-t bg-muted/20 px-6 py-4 sm:items-center sm:justify-end">
             <Button
               variant="outline"
               onClick={() => setDialogOpen(false)}
@@ -579,25 +597,32 @@ export function RolesTab({
           if (!open) setPermsRole(null);
         }}
       >
-        <DialogContent className="sm:max-w-3xl">
-          <DialogHeader>
-            <DialogTitle>
-              Assign Permissions: {permsRole?.name}
-            </DialogTitle>
-            <DialogDescription>
-              Toggle granular module permissions for this role (
-              {permsModalSelectedIds.length} selected).
-            </DialogDescription>
+        <DialogContent className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl">
+          <DialogHeader className="border-b bg-muted/20 px-6 py-4">
+            <div className="flex items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <LuKeyRound className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div className="space-y-0.5 text-left">
+                <DialogTitle>
+                  Assign Permissions: {permsRole?.name}
+                </DialogTitle>
+                <DialogDescription>
+                  Toggle granular module permissions for this role (
+                  {permsModalSelectedIds.length} selected).
+                </DialogDescription>
+              </div>
+            </div>
           </DialogHeader>
-          <div className="py-2">
+          <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
             {renderPermissionSections(
               permsModalSelectedIds,
               togglePermsModalPerm,
               permsRole?.slug === "admin",
-              "max-h-[65vh]",
+              "",
             )}
           </div>
-          <DialogFooter>
+          <DialogFooter className="mx-0 mb-0 border-t bg-muted/20 px-6 py-4 sm:items-center sm:justify-end">
             <Button
               variant="outline"
               onClick={() => setPermsRole(null)}

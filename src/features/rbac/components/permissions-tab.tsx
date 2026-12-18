@@ -255,47 +255,60 @@ export function PermissionsTab({
       </CardContent>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>
-              {editingPerm ? "Edit Permission" : "Create Permission"}
-            </DialogTitle>
-            <DialogDescription>
-              Use dot syntax (e.g. <span className="font-mono">reports.export</span>).
-            </DialogDescription>
+        <DialogContent className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
+          <DialogHeader className="border-b bg-muted/20 px-6 py-4">
+            <div className="flex items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <LuKeyRound className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div className="space-y-0.5 text-left">
+                <DialogTitle>
+                  {editingPerm ? "Edit Permission" : "Create Permission"}
+                </DialogTitle>
+                <DialogDescription>
+                  Use dot syntax (e.g.{" "}
+                  <span className="font-mono">reports.export</span>).
+                </DialogDescription>
+              </div>
+            </div>
           </DialogHeader>
-          <div className="space-y-4 py-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="perm-code">Permission Code (dot syntax)</Label>
-              <Input
-                id="perm-code"
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-                placeholder="e.g. reports.export"
-                disabled={editingPerm?.isCodebaseLocked ?? false}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="perm-name">Display Name</Label>
-              <Input
-                id="perm-name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Export Reports"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="perm-desc">Description</Label>
-              <Textarea
-                id="perm-desc"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Optional description"
-                rows={3}
-              />
-            </div>
+          <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+            <section className="space-y-4 rounded-lg border bg-card/50 p-4">
+              <h3 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                Permission Details
+              </h3>
+              <div className="space-y-1.5">
+                <Label htmlFor="perm-code">Permission Code (dot syntax)</Label>
+                <Input
+                  id="perm-code"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  placeholder="e.g. reports.export"
+                  disabled={editingPerm?.isCodebaseLocked ?? false}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="perm-name">Display Name</Label>
+                <Input
+                  id="perm-name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="e.g. Export Reports"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="perm-desc">Description</Label>
+                <Textarea
+                  id="perm-desc"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Optional description"
+                  rows={3}
+                />
+              </div>
+            </section>
           </div>
-          <DialogFooter>
+          <DialogFooter className="mx-0 mb-0 border-t bg-muted/20 px-6 py-4 sm:items-center sm:justify-end">
             <Button
               variant="outline"
               onClick={() => setDialogOpen(false)}

@@ -6,7 +6,6 @@ import {
   LuFileCode2,
   LuKeyRound,
   LuLayers,
-  LuLoaderCircle,
   LuShield,
   LuUserCog,
 } from "react-icons/lu";
@@ -93,15 +92,11 @@ export function RbacDashboard({
             );
           })}
         </TabsList>
-
-        {isPending && (
-          <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-            <LuLoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-            Loading...
-          </span>
-        )}
       </div>
 
+      <div
+        className={`transition-opacity duration-150 ${isPending ? "opacity-90" : "opacity-100"}`}
+      >
       <TabsContent value="groups" className="mt-0">
         <GroupsTab
           groups={data.groups}
@@ -165,6 +160,7 @@ export function RbacDashboard({
           canDelete={canDelete}
         />
       </TabsContent>
+      </div>
     </Tabs>
   );
 }

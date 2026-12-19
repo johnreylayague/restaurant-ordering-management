@@ -68,10 +68,14 @@ export function UserAccessTab({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
-  // Edit Access state
+  // Edit User state
   const [editingUser, setEditingUser] = useState<
     RbacDashboardData["users"][number] | null
   >(null);
+  const [editName, setEditName] = useState("");
+  const [editEmail, setEditEmail] = useState("");
+  const [editPassword, setEditPassword] = useState("");
+  const [editIsActive, setEditIsActive] = useState(true);
   const [selectedRoleIds, setSelectedRoleIds] = useState<number[]>([]);
   const [selectedGroupIds, setSelectedGroupIds] = useState<number[]>([]);
 
@@ -102,6 +106,10 @@ export function UserAccessTab({
 
   const openEditUserAccessDialog = (u: RbacDashboardData["users"][number]) => {
     setEditingUser(u);
+    setEditName(u.name);
+    setEditEmail(u.email);
+    setEditPassword("");
+    setEditIsActive(u.isActive);
     setSelectedRoleIds(u.roleIds);
     setSelectedGroupIds(u.groupIds);
   };
@@ -146,14 +154,18 @@ export function UserAccessTab({
     startTransition(async () => {
       const res = await updateUserAccessAction({
         userId: editingUser.id,
+        name: editName,
+        email: editEmail,
+        isActive: editIsActive,
+        password: editPassword || undefined,
         roleIds: selectedRoleIds,
         groupIds: selectedGroupIds,
       });
       if (!res.ok) {
-        toast.error(res.error ?? "Failed to update user access.");
+        toast.error(res.error ?? "Failed to update user.");
         return;
       }
-      toast.success(`Updated access for ${editingUser.name}.`);
+      toast.success(`Updated user ${editName || editingUser.name}.`);
       setEditingUser(null);
       router.refresh();
     });
@@ -387,22 +399,34 @@ export function UserAccessTab({
               </h3>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label htmlFor="new-user-name">Full Name</Label>
+                  <Label htmlFor="new-user-name">
+                    Full Name{" "}
+                    <span className="text-destructive" aria-hidden="true">
+                      *
+                    </span>
+                  </Label>
                   <Input
                     id="new-user-name"
                     value={newName}
                     onChange={(e) => setNewName(e.target.value)}
                     placeholder="e.g. Maria Santos"
+                    required
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="new-user-email">Email</Label>
+                  <Label htmlFor="new-user-email">
+                    Email{" "}
+                    <span className="text-destructive" aria-hidden="true">
+                      *
+                    </span>
+                  </Label>
                   <Input
                     id="new-user-email"
                     type="email"
                     value={newEmail}
                     onChange={(e) => setNewEmail(e.target.value)}
                     placeholder="maria@kusinacentral.ph"
+                    required
                   />
                 </div>
               </div>
@@ -536,14 +560,80 @@ export function UserAccessTab({
                 <LuUserCog className="h-4 w-4" aria-hidden="true" />
               </span>
               <div className="space-y-0.5 text-left">
-                <DialogTitle>Edit Access: {editingUser?.name}</DialogTitle>
+                <DialogTitle>Edit User: {editingUser?.name}</DialogTitle>
                 <DialogDescription>
-                  Assign groups and direct roles for {editingUser?.email}.
+                  Update account details, password, groups, and direct roles.
                 </DialogDescription>
               </div>
             </div>
           </DialogHeader>
           <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+            <section className="space-y-4 rounded-lg border bg-card/50 p-4">
+              <h3 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                Account Details
+              </h3>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="edit-user-name">
+                    Full Name{" "}
+                    <span className="text-destructive" aria-hidden="true">
+                      *
+                    </span>
+                  </Label>
+                  <Input
+                    id="edit-user-name"
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                    placeholder="e.g. Maria Santos"
+                    required
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="edit-user-email">
+                    Email{" "}
+                    <span className="text-destructive" aria-hidden="true">
+                      *
+                    </span>
+                  </Label>
+                  <Input
+                    id="edit-user-email"
+                    type="email"
+                    value={editEmail}
+                    onChange={(e) => setEditEmail(e.target.value)}
+                    placeholder="maria@kusinacentral.ph"
+                    required
+                  />
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="edit-user-password">
+                  New Password (optional)
+                </Label>
+                <Input
+                  id="edit-user-password"
+                  type="password"
+                  value={editPassword}
+                  onChange={(e) => setEditPassword(e.target.value)}
+                  placeholder="Leave blank to keep current password"
+                />
+              </div>
+              <label
+                className={`flex items-center gap-2.5 rounded-md border bg-background px-3 py-2.5 text-sm ${
+                  editingUser?.id === currentUserId
+                    ? "cursor-not-allowed text-muted-foreground"
+                    : "cursor-pointer"
+                }`}
+              >
+                <Checkbox
+                  checked={editIsActive}
+                  disabled={editingUser?.id === currentUserId}
+                  onCheckedChange={(checked) =>
+                    setEditIsActive(Boolean(checked))
+                  }
+                />
+                <span>Active account (can sign in)</span>
+              </label>
+            </section>
             <section className="space-y-3 rounded-lg border bg-card/50 p-4">
               <h3 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                 Groups ({selectedGroupIds.length})

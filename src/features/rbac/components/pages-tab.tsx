@@ -338,6 +338,14 @@ export function PagesTab({
                 label: r.name,
               })),
             },
+            {
+              key: "sort",
+              label: "Sort",
+              allLabel: "Newest first",
+              options: [
+                { value: "sort_order", label: "Sort order" },
+              ],
+            },
           ]}
         />
 
@@ -559,21 +567,33 @@ export function PagesTab({
                 Route Details
               </h3>
               <div className="space-y-1.5">
-                <Label htmlFor="page-name">Display Name</Label>
+                <Label htmlFor="page-name">
+                  Display Name{" "}
+                  <span className="text-destructive" aria-hidden="true">
+                    *
+                  </span>
+                </Label>
                 <Input
                   id="page-name"
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
                   placeholder="e.g. Reports"
+                  required
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="page-path">Path Pattern</Label>
+                <Label htmlFor="page-path">
+                  Path Pattern{" "}
+                  <span className="text-destructive" aria-hidden="true">
+                    *
+                  </span>
+                </Label>
                 <Input
                   id="page-path"
                   value={pathPattern}
                   onChange={(e) => setPathPattern(e.target.value)}
                   placeholder="/about or /promos"
+                  required
                 />
                 <p className="text-xs text-muted-foreground">
                   Built-in prefixes like /admin, /api, /menu, /orders, and /staff

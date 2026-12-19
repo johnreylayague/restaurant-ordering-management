@@ -58,6 +58,7 @@ export interface RbacDashboardQuery {
   showInNav?: string;
   type?: string;
   module?: string;
+  sort?: string;
 }
 
 export interface RbacDashboardData {
@@ -212,17 +213,23 @@ export async function getRbacDashboardData(
         : null;
   const typeFilter = query.type ?? "";
   const moduleFilter = query.module ?? "";
+  const sort = (query.sort ?? "newest").trim();
+
+  const pageOrderBy =
+    sort === "sort_order"
+      ? [{ sortOrder: "asc" as const }, { displayName: "asc" as const }]
+      : [{ createdAt: "desc" as const }, { id: "desc" as const }];
 
   const [groups, roles, permissions, users, pages] = await Promise.all([
     prisma.group.findMany({
-      orderBy: { name: "asc" },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       include: {
         groupRoles: { include: { role: { select: { id: true, name: true } } } },
         _count: { select: { userGroups: true } },
       },
     }),
     prisma.role.findMany({
-      orderBy: [{ isSystem: "desc" }, { name: "asc" }],
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       include: {
         rolePermissions: { select: { permissionId: true } },
         groupRoles: { include: { group: { select: { id: true, name: true } } } },
@@ -230,7 +237,7 @@ export async function getRbacDashboardData(
       },
     }),
     prisma.permission.findMany({
-      orderBy: { code: "asc" },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       include: {
         rolePermissions: { include: { role: { select: { name: true } } } },
         _count: { select: { rolePermissions: true, pages: true } },
@@ -244,7 +251,7 @@ export async function getRbacDashboardData(
       },
     }),
     prisma.page.findMany({
-      orderBy: [{ sortOrder: "asc" }, { displayName: "asc" }],
+      orderBy: pageOrderBy,
       include: {
         requiredPermission: { select: { code: true } },
         parents: {
@@ -887,7 +894,88 @@ export async function updateUserAccess(
     input.groupIds,
   );
 
+  const normalizedEmail = input.email?.toLowerCase();
+  if (normalizedEmail) {
+    const duplicate = await prisma.user.findFirst({
+      where: {
+        email: normalizedEmail,
+        NOT: { id: input.userId },
+      },
+      select: { id: true },
+    });
+    if (duplicate) {
+      throw new RbacPolicyError(
+        RBAC_ERROR_CODES.DUPLICATE_EMAIL,
+        `A user with email "${normalizedEmail}" already exists.`,
+      );
+    }
+  }
+
+  if (input.isActive === false) {
+    if (actorId === input.userId) {
+      throw new RbacPolicyError(
+        RBAC_ERROR_CODES.SELF_LOCKOUT_PREVENTED,
+        "You cannot deactivate your own account.",
+      );
+    }
+    const stillHasManager = await hasActiveRbacManager(input.userId);
+    if (!stillHasManager) {
+      throw new RbacPolicyError(
+        RBAC_ERROR_CODES.LAST_RBAC_MANAGER_PREVENTED,
+        "Cannot deactivate the last active RBAC manager.",
+      );
+    }
+  }
+
+  const newPassword = (input.password ?? "").trim();
+  const hashedPassword =
+    newPassword.length > 0 ? await hashPassword(newPassword) : null;
+
   return prisma.$transaction(async (tx) => {
+    const userUpdateData: {
+      name?: string;
+      email?: string;
+      isActive?: boolean;
+    } = {};
+    if (input.name !== undefined) userUpdateData.name = input.name;
+    if (normalizedEmail !== undefined) userUpdateData.email = normalizedEmail;
+    if (input.isActive !== undefined) userUpdateData.isActive = input.isActive;
+
+    if (Object.keys(userUpdateData).length > 0) {
+      await tx.user.update({
+        where: { id: input.userId },
+        data: userUpdateData,
+      });
+    }
+
+    if (hashedPassword) {
+      const existingCredential = await tx.account.findFirst({
+        where: { userId: input.userId, providerId: "credential" },
+        select: { id: true },
+      });
+      if (existingCredential) {
+        await tx.account.update({
+          where: { id: existingCredential.id },
+          data: { password: hashedPassword },
+        });
+      } else {
+        await tx.account.create({
+          data: {
+            userId: input.userId,
+            accountId: input.userId,
+            providerId: "credential",
+            password: hashedPassword,
+          },
+        });
+      }
+    }
+
+    if (input.isActive === false || hashedPassword) {
+      await tx.session.deleteMany({
+        where: { userId: input.userId },
+      });
+    }
+
     await tx.userRole.deleteMany({ where: { userId: input.userId } });
     if (input.roleIds.length > 0) {
       await tx.userRole.createMany({
@@ -914,7 +1002,14 @@ export async function updateUserAccess(
         action: "rbac.user_access.update",
         entityType: "User",
         entityId: input.userId,
-        metadata: { roleIds: input.roleIds, groupIds: input.groupIds },
+        metadata: {
+          ...(input.name !== undefined ? { name: input.name } : {}),
+          ...(normalizedEmail !== undefined ? { email: normalizedEmail } : {}),
+          ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
+          ...(hashedPassword ? { passwordReset: true } : {}),
+          roleIds: input.roleIds,
+          groupIds: input.groupIds,
+        },
       },
     });
   });

@@ -159,6 +159,8 @@ export function GroupsTab({
         <TableToolbar
           searchPlaceholder="Search groups by name or description..."
           searchAriaLabel="Search groups"
+          filters={[
+          ]}
         />
 
         {groups.length === 0 ? (
@@ -265,12 +267,18 @@ export function GroupsTab({
                 Group Details
               </h3>
               <div className="space-y-1.5">
-                <Label htmlFor="group-name">Group Name</Label>
+                <Label htmlFor="group-name">
+                  Group Name{" "}
+                  <span className="text-destructive" aria-hidden="true">
+                    *
+                  </span>
+                </Label>
                 <Input
                   id="group-name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. Store Supervisors"
+                  required
                 />
               </div>
               <div className="space-y-1.5">

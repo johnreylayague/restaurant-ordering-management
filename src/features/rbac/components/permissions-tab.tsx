@@ -278,22 +278,34 @@ export function PermissionsTab({
                 Permission Details
               </h3>
               <div className="space-y-1.5">
-                <Label htmlFor="perm-code">Permission Code (dot syntax)</Label>
+                <Label htmlFor="perm-code">
+                  Permission Code (dot syntax){" "}
+                  <span className="text-destructive" aria-hidden="true">
+                    *
+                  </span>
+                </Label>
                 <Input
                   id="perm-code"
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
                   placeholder="e.g. reports.export"
                   disabled={editingPerm?.isCodebaseLocked ?? false}
+                  required
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="perm-name">Display Name</Label>
+                <Label htmlFor="perm-name">
+                  Display Name{" "}
+                  <span className="text-destructive" aria-hidden="true">
+                    *
+                  </span>
+                </Label>
                 <Input
                   id="perm-name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. Export Reports"
+                  required
                 />
               </div>
               <div className="space-y-1.5">

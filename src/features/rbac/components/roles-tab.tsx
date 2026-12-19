@@ -12,6 +12,7 @@ import {
   LuTrash2,
 } from "react-icons/lu";
 import { PERMISSION_SCOPE_GROUPS } from "@/features/authentication/constants/permissions.constants";
+import { normalizeSlug } from "@/features/cms/schemas/cms-page.schema";
 import type { RbacDashboardData } from "@/features/rbac/services/rbac-admin.service";
 import type { PaginationMeta } from "@/lib/pagination";
 import {
@@ -84,6 +85,7 @@ export function RolesTab({
   >(null);
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
+  const [slugTouched, setSlugTouched] = useState(false);
   const [description, setDescription] = useState("");
   const [selectedPermIds, setSelectedPermIds] = useState<number[]>([]);
   const [selectedGroupIds, setSelectedGroupIds] = useState<number[]>([]);
@@ -253,6 +255,7 @@ export function RolesTab({
     setEditingRole(null);
     setName("");
     setSlug("");
+    setSlugTouched(false);
     setDescription("");
     setSelectedPermIds([]);
     setSelectedGroupIds([]);
@@ -263,6 +266,7 @@ export function RolesTab({
     setEditingRole(r);
     setName(r.name);
     setSlug(r.slug);
+    setSlugTouched(true);
     setDescription(r.description ?? "");
     setSelectedPermIds(r.permissionIds);
     setSelectedGroupIds(r.groupIds);
@@ -507,22 +511,44 @@ export function RolesTab({
               </h3>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label htmlFor="role-name">Role Name</Label>
+                  <Label htmlFor="role-name">
+                    Role Name{" "}
+                    <span className="text-destructive" aria-hidden="true">
+                      *
+                    </span>
+                  </Label>
                   <Input
                     id="role-name"
                     value={name}
-                    onChange={(e) => setName(e.target.value)}
+                    onChange={(e) => {
+                      const nextName = e.target.value;
+                      setName(nextName);
+                      if (!slugTouched && !editingRole?.isSystem) {
+                        setSlug(normalizeSlug(nextName));
+                      }
+                    }}
                     placeholder="e.g. Shift Supervisor"
+                    required
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="role-slug">Slug</Label>
+                  <Label htmlFor="role-slug">
+                    Slug{" "}
+                    <span className="text-destructive" aria-hidden="true">
+                      *
+                    </span>
+                  </Label>
                   <Input
                     id="role-slug"
                     value={slug}
-                    onChange={(e) => setSlug(e.target.value)}
+                    onChange={(e) => {
+                      setSlugTouched(true);
+                      setSlug(e.target.value);
+                    }}
+                    onBlur={() => setSlug((prev) => normalizeSlug(prev))}
                     placeholder="e.g. shift-supervisor"
                     disabled={editingRole?.isSystem ?? false}
+                    required
                   />
                 </div>
               </div>

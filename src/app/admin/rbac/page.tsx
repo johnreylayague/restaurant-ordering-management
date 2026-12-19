@@ -41,6 +41,7 @@ export default async function AdminRbacPage({
     showInNav: getFirstParamValue(sp.showInNav),
     type: getFirstParamValue(sp.type),
     module: getFirstParamValue(sp.module),
+    sort: getFirstParamValue(sp.sort),
   });
 
   return (

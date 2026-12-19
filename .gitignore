@@ -39,6 +39,9 @@ yarn-error.log*
 !.env.example
 .agents/plugins/database/mcp_config.json
 
+# local-only reference docs (may contain local env values, never committed)
+/local-docs/
+
 # vercel
 .vercel
 

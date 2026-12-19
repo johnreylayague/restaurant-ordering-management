@@ -240,6 +240,11 @@ export async function setActivePortalCookie(portal: PortalId): Promise<void> {
   });
 }
 
+export async function clearActivePortalCookie(): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.delete(ACTIVE_PORTAL_COOKIE_NAME);
+}
+
 export interface ActivePortalDestination {
   portalId: PortalId;
   label: string;

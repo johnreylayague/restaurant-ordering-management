@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { LuChevronDown, LuLogOut, LuUser } from "react-icons/lu";
 import { toast } from "sonner";
 import { signOut } from "@/lib/auth-client";
+import { clearActivePortalCookieAction } from "@/features/authentication/actions/auth-portal.actions";
 import { ROUTES } from "@/lib/constants/routes";
 import { cn } from "@/lib/utils";
 import { resolveSidebarNavIcon } from "@/features/navigation/utils/nav-icons.utils";
@@ -78,6 +79,7 @@ export function UserMenu({ name, email, items = [] }: UserMenuProps) {
 
   async function handleSignOut() {
     await signOut();
+    await clearActivePortalCookieAction();
     toast.success("Signed out.");
     router.push(ROUTES.AUTH.SIGN_IN);
     router.refresh();

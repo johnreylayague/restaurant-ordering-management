@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import {
+  clearActivePortalCookie,
   getCurrentUserAccess,
   resolveFirstAccessiblePortalPath,
   setActivePortalCookie,
@@ -75,4 +76,8 @@ export async function selectPortalAction(portal: LoginPortal): Promise<void> {
     redirect("/403");
   }
   redirect(result.redirectTo);
+}
+
+export async function clearActivePortalCookieAction(): Promise<void> {
+  await clearActivePortalCookie();
 }

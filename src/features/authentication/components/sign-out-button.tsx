@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { LuLogOut } from "react-icons/lu";
 import { toast } from "sonner";
 import { signOut } from "@/lib/auth-client";
+import { clearActivePortalCookieAction } from "@/features/authentication/actions/auth-portal.actions";
 import { ROUTES } from "@/lib/constants/routes";
 import { Button } from "@/components/ui/button";
 
@@ -18,6 +19,7 @@ export function SignOutButton({
 
   async function handleSignOut() {
     await signOut();
+    await clearActivePortalCookieAction();
     toast.success("Signed out.");
     router.push(redirectTo);
     router.refresh();

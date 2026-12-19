@@ -35,7 +35,10 @@ import {
   resetRouteSeoAction,
   saveRouteSeoAction,
 } from "@/features/seo/actions/seo.actions";
-import { SITE_NAME } from "@/features/seo/constants/seo-routes.constants";
+import {
+  DEFAULT_SITE_DESCRIPTION,
+  SITE_NAME,
+} from "@/features/seo/constants/seo-routes.constants";
 import {
   pageSeoInputSchema,
   type PageSeoFormValues,
@@ -76,10 +79,15 @@ function isPreviewableImageUrl(value: string | undefined): boolean {
 }
 
 function buildDefaultValues(entry: RouteSeoEntry): PageSeoFormValues {
+  const dbDefaultDescription =
+    entry.defaultDescription !== DEFAULT_SITE_DESCRIPTION
+      ? entry.defaultDescription
+      : "";
+
   return {
     path: entry.path,
-    metaTitle: entry.metaTitle ?? "",
-    metaDescription: entry.metaDescription ?? "",
+    metaTitle: entry.metaTitle ?? entry.defaultTitle,
+    metaDescription: entry.metaDescription ?? dbDefaultDescription,
     ogTitle: entry.ogTitle ?? "",
     ogDescription: entry.ogDescription ?? "",
     ogImageUrl: entry.ogImageUrl ?? "",
@@ -350,7 +358,7 @@ export function SeoEditDialog({
                   </div>
                   <Input
                     id="seo-meta-title"
-                    placeholder={entry.defaultTitle}
+                    placeholder="Enter meta title"
                     disabled={!canManage || isBusy}
                     aria-invalid={Boolean(errors.metaTitle)}
                     {...register("metaTitle")}
@@ -384,7 +392,7 @@ export function SeoEditDialog({
                   <Textarea
                     id="seo-meta-description"
                     rows={3}
-                    placeholder={entry.defaultDescription}
+                    placeholder="Enter meta description"
                     disabled={!canManage || isBusy}
                     aria-invalid={Boolean(errors.metaDescription)}
                     {...register("metaDescription")}

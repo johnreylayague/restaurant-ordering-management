@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { getRouteMetadata } from "@/features/seo/services/seo.service";
 import { redirect } from "next/navigation";
 import {
   PERMISSIONS,
@@ -8,6 +10,10 @@ import {
   resolveFirstAccessiblePortalPath,
 } from "@/features/authentication/services/access-control.service";
 import { ROUTES } from "@/lib/constants/routes";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return getRouteMetadata("/admin");
+}
 
 export default async function AdminIndexPage() {
   const userAccess = await requireAuthenticatedUserAccess(

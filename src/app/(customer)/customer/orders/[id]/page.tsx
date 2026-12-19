@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { getRouteMetadata } from "@/features/seo/services/seo.service";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
@@ -14,6 +16,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { formatPHP } from "@/lib/currency";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return getRouteMetadata("/customer/orders/[id]");
+}
 
 export default async function CustomerOrderDetailPage({
   params,

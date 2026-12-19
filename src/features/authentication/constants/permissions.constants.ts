@@ -16,6 +16,9 @@ export const PERMISSIONS = {
   CMS_VIEW: "admin.cms.view",
   CMS_MANAGE: "admin.cms.manage",
   CMS_DELETE: "admin.cms.delete",
+  SEO_VIEW: "admin.seo.view",
+  SEO_SAVE: "admin.seo.save",
+  SEO_RESET: "admin.seo.reset",
 
   // Staff Permissions
   STAFF_DASHBOARD_VIEW: "staff.dashboard.view",

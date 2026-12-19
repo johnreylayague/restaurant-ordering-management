@@ -45,6 +45,12 @@ const PERMISSION_DESCRIPTIONS: Record<PermissionCode, string> = {
     "Create, edit, publish, and unpublish custom customer-facing CMS pages.",
   [PERMISSIONS.CMS_DELETE]:
     "Permanently delete custom CMS pages.",
+  [PERMISSIONS.SEO_VIEW]:
+    "View SEO meta tags, indexing settings, and social preview settings for all routes.",
+  [PERMISSIONS.SEO_SAVE]:
+    "Save and update SEO meta tags, Open Graph previews, and indexing settings.",
+  [PERMISSIONS.SEO_RESET]:
+    "Reset a route's custom SEO meta tags back to default values.",
   [PERMISSIONS.STAFF_ACCESS]:
     "Sign in to the Staff Portal and access staff operations.",
   [PERMISSIONS.STAFF_DASHBOARD_VIEW]:
@@ -697,6 +703,7 @@ async function main() {
     { pathPattern: "/admin/pages", displayName: "CMS Pages", sortOrder: 140, icon: "LuFileText", permissionCode: PERMISSIONS.CMS_VIEW, isPublic: false },
     { pathPattern: "/admin/pages/new", displayName: "Create CMS Page", sortOrder: 141, icon: "LuFilePlus2", permissionCode: PERMISSIONS.CMS_MANAGE, isPublic: false, showInNav: false },
     { pathPattern: "/admin/pages/[id]", displayName: "Edit CMS Page", sortOrder: 142, icon: "LuFilePen", permissionCode: PERMISSIONS.CMS_MANAGE, isPublic: false, showInNav: false },
+    { pathPattern: "/admin/seo", displayName: "SEO & Meta Tags", sortOrder: 150, icon: "LuGlobe", permissionCode: PERMISSIONS.SEO_VIEW, isPublic: false },
   ];
 
   for (const p of initialPages) {

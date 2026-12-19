@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { getRouteMetadata } from "@/features/seo/services/seo.service";
 import Link from "next/link";
 import {
   LuCornerDownRight,
@@ -46,6 +48,10 @@ function getSingleParam(
   value: string | string[] | undefined,
 ): string | undefined {
   return Array.isArray(value) ? value[0] : value;
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  return getRouteMetadata("/admin/pages");
 }
 
 export default async function AdminCmsPagesPage({

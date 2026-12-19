@@ -320,6 +320,24 @@ export async function createCmsPage(
         },
       });
 
+      if (input.metaTitle || input.metaDescription) {
+        await tx.pageSeo.upsert({
+          where: { pageId: createdPage.id },
+          update: {
+            metaTitle: input.metaTitle,
+            metaDescription: input.metaDescription,
+            updatedById: actorUserId,
+          },
+          create: {
+            pageId: createdPage.id,
+            metaTitle: input.metaTitle,
+            metaDescription: input.metaDescription,
+            noIndex: false,
+            updatedById: actorUserId,
+          },
+        });
+      }
+
       await tx.auditLog.create({
         data: {
           actorId: actorUserId,
@@ -423,6 +441,28 @@ export async function updateCmsPage(
           updatedById: actorUserId,
         },
       });
+
+      const existingSeo = await tx.pageSeo.findUnique({
+        where: { pageId: existing.pageId },
+        select: { id: true },
+      });
+      if (existingSeo || input.metaTitle || input.metaDescription) {
+        await tx.pageSeo.upsert({
+          where: { pageId: existing.pageId },
+          update: {
+            metaTitle: input.metaTitle,
+            metaDescription: input.metaDescription,
+            updatedById: actorUserId,
+          },
+          create: {
+            pageId: existing.pageId,
+            metaTitle: input.metaTitle,
+            metaDescription: input.metaDescription,
+            noIndex: false,
+            updatedById: actorUserId,
+          },
+        });
+      }
 
       await tx.auditLog.create({
         data: {

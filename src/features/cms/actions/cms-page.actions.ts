@@ -1,6 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { SEO_CACHE_TAG } from "@/features/seo/constants/seo-routes.constants";
 import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
 import { requirePermission } from "@/features/authentication/services/access-control.service";
 import {
@@ -28,8 +29,11 @@ export interface CmsPageActionResult {
 }
 
 function revalidateCmsRoutes(slugs: string[]) {
+  revalidateTag(SEO_CACHE_TAG, { expire: 0 });
   revalidatePath("/admin/pages");
+  revalidatePath("/admin/seo");
   revalidatePath("/admin/rbac");
+  revalidatePath("/sitemap.xml");
   revalidatePath("/", "layout");
   for (const slug of slugs) {
     if (slug) {

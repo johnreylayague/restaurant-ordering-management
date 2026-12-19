@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { getRouteMetadata } from "@/features/seo/services/seo.service";
 import { notFound } from "next/navigation";
 import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
 import { requirePermissionOrRedirect } from "@/features/authentication/services/access-control.service";
@@ -12,6 +14,10 @@ export const dynamic = "force-dynamic";
 
 interface EditCmsPageRouteProps {
   params: Promise<{ id: string }>;
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  return getRouteMetadata("/admin/pages/[id]");
 }
 
 export default async function EditCmsPageRoute({

@@ -3,6 +3,11 @@ import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import NextTopLoader from "nextjs-toploader";
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/components/shared/theme-provider";
+import { serverEnv } from "@/lib/env";
+import {
+  DEFAULT_SITE_DESCRIPTION,
+  SITE_NAME,
+} from "@/features/seo/constants/seo-routes.constants";
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -18,12 +23,23 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(serverEnv.BETTER_AUTH_URL),
   title: {
-    default: "Kusina Central — Restaurant Ordering & Management",
-    template: "%s | Kusina Central",
+    default: `${SITE_NAME} — Restaurant Ordering & Management`,
+    template: `%s | ${SITE_NAME}`,
   },
-  description:
-    "Centralized online ordering, POS, kitchen display, and restaurant operations platform.",
+  description: DEFAULT_SITE_DESCRIPTION,
+  openGraph: {
+    siteName: SITE_NAME,
+    type: "website",
+    title: `${SITE_NAME} — Restaurant Ordering & Management`,
+    description: DEFAULT_SITE_DESCRIPTION,
+  },
+  twitter: {
+    card: "summary",
+    title: `${SITE_NAME} — Restaurant Ordering & Management`,
+    description: DEFAULT_SITE_DESCRIPTION,
+  },
 };
 
 export default function RootLayout({

@@ -1,3 +1,4 @@
+import { getRouteMetadata } from "@/features/seo/services/seo.service";
 import type { Metadata } from "next";
 import {
   getCurrentUserAccess,
@@ -15,14 +16,12 @@ import {
   parsePaginationParams,
 } from "@/lib/pagination";
 
-export const metadata: Metadata = {
-  title: "Menu | Kusina Central",
-  description:
-    "Browse Filipino dishes, customize variants and add-ons, and order online.",
-};
-
 interface CustomerMenuPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  return getRouteMetadata("/menu");
 }
 
 export default async function CustomerMenuPage({

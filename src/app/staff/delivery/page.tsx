@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { getRouteMetadata } from "@/features/seo/services/seo.service";
 import type { OrderStatus, PaymentStatus } from "@prisma/client";
 import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
 import { requirePermissionOrRedirect } from "@/features/authentication/services/access-control.service";
@@ -34,6 +36,10 @@ const PAYMENT_STATUS_VALUES: PaymentStatus[] = [
 
 interface StaffDeliveryPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  return getRouteMetadata("/staff/delivery");
 }
 
 export default async function StaffDeliveryPage({

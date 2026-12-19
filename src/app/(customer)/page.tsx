@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { getRouteMetadata } from "@/features/seo/services/seo.service";
 import Link from "next/link";
 import {
   LuClock,
@@ -38,6 +40,10 @@ const highlights = [
 ];
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return getRouteMetadata("/");
+}
 
 export default async function CustomerHomePage() {
   await requireActivePage("/");

@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { getRouteMetadata } from "@/features/seo/services/seo.service";
 import type {
   FulfillmentType,
   OrderStatus,
@@ -44,6 +46,10 @@ const FULFILLMENT_VALUES: FulfillmentType[] = [
 
 interface StaffOrdersPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  return getRouteMetadata("/staff/orders");
 }
 
 export default async function StaffOrdersPage({

@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { getRouteMetadata } from "@/features/seo/services/seo.service";
 import Link from "next/link";
 import type { FulfillmentType, OrderStatus } from "@prisma/client";
 import { LuReceipt } from "react-icons/lu";
@@ -43,6 +45,10 @@ const FULFILLMENT_VALUES: FulfillmentType[] = [
 
 interface CustomerOrdersPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  return getRouteMetadata("/customer/orders");
 }
 
 export default async function CustomerOrdersPage({

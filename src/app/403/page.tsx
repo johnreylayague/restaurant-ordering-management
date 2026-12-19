@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { LuArrowLeft, LuLogIn, LuShieldAlert } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
@@ -5,9 +6,10 @@ import { resolveActivePortalDestination } from "@/features/authentication/servic
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+export const metadata: Metadata = {
   title: "403 Forbidden",
   description: "You do not have permission to access this resource.",
+  robots: { index: false, follow: false },
 };
 
 export default async function ForbiddenPage() {

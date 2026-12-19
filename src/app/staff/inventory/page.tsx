@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { getRouteMetadata } from "@/features/seo/services/seo.service";
 import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
 import { requirePermissionOrRedirect } from "@/features/authentication/services/access-control.service";
 import { listInventoryItems } from "@/features/inventory/services/inventory-list.service";
@@ -15,6 +17,10 @@ const INVENTORY_UNITS = ["G", "KG", "ML", "L", "PCS"] as const;
 
 interface StaffInventoryPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  return getRouteMetadata("/staff/inventory");
 }
 
 export default async function StaffInventoryPage({

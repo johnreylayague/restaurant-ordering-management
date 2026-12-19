@@ -1,3 +1,4 @@
+import { getRouteMetadata } from "@/features/seo/services/seo.service";
 import type { Metadata } from "next";
 import {
   redirectIfAuthenticated,
@@ -8,10 +9,9 @@ import { ROUTES } from "@/lib/constants/routes";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Staff Sign in | Kusina Central",
-  description: "Staff sign in for Managers, Cashiers, Kitchen, and Riders.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return getRouteMetadata("/staff/sign-in");
+}
 
 export default async function StaffSignInPage() {
   await requireActivePage(ROUTES.AUTH.STAFF_SIGN_IN);

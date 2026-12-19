@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { getRouteMetadata } from "@/features/seo/services/seo.service";
 import type { TableStatus } from "@prisma/client";
 import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
 import { requirePermissionOrRedirect } from "@/features/authentication/services/access-control.service";
@@ -21,6 +23,10 @@ const TABLE_STATUS_VALUES: TableStatus[] = [
 
 interface StaffTablesPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  return getRouteMetadata("/staff/tables");
 }
 
 export default async function StaffTablesPage({

@@ -41,6 +41,7 @@ model User {
   customerProfile CustomerProfile?
   auditLogs       AuditLog[]       @relation("AuditActor")
   updatedCmsPages CmsPage[]        @relation("CmsPageUpdatedBy")
+  updatedPageSeos PageSeo[]        @relation("PageSeoUpdatedBy")
 
   @@map("user")
 }
@@ -209,6 +210,7 @@ model Page {
   parents            PageParent[]        @relation("ChildPage")
   children           PageParent[]        @relation("ParentPage")
   cmsPage            CmsPage?
+  seo                PageSeo?
 
   @@index([isActive, sortOrder])
   @@index([requiredPermissionId])
@@ -772,4 +774,25 @@ model CmsPage {
   updatedBy User? @relation("CmsPageUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
 
   @@map("cms_page")
+}
+
+model PageSeo {
+  id              Int      @id @default(autoincrement())
+  pageId          Int      @unique
+  metaTitle       String?  @db.VarChar(160)
+  metaDescription String?  @db.VarChar(320)
+  ogTitle         String?  @db.VarChar(160)
+  ogDescription   String?  @db.VarChar(320)
+  ogImageUrl      String?  @db.VarChar(500)
+  canonicalUrl    String?  @db.VarChar(500)
+  noIndex         Boolean  @default(false)
+  updatedById     String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  page      Page  @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  updatedBy User? @relation("PageSeoUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([updatedById])
+  @@map("seo_page_metadata")
 }

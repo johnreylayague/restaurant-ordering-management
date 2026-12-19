@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   title: "No Pages Assigned",
   description:
     "Your account does not have any active pages assigned in this portal yet.",
+  robots: { index: false, follow: false },
 };
 
 export default function NoPagesAssignedPage() {

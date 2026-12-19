@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { getRouteMetadata } from "@/features/seo/services/seo.service";
 import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
 import { requirePermissionOrRedirect } from "@/features/authentication/services/access-control.service";
 import { listCustomerAddresses } from "@/features/customers/services/customer-profile.service";
@@ -19,6 +21,10 @@ import {
 
 interface CustomerProfilePageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  return getRouteMetadata("/customer/profile");
 }
 
 export default async function CustomerProfilePage({

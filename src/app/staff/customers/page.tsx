@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { getRouteMetadata } from "@/features/seo/services/seo.service";
 import Link from "next/link";
 import { LuSearchX, LuUsers } from "react-icons/lu";
 import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
@@ -25,6 +27,10 @@ import {
 
 interface StaffCustomersPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  return getRouteMetadata("/staff/customers");
 }
 
 export default async function StaffCustomersPage({

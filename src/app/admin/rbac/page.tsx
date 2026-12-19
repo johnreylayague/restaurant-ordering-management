@@ -1,15 +1,10 @@
+import { getRouteMetadata } from "@/features/seo/services/seo.service";
 import type { Metadata } from "next";
 import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
 import { requirePermissionOrRedirect } from "@/features/authentication/services/access-control.service";
 import { getRbacDashboardData } from "@/features/rbac/services/rbac-admin.service";
 import { RbacDashboard } from "@/features/rbac/components/rbac-dashboard";
 import { PageHeader } from "@/components/shared/page-header";
-
-export const metadata: Metadata = {
-  title: "Access Control (RBAC) | Kusina Central Admin",
-  description:
-    "Manage RBAC groups, roles, permissions, user access, and navigation pages.",
-};
 
 interface AdminRbacPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -19,6 +14,10 @@ function getFirstParamValue(
   value: string | string[] | undefined,
 ): string | undefined {
   return Array.isArray(value) ? value[0] : value;
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  return getRouteMetadata("/admin/rbac");
 }
 
 export default async function AdminRbacPage({

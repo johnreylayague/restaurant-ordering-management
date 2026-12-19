@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { LuArrowLeft } from "react-icons/lu";
 import { buttonVariants } from "@/components/ui/button";
 import { getPublishedCmsPageBySlug } from "@/features/cms/services/cms-page.service";
+import { getRouteMetadata } from "@/features/seo/services/seo.service";
 
 export const dynamic = "force-dynamic";
 
@@ -20,14 +21,15 @@ export async function generateMetadata({
 
   if (!page) {
     return {
-      title: "Page Not Found | Kusina Central",
+      title: "Page Not Found",
+      robots: { index: false, follow: false },
     };
   }
 
-  return {
-    title: page.metaTitle ?? `${page.heading} | Kusina Central`,
+  return getRouteMetadata(`/${slugPath}`, {
+    title: page.metaTitle ?? page.heading,
     description: page.metaDescription ?? page.subtitle ?? undefined,
-  };
+  });
 }
 
 export default async function CustomerCmsPage({

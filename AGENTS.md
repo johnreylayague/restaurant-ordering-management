@@ -40,8 +40,8 @@ Every milestone is executed as one or more independently testable **Feature Loop
 5. Frontend UI (loading, empty, error states, responsive, accessible)
 6. Unit & integration tests (Vitest)
 7. End-to-end verification (Playwright)
-8. Quality gates: `npx tsc --noEmit`, `npm run lint`, `npm run build` (zero CSS/PostCSS warnings), `npx prisma validate`
-9. Documentation updates (`docs/ROADMAP.md`, `docs/DATABASE.md`, `docs/DECISIONS.md` as needed)
+8. Quality gates: `npm run check` (`db:validate`, `db:generate:if-changed`, `typecheck`, `lint`, `test`) and `npm run build` (zero CSS/PostCSS warnings)
+9. Documentation updates (`docs/PRODUCT_MAP.md` when adding or changing portals/features)
 10. Report changes and wait for user approval before proceeding to the next milestone.
 
 ## 5. Forbidden Actions

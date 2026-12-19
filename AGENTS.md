@@ -48,7 +48,7 @@ Every milestone is executed as one or more independently testable **Feature Loop
 
 - Never implement multiple milestones at once or skip dependencies.
 - Never claim tests passed without running them.
-- Never modify or expose `.env` secrets.
+- Never commit `.env` or expose secrets in tracked files or logs. Modifying local `.env` is permitted when explicitly requested by the user.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

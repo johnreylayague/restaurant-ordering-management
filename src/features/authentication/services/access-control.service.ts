@@ -248,8 +248,27 @@ export interface ActivePortalDestination {
 }
 
 export async function resolveActivePortalDestination(): Promise<ActivePortalDestination> {
+  const cookieStore = await cookies();
+  const cookiePortal = cookieStore.get(ACTIVE_PORTAL_COOKIE_NAME)?.value;
   const userAccess = await getCurrentUserAccess();
+
   if (!userAccess) {
+    if (cookiePortal === "admin") {
+      return {
+        portalId: "admin",
+        label: "Back to Admin Sign In",
+        href: ROUTES.AUTH.ADMIN_SIGN_IN,
+        signInHref: ROUTES.AUTH.ADMIN_SIGN_IN,
+      };
+    }
+    if (cookiePortal === "staff") {
+      return {
+        portalId: "staff",
+        label: "Back to Staff Sign In",
+        href: ROUTES.AUTH.STAFF_SIGN_IN,
+        signInHref: ROUTES.AUTH.STAFF_SIGN_IN,
+      };
+    }
     return {
       portalId: "customer",
       label: "Back to Home",
@@ -259,8 +278,6 @@ export async function resolveActivePortalDestination(): Promise<ActivePortalDest
   }
 
   const portals = await getAccessiblePortalOptions(userAccess);
-  const cookieStore = await cookies();
-  const cookiePortal = cookieStore.get(ACTIVE_PORTAL_COOKIE_NAME)?.value;
 
   const matchedPortal =
     portals.find((p) => p.id === cookiePortal) ?? portals[0];

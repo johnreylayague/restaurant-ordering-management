@@ -68,7 +68,7 @@ export default async function AdminLayout({
               {userAccess.email}
             </p>
           </div>
-          <SignOutButton />
+          <SignOutButton redirectTo={ROUTES.AUTH.ADMIN_SIGN_IN} />
         </div>
       </aside>
 

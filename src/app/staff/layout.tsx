@@ -81,7 +81,7 @@ export default async function StaffLayout({
               {userAccess.email}
             </p>
           </div>
-          <SignOutButton />
+          <SignOutButton redirectTo={ROUTES.AUTH.STAFF_SIGN_IN} />
         </div>
       </aside>
 

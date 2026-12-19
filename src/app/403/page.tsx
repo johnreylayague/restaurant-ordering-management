@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LuArrowLeft, LuLogIn, LuShieldAlert } from "react-icons/lu";
+import { LuArrowLeft, LuShieldAlert } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
+import { SwitchAccountButton } from "@/features/authentication/components/switch-account-button";
 import { resolveActivePortalDestination } from "@/features/authentication/services/access-control.service";
 
 export const dynamic = "force-dynamic";
@@ -39,13 +40,7 @@ export default async function ForbiddenPage() {
           <LuArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
           {destination.label}
         </Button>
-        <Button
-          nativeButton={false}
-          render={<Link href={destination.signInHref} />}
-        >
-          <LuLogIn className="mr-2 h-4 w-4" aria-hidden="true" />
-          Switch Account
-        </Button>
+        <SwitchAccountButton signInHref={destination.signInHref} />
       </div>
     </main>
   );

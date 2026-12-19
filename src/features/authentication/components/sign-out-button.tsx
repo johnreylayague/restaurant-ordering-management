@@ -9,15 +9,17 @@ import { Button } from "@/components/ui/button";
 
 export function SignOutButton({
   className = "w-full justify-start text-muted-foreground hover:text-foreground",
+  redirectTo = ROUTES.AUTH.SIGN_IN,
 }: {
   className?: string;
+  redirectTo?: string;
 }) {
   const router = useRouter();
 
   async function handleSignOut() {
     await signOut();
     toast.success("Signed out.");
-    router.push(ROUTES.AUTH.SIGN_IN);
+    router.push(redirectTo);
     router.refresh();
   }
 

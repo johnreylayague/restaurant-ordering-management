@@ -16,7 +16,7 @@ import {
 } from "@/features/rbac/services/access-evaluation.service";
 import { SignOutButton } from "@/features/authentication/components/sign-out-button";
 import { ModeToggle } from "@/components/shared/mode-toggle";
-import { AdminSidebarNav } from "@/components/shared/admin-sidebar-nav";
+import { PortalSidebarNav } from "@/features/navigation/components/portal-sidebar-nav";
 import { ROUTES } from "@/lib/constants/routes";
 
 export default async function AdminLayout({
@@ -57,7 +57,7 @@ export default async function AdminLayout({
           <ModeToggle />
         </div>
 
-        <AdminSidebarNav items={adminNavItems} />
+        <PortalSidebarNav items={adminNavItems} ariaLabel="Admin navigation" />
 
         <div className="space-y-2 border-t p-3">
           <div className="px-2 py-1">

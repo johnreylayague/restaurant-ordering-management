@@ -17,7 +17,7 @@ import {
 } from "@/features/rbac/services/access-evaluation.service";
 import { SignOutButton } from "@/features/authentication/components/sign-out-button";
 import { ModeToggle } from "@/components/shared/mode-toggle";
-import { StaffSidebarNav } from "@/components/shared/staff-sidebar-nav";
+import { PortalSidebarNav } from "@/features/navigation/components/portal-sidebar-nav";
 import { ROUTES } from "@/lib/constants/routes";
 
 export default async function StaffLayout({
@@ -70,7 +70,7 @@ export default async function StaffLayout({
           <ModeToggle />
         </div>
 
-        <StaffSidebarNav items={staffNavItems} />
+        <PortalSidebarNav items={staffNavItems} ariaLabel="Staff navigation" />
 
         <div className="space-y-2 border-t p-3">
           <div className="px-2 py-1">

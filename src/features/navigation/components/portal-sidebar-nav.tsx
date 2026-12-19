@@ -4,10 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { NavTreeNode } from "@/features/rbac/services/access-evaluation.service";
 import { findActiveNavItemId } from "@/features/navigation/utils/nav-active.utils";
-import { resolveSidebarNavIcon } from "@/components/shared/sidebar-nav-icons";
+import { resolveSidebarNavIcon } from "@/features/navigation/utils/nav-icons.utils";
 import { cn } from "@/lib/utils";
 
-function StaffNavNodeList({
+function PortalNavNodeList({
   items,
   activeItemId,
   depth = 0,
@@ -27,7 +27,9 @@ function StaffNavNodeList({
             <Link
               href={item.pathPattern}
               aria-current={isActive ? "page" : undefined}
-              style={depth > 0 ? { paddingLeft: `${depth * 12 + 12}px` } : undefined}
+              style={
+                depth > 0 ? { paddingLeft: `${depth * 12 + 12}px` } : undefined
+              }
               className={cn(
                 "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
                 isActive
@@ -39,7 +41,7 @@ function StaffNavNodeList({
               <span>{item.displayName}</span>
             </Link>
             {item.children.length > 0 && (
-              <StaffNavNodeList
+              <PortalNavNodeList
                 items={item.children}
                 activeItemId={activeItemId}
                 depth={depth + 1}
@@ -52,13 +54,19 @@ function StaffNavNodeList({
   );
 }
 
-export function StaffSidebarNav({ items }: { items: NavTreeNode[] }) {
+export function PortalSidebarNav({
+  items,
+  ariaLabel,
+}: {
+  items: NavTreeNode[];
+  ariaLabel: string;
+}) {
   const pathname = usePathname();
   const activeItemId = findActiveNavItemId(items, pathname);
 
   return (
-    <nav aria-label="Staff navigation" className="flex-1 space-y-1 p-3">
-      <StaffNavNodeList items={items} activeItemId={activeItemId} />
+    <nav aria-label={ariaLabel} className="flex-1 space-y-1 p-3">
+      <PortalNavNodeList items={items} activeItemId={activeItemId} />
     </nav>
   );
 }

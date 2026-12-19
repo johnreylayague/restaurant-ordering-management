@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { signOut } from "@/lib/auth-client";
 import { ROUTES } from "@/lib/constants/routes";
 import { cn } from "@/lib/utils";
-import { resolveSidebarNavIcon } from "@/components/shared/sidebar-nav-icons";
+import { resolveSidebarNavIcon } from "@/features/navigation/utils/nav-icons.utils";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,

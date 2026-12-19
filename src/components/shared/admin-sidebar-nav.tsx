@@ -3,38 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { NavTreeNode } from "@/features/rbac/services/access-evaluation.service";
+import { findActiveNavItemId } from "@/features/navigation/utils/nav-active.utils";
 import { resolveSidebarNavIcon } from "@/components/shared/sidebar-nav-icons";
 import { cn } from "@/lib/utils";
-
-function isMatchingPathname(pathPattern: string, pathname: string): boolean {
-  return pathname === pathPattern || pathname.startsWith(`${pathPattern}/`);
-}
-
-function findActiveNavItemId(
-  items: NavTreeNode[],
-  pathname: string,
-): number | null {
-  let bestId: number | null = null;
-  let bestLength = -1;
-
-  function visitNavNodes(nodes: NavTreeNode[]) {
-    for (const node of nodes) {
-      if (
-        isMatchingPathname(node.pathPattern, pathname) &&
-        node.pathPattern.length > bestLength
-      ) {
-        bestId = node.id;
-        bestLength = node.pathPattern.length;
-      }
-      if (node.children.length > 0) {
-        visitNavNodes(node.children);
-      }
-    }
-  }
-
-  visitNavNodes(items);
-  return bestId;
-}
 
 function NavNodeList({
   items,

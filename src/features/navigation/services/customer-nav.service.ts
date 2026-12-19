@@ -25,10 +25,7 @@ export const getCustomerAccountNavTree = cache(
 
     return buildNavTree(
       privatePages.filter(
-        (page) =>
-          page.showInNav &&
-          (page.pathPattern === "/customer" ||
-            page.pathPattern.startsWith("/customer/")),
+        (page) => page.showInNav && !page.pathPattern.includes("["),
       ),
       "",
     );

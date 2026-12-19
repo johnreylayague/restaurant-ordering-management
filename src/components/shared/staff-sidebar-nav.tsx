@@ -3,27 +3,24 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { NavTreeNode } from "@/features/rbac/services/access-evaluation.service";
+import { findActiveNavItemId } from "@/features/navigation/utils/nav-active.utils";
 import { resolveSidebarNavIcon } from "@/components/shared/sidebar-nav-icons";
 import { cn } from "@/lib/utils";
 
 function StaffNavNodeList({
   items,
-  pathname,
+  activeItemId,
   depth = 0,
 }: {
   items: NavTreeNode[];
-  pathname: string;
+  activeItemId: number | null;
   depth?: number;
 }) {
   return (
     <>
       {items.map((item) => {
         const Icon = resolveSidebarNavIcon(item);
-        const exact = item.pathPattern === "/staff";
-        const isActive = exact
-          ? pathname === item.pathPattern
-          : pathname === item.pathPattern ||
-            pathname.startsWith(`${item.pathPattern}/`);
+        const isActive = item.id === activeItemId;
 
         return (
           <div key={item.id} className="space-y-1">
@@ -44,7 +41,7 @@ function StaffNavNodeList({
             {item.children.length > 0 && (
               <StaffNavNodeList
                 items={item.children}
-                pathname={pathname}
+                activeItemId={activeItemId}
                 depth={depth + 1}
               />
             )}
@@ -57,10 +54,11 @@ function StaffNavNodeList({
 
 export function StaffSidebarNav({ items }: { items: NavTreeNode[] }) {
   const pathname = usePathname();
+  const activeItemId = findActiveNavItemId(items, pathname);
 
   return (
     <nav aria-label="Staff navigation" className="flex-1 space-y-1 p-3">
-      <StaffNavNodeList items={items} pathname={pathname} />
+      <StaffNavNodeList items={items} activeItemId={activeItemId} />
     </nav>
   );
 }

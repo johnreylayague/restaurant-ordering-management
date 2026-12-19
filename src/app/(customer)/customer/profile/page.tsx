@@ -2,17 +2,15 @@ import type { Metadata } from "next";
 import { getRouteMetadata } from "@/features/seo/services/seo.service";
 import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
 import { requirePermissionOrRedirect } from "@/features/authentication/services/access-control.service";
-import { listCustomerAddresses } from "@/features/customers/services/customer-profile.service";
+import {
+  getCustomerProfileDetails,
+  listCustomerAddresses,
+} from "@/features/customers/services/customer-profile.service";
 import { PageHeader } from "@/components/shared/page-header";
 import { AddressManager } from "@/features/customers/components/address-manager";
+import { ProfileDetailsForm } from "@/features/customers/components/profile-details-form";
 import { PaginationControls } from "@/components/shared/pagination-controls";
 import { TableToolbar } from "@/components/shared/table-toolbar";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import {
   buildPaginatedResult,
   getQueryParam,
@@ -41,12 +39,21 @@ export default async function CustomerProfilePage({
   );
   const q = getQueryParam(resolvedSearchParams, "q");
 
-  const { addresses, total } = await listCustomerAddresses({
-    userId: userAccess.userId,
-    search: q || undefined,
-    skip,
-    take,
-  });
+  const [profileDetails, { addresses, total }] = await Promise.all([
+    getCustomerProfileDetails(userAccess.userId),
+    listCustomerAddresses({
+      userId: userAccess.userId,
+      search: q || undefined,
+      skip,
+      take,
+    }),
+  ]);
+
+  const resolvedProfile = profileDetails ?? {
+    name: userAccess.name,
+    email: userAccess.email,
+    phone: "",
+  };
 
   const { meta } = buildPaginatedResult(addresses, total, { page, pageSize });
 
@@ -57,21 +64,11 @@ export default async function CustomerProfilePage({
         description="Manage your account details and saved delivery addresses."
       />
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Account</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-2 text-sm sm:grid-cols-2">
-          <div>
-            <p className="text-xs text-muted-foreground">Name</p>
-            <p className="font-medium">{userAccess.name}</p>
-          </div>
-          <div>
-            <p className="text-xs text-muted-foreground">Email</p>
-            <p className="font-medium">{userAccess.email}</p>
-          </div>
-        </CardContent>
-      </Card>
+      <ProfileDetailsForm
+        initialName={resolvedProfile.name}
+        initialEmail={resolvedProfile.email}
+        initialPhone={resolvedProfile.phone}
+      />
 
       <TableToolbar
         searchPlaceholder="Search saved addresses by label, street, or city..."

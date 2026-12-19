@@ -22,6 +22,8 @@ export async function listStaffUsersWithRoles({
       OR: [
         { name: { contains: search } },
         { email: { contains: search } },
+        { userProfile: { is: { phone: { contains: search } } } },
+        { customerProfile: { is: { phone: { contains: search } } } },
       ],
     });
   }
@@ -72,6 +74,8 @@ export async function listStaffUsersWithRoles({
         skip,
         take,
         include: {
+          userProfile: { select: { phone: true } },
+          customerProfile: { select: { phone: true } },
           userRoles: {
             include: { role: { select: { id: true, name: true, slug: true } } },
           },

@@ -70,7 +70,7 @@ export default async function AdminStaffPage({
       <Card>
         <CardContent className="space-y-4 pt-6">
           <TableToolbar
-            searchPlaceholder="Search by name or email..."
+            searchPlaceholder="Search by name, email, or phone..."
             searchAriaLabel="Search staff members"
             filters={[
               {
@@ -86,13 +86,14 @@ export default async function AdminStaffPage({
               <TableRow>
                 <TableHead>Name</TableHead>
                 <TableHead>Email</TableHead>
+                <TableHead>Phone</TableHead>
                 <TableHead>Assigned Roles</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {users.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={3} className="p-4">
+                  <TableCell colSpan={4} className="p-4">
                     <EmptyState
                       className="border-0 bg-transparent py-8"
                       icon={
@@ -141,6 +142,9 @@ export default async function AdminStaffPage({
                     <TableRow key={u.id}>
                       <TableCell className="font-medium">{u.name}</TableCell>
                       <TableCell>{u.email}</TableCell>
+                      <TableCell>
+                        {u.userProfile?.phone ?? u.customerProfile?.phone ?? "—"}
+                      </TableCell>
                       <TableCell>
                         <div className="flex flex-wrap gap-1.5">
                           {effectiveRoles.length === 0 ? (

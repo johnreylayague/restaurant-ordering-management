@@ -74,6 +74,7 @@ export function UserAccessTab({
   >(null);
   const [editName, setEditName] = useState("");
   const [editEmail, setEditEmail] = useState("");
+  const [editPhone, setEditPhone] = useState("");
   const [editPassword, setEditPassword] = useState("");
   const [editIsActive, setEditIsActive] = useState(true);
   const [selectedRoleIds, setSelectedRoleIds] = useState<number[]>([]);
@@ -83,6 +84,7 @@ export function UserAccessTab({
   const [createOpen, setCreateOpen] = useState(false);
   const [newName, setNewName] = useState("");
   const [newEmail, setNewEmail] = useState("");
+  const [newPhone, setNewPhone] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [newIsActive, setNewIsActive] = useState(true);
   const [newRoleIds, setNewRoleIds] = useState<number[]>([]);
@@ -97,6 +99,7 @@ export function UserAccessTab({
   const openCreateUserDialog = () => {
     setNewName("");
     setNewEmail("");
+    setNewPhone("");
     setNewPassword("");
     setNewIsActive(true);
     setNewRoleIds([]);
@@ -108,6 +111,7 @@ export function UserAccessTab({
     setEditingUser(u);
     setEditName(u.name);
     setEditEmail(u.email);
+    setEditPhone(u.phone ?? "");
     setEditPassword("");
     setEditIsActive(u.isActive);
     setSelectedRoleIds(u.roleIds);
@@ -128,6 +132,7 @@ export function UserAccessTab({
       const res = await createUserAction({
         name: newName,
         email: newEmail,
+        phone: newPhone || undefined,
         password: newPassword || undefined,
         isActive: newIsActive,
         roleIds: newRoleIds,
@@ -156,6 +161,7 @@ export function UserAccessTab({
         userId: editingUser.id,
         name: editName,
         email: editEmail,
+        phone: editPhone,
         isActive: editIsActive,
         password: editPassword || undefined,
         roleIds: selectedRoleIds,
@@ -262,6 +268,7 @@ export function UserAccessTab({
               <TableHeader>
                 <TableRow>
                   <TableHead>User</TableHead>
+                  <TableHead>Phone</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Groups</TableHead>
                   <TableHead>Direct Roles</TableHead>
@@ -285,6 +292,9 @@ export function UserAccessTab({
                         <div className="text-xs text-muted-foreground">
                           {u.email}
                         </div>
+                      </TableCell>
+                      <TableCell className="text-sm text-muted-foreground">
+                        {u.phone || "—"}
                       </TableCell>
                       <TableCell>
                         <Badge variant={u.isActive ? "default" : "secondary"}>
@@ -430,15 +440,27 @@ export function UserAccessTab({
                   />
                 </div>
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="new-user-password">Password (optional)</Label>
-                <Input
-                  id="new-user-password"
-                  type="password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Leave blank to auto-generate"
-                />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="new-user-phone">Phone (optional)</Label>
+                  <Input
+                    id="new-user-phone"
+                    type="tel"
+                    value={newPhone}
+                    onChange={(e) => setNewPhone(e.target.value)}
+                    placeholder="e.g. +63 917 123 4567"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="new-user-password">Password (optional)</Label>
+                  <Input
+                    id="new-user-password"
+                    type="password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="Leave blank to auto-generate"
+                  />
+                </div>
               </div>
               <label className="flex cursor-pointer items-center gap-2.5 rounded-md border bg-background px-3 py-2.5 text-sm">
                 <Checkbox
@@ -605,17 +627,29 @@ export function UserAccessTab({
                   />
                 </div>
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="edit-user-password">
-                  New Password (optional)
-                </Label>
-                <Input
-                  id="edit-user-password"
-                  type="password"
-                  value={editPassword}
-                  onChange={(e) => setEditPassword(e.target.value)}
-                  placeholder="Leave blank to keep current password"
-                />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="edit-user-phone">Phone (optional)</Label>
+                  <Input
+                    id="edit-user-phone"
+                    type="tel"
+                    value={editPhone}
+                    onChange={(e) => setEditPhone(e.target.value)}
+                    placeholder="e.g. +63 917 123 4567"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="edit-user-password">
+                    New Password (optional)
+                  </Label>
+                  <Input
+                    id="edit-user-password"
+                    type="password"
+                    value={editPassword}
+                    onChange={(e) => setEditPassword(e.target.value)}
+                    placeholder="Leave blank to keep current password"
+                  />
+                </div>
               </div>
               <label
                 className={`flex items-center gap-2.5 rounded-md border bg-background px-3 py-2.5 text-sm ${

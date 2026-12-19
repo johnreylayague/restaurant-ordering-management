@@ -127,6 +127,7 @@ export interface RbacDashboardData {
     id: string;
     name: string;
     email: string;
+    phone: string | null;
     isActive: boolean;
     roleIds: number[];
     roleNames: string[];
@@ -462,6 +463,8 @@ export async function getRbacDashboardData(
       prisma.user.findMany({
         orderBy: [{ createdAt: "desc" }, { name: "asc" }],
         include: {
+          userProfile: { select: { phone: true } },
+          customerProfile: { select: { phone: true } },
           userRoles: { include: { role: { select: { id: true, name: true } } } },
           userGroups: {
             include: { group: { select: { id: true, name: true } } },
@@ -482,6 +485,7 @@ export async function getRbacDashboardData(
       id: u.id,
       name: u.name,
       email: u.email,
+      phone: u.userProfile?.phone ?? u.customerProfile?.phone ?? null,
       isActive: u.isActive,
       roleIds: u.userRoles.map((ur) => ur.role.id),
       roleNames: u.userRoles.map((ur) => ur.role.name),
@@ -493,7 +497,8 @@ export async function getRbacDashboardData(
       if (
         q &&
         !u.name.toLowerCase().includes(q) &&
-        !u.email.toLowerCase().includes(q)
+        !u.email.toLowerCase().includes(q) &&
+        !(u.phone ?? "").toLowerCase().includes(q)
       ) {
         return false;
       }
@@ -941,6 +946,8 @@ export async function createUser(
       : crypto.randomBytes(12).toString("base64url");
   const hashedPassword = await hashPassword(rawPassword);
 
+  const normalizedPhone = input.phone?.trim() || null;
+
   const user = await prisma.$transaction(async (tx) => {
     const created = await tx.user.create({
       data: {
@@ -948,6 +955,9 @@ export async function createUser(
         email: normalizedEmail,
         emailVerified: true,
         isActive: input.isActive,
+        ...(normalizedPhone
+          ? { userProfile: { create: { phone: normalizedPhone } } }
+          : {}),
         userRoles: {
           create: input.roleIds.map((roleId) => ({ roleId })),
         },
@@ -1094,6 +1104,19 @@ export async function updateUserAccess(
       await tx.user.update({
         where: { id: input.userId },
         data: userUpdateData,
+      });
+    }
+
+    if (input.phone !== undefined) {
+      const normalizedPhone = input.phone.trim() || null;
+      await tx.userProfile.upsert({
+        where: { userId: input.userId },
+        update: { phone: normalizedPhone },
+        create: { userId: input.userId, phone: normalizedPhone },
+      });
+      await tx.customerProfile.updateMany({
+        where: { userId: input.userId },
+        data: { phone: normalizedPhone },
       });
     }
 

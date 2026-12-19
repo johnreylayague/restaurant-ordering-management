@@ -150,6 +150,16 @@ export const updatePermissionSchema = z.object({
     .nullable(),
 });
 
+const optionalPhoneSchema = z
+  .string()
+  .trim()
+  .max(20, "Phone number must be 20 characters or less")
+  .refine(
+    (v) => v === "" || (v.length >= 7 && /^[0-9+\-\s()]+$/.test(v)),
+    "Enter a valid phone number (7 to 20 digits, spaces, +, -, or parentheses)",
+  )
+  .optional();
+
 export const createUserSchema = z.object({
   name: z
     .string()
@@ -161,6 +171,7 @@ export const createUserSchema = z.object({
     .trim()
     .email("Please enter a valid email address")
     .max(191, "Email address must be at most 191 characters"),
+  phone: optionalPhoneSchema,
   password: z
     .string()
     .trim()
@@ -192,6 +203,7 @@ export const updateUserAccessSchema = z.object({
     .email("Please enter a valid email address")
     .max(191, "Email address must be at most 191 characters")
     .optional(),
+  phone: optionalPhoneSchema,
   password: z
     .string()
     .trim()

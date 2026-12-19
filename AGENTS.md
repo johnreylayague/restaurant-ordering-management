@@ -29,6 +29,7 @@ Detailed coding, database, security, UI, and testing standards live in `.agents/
 5. **Audit Critical Mutations**: Record critical administrative mutations in `AuditLog`.
 6. **Database as Single Source of Truth**: Before creating a hardcoded list or registry in `src/` (such as routes, pages, categories, or settings), check `prisma/schema.prisma` first. If a table already stores that data (for example, `Page` / `rbac_page`), query the database instead of duplicating it in code.
 7. **Consistent Behavior Across Portals**: Shared user-facing data, navigation, and UI behaviors must follow the same rules across all portals (Customer, Staff, Admin) unless a feature explicitly requires portal-specific differences.
+8. **Keep Better Auth Tables Untouched**: Never add custom columns directly to Better Auth tables (`User`, `Session`, `Account`, `Verification`). Store extra user fields in a separate linked table (such as `UserProfile` or `CustomerProfile`).
 
 ## 4. Feature Loop Execution Rules
 

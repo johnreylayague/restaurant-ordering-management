@@ -17,8 +17,6 @@ describe("cmsPageInputSchema", () => {
       heading: "About Our Kitchen",
       subtitle: "   ",
       body: "Line 1\n\nLine 2",
-      metaTitle: "",
-      metaDescription: "",
       isActive: true,
       sortOrder: 5,
     });
@@ -26,8 +24,6 @@ describe("cmsPageInputSchema", () => {
     expect(parsed.success).toBe(true);
     if (parsed.success) {
       expect(parsed.data.subtitle).toBeNull();
-      expect(parsed.data.metaTitle).toBeNull();
-      expect(parsed.data.metaDescription).toBeNull();
       expect(parsed.data.isActive).toBe(true);
       expect(parsed.data.sortOrder).toBe(5);
     }

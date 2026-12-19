@@ -79,18 +79,6 @@ export const cmsPageInputSchema = z.object({
     .trim()
     .min(1, "Body content is required.")
     .max(20000, "Body content must be at most 20,000 characters."),
-  metaTitle: z
-    .string()
-    .trim()
-    .max(160, "Meta title must be at most 160 characters.")
-    .optional()
-    .transform((value) => (value && value.length > 0 ? value : null)),
-  metaDescription: z
-    .string()
-    .trim()
-    .max(320, "Meta description must be at most 320 characters.")
-    .optional()
-    .transform((value) => (value && value.length > 0 ? value : null)),
   isActive: z.boolean().default(false),
   parentIds: z.array(z.number().int().positive()).optional().default([]),
   sortOrder: z.coerce

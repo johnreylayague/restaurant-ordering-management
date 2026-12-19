@@ -55,8 +55,6 @@ export default async function EditCmsPageRoute({
         heading: cmsPage.heading,
         subtitle: cmsPage.subtitle,
         body: cmsPage.body,
-        metaTitle: cmsPage.metaTitle,
-        metaDescription: cmsPage.metaDescription,
         isActive: cmsPage.isActive,
         parentIds: cmsPage.parentIds,
         sortOrder: cmsPage.sortOrder,

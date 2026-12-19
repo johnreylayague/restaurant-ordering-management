@@ -11,7 +11,6 @@ import {
   LuGlobe,
   LuLoaderCircle,
   LuSave,
-  LuSearch,
 } from "react-icons/lu";
 import { toast } from "sonner";
 import { PageParentSelect } from "@/components/shared/page-parent-select";
@@ -48,8 +47,6 @@ export interface CmsPageInitialData {
   heading: string;
   subtitle: string | null;
   body: string;
-  metaTitle: string | null;
-  metaDescription: string | null;
   isActive: boolean;
   parentIds: number[];
   sortOrder: number;
@@ -80,10 +77,6 @@ export function CmsPageForm({
   const [heading, setHeading] = useState(initialData?.heading ?? "");
   const [subtitle, setSubtitle] = useState(initialData?.subtitle ?? "");
   const [body, setBody] = useState(initialData?.body ?? "");
-  const [metaTitle, setMetaTitle] = useState(initialData?.metaTitle ?? "");
-  const [metaDescription, setMetaDescription] = useState(
-    initialData?.metaDescription ?? "",
-  );
   const [isActive, setIsActive] = useState(initialData?.isActive ?? false);
   const [parentIds, setParentIds] = useState<number[]>(
     initialData?.parentIds ?? [],
@@ -117,8 +110,6 @@ export function CmsPageForm({
       heading,
       subtitle,
       body,
-      metaTitle,
-      metaDescription,
       isActive,
       parentIds,
       sortOrder: Number.parseInt(sortOrder, 10) || 0,
@@ -162,8 +153,7 @@ export function CmsPageForm({
             {mode === "create" ? "Create CMS Page" : `Edit: ${initialData?.title}`}
           </h1>
           <p className="text-sm text-muted-foreground">
-            Provide plain-text content, URL slug, and SEO meta tags for this
-            customer page.
+            Provide plain-text content and URL slug for this customer page.
           </p>
         </div>
 
@@ -409,59 +399,6 @@ export function CmsPageForm({
             />
             {fieldErrors.body?.[0] ? (
               <p className="text-xs text-destructive">{fieldErrors.body[0]}</p>
-            ) : null}
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader className="border-b bg-muted/20 pb-4">
-          <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <LuSearch className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div>
-              <CardTitle>SEO Meta Tags</CardTitle>
-              <CardDescription>
-                Optional title and description used by search engines and link
-                previews.
-              </CardDescription>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4 pt-6">
-          <div className="space-y-2">
-            <Label htmlFor="cms-meta-title">Meta Title (Optional)</Label>
-            <Input
-              id="cms-meta-title"
-              value={metaTitle}
-              onChange={(event) => setMetaTitle(event.target.value)}
-              placeholder="Defaults to Page Heading if left blank"
-              maxLength={160}
-            />
-            {fieldErrors.metaTitle?.[0] ? (
-              <p className="text-xs text-destructive">
-                {fieldErrors.metaTitle[0]}
-              </p>
-            ) : null}
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="cms-meta-description">
-              Meta Description (Optional)
-            </Label>
-            <Textarea
-              id="cms-meta-description"
-              value={metaDescription}
-              onChange={(event) => setMetaDescription(event.target.value)}
-              placeholder="Short summary for Google search results (recommended 120-160 characters)."
-              rows={3}
-              maxLength={320}
-            />
-            {fieldErrors.metaDescription?.[0] ? (
-              <p className="text-xs text-destructive">
-                {fieldErrors.metaDescription[0]}
-              </p>
             ) : null}
           </div>
         </CardContent>

@@ -313,30 +313,10 @@ export async function createCmsPage(
           heading: input.heading,
           subtitle: input.subtitle,
           body: input.body,
-          metaTitle: input.metaTitle,
-          metaDescription: input.metaDescription,
           publishedAt: input.isActive ? new Date() : null,
           updatedById: actorUserId,
         },
       });
-
-      if (input.metaTitle || input.metaDescription) {
-        await tx.pageSeo.upsert({
-          where: { pageId: createdPage.id },
-          update: {
-            metaTitle: input.metaTitle,
-            metaDescription: input.metaDescription,
-            updatedById: actorUserId,
-          },
-          create: {
-            pageId: createdPage.id,
-            metaTitle: input.metaTitle,
-            metaDescription: input.metaDescription,
-            noIndex: false,
-            updatedById: actorUserId,
-          },
-        });
-      }
 
       await tx.auditLog.create({
         data: {
@@ -435,34 +415,10 @@ export async function updateCmsPage(
           heading: input.heading,
           subtitle: input.subtitle,
           body: input.body,
-          metaTitle: input.metaTitle,
-          metaDescription: input.metaDescription,
           publishedAt,
           updatedById: actorUserId,
         },
       });
-
-      const existingSeo = await tx.pageSeo.findUnique({
-        where: { pageId: existing.pageId },
-        select: { id: true },
-      });
-      if (existingSeo || input.metaTitle || input.metaDescription) {
-        await tx.pageSeo.upsert({
-          where: { pageId: existing.pageId },
-          update: {
-            metaTitle: input.metaTitle,
-            metaDescription: input.metaDescription,
-            updatedById: actorUserId,
-          },
-          create: {
-            pageId: existing.pageId,
-            metaTitle: input.metaTitle,
-            metaDescription: input.metaDescription,
-            noIndex: false,
-            updatedById: actorUserId,
-          },
-        });
-      }
 
       await tx.auditLog.create({
         data: {

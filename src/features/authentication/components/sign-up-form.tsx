@@ -76,12 +76,15 @@ export function SignUpForm() {
           ) : null}
 
           <div className="space-y-1.5">
-            <Label htmlFor="name">Full Name</Label>
+            <Label htmlFor="name">
+              Full Name <span className="text-destructive" aria-hidden="true">*</span>
+            </Label>
             <Input
               id="name"
               type="text"
               autoComplete="name"
               placeholder="Juan Dela Cruz"
+              required
               aria-invalid={!!errors.name}
               {...register("name")}
             />
@@ -91,12 +94,15 @@ export function SignUpForm() {
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email">
+              Email <span className="text-destructive" aria-hidden="true">*</span>
+            </Label>
             <Input
               id="email"
               type="email"
               autoComplete="email"
               placeholder="you@example.com"
+              required
               aria-invalid={!!errors.email}
               {...register("email")}
             />
@@ -106,12 +112,15 @@ export function SignUpForm() {
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor="password">
+              Password <span className="text-destructive" aria-hidden="true">*</span>
+            </Label>
             <Input
               id="password"
               type="password"
               autoComplete="new-password"
               placeholder="At least 8 characters"
+              required
               aria-invalid={!!errors.password}
               {...register("password")}
             />

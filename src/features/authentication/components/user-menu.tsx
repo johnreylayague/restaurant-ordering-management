@@ -78,8 +78,8 @@ export function UserMenu({ name, email, items = [] }: UserMenuProps) {
   const activeItemId = findActiveNavItemId(items, pathname);
 
   async function handleSignOut() {
-    await signOut();
     await clearActivePortalCookieAction();
+    await signOut();
     toast.success("Signed out.");
     router.push(ROUTES.AUTH.SIGN_IN);
     router.refresh();

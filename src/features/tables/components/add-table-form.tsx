@@ -40,7 +40,9 @@ export function AddTableForm() {
       <CardContent>
         <form onSubmit={handleCreateTable} className="flex flex-wrap items-end gap-3">
           <div className="space-y-1">
-            <Label htmlFor="tbl-num">Table Number</Label>
+            <Label htmlFor="tbl-num">
+              Table Number <span className="text-destructive" aria-hidden="true">*</span>
+            </Label>
             <Input
               id="tbl-num"
               required
@@ -50,7 +52,9 @@ export function AddTableForm() {
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="tbl-cap">Capacity</Label>
+            <Label htmlFor="tbl-cap">
+              Capacity <span className="text-destructive" aria-hidden="true">*</span>
+            </Label>
             <Input
               id="tbl-cap"
               type="number"

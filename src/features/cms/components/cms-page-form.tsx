@@ -237,7 +237,10 @@ export function CmsPageForm({
         <CardContent className="space-y-4 pt-6">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="cms-title">Page Title (Admin &amp; Nav Label)</Label>
+              <Label htmlFor="cms-title">
+                Page Title (Admin &amp; Nav Label){" "}
+                <span className="text-destructive" aria-hidden="true">*</span>
+              </Label>
               <Input
                 id="cms-title"
                 value={title}
@@ -252,7 +255,9 @@ export function CmsPageForm({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="cms-slug">URL Slug</Label>
+              <Label htmlFor="cms-slug">
+                URL Slug <span className="text-destructive" aria-hidden="true">*</span>
+              </Label>
               <div className="flex items-center gap-2">
                 <span className="shrink-0 rounded-md border bg-muted px-2.5 py-2 text-xs font-medium text-muted-foreground">
                   /
@@ -354,7 +359,9 @@ export function CmsPageForm({
         </CardHeader>
         <CardContent className="space-y-4 pt-6">
           <div className="space-y-2">
-            <Label htmlFor="cms-heading">Heading</Label>
+            <Label htmlFor="cms-heading">
+              Heading <span className="text-destructive" aria-hidden="true">*</span>
+            </Label>
             <Input
               id="cms-heading"
               value={heading}
@@ -387,7 +394,9 @@ export function CmsPageForm({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="cms-body">Body</Label>
+            <Label htmlFor="cms-body">
+              Body <span className="text-destructive" aria-hidden="true">*</span>
+            </Label>
             <Textarea
               id="cms-body"
               value={body}

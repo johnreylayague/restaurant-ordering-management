@@ -109,7 +109,9 @@ export function InventoryManager({
         <CardContent>
           <form onSubmit={handleCreateInventoryItem} className="grid gap-3 sm:grid-cols-6">
             <div className="space-y-1 sm:col-span-2">
-              <Label htmlFor="inv-name">Name</Label>
+              <Label htmlFor="inv-name">
+                Name <span className="text-destructive" aria-hidden="true">*</span>
+              </Label>
               <Input
                 id="inv-name"
                 required
@@ -119,7 +121,9 @@ export function InventoryManager({
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="inv-sku">SKU</Label>
+              <Label htmlFor="inv-sku">
+                SKU <span className="text-destructive" aria-hidden="true">*</span>
+              </Label>
               <Input
                 id="inv-sku"
                 required
@@ -129,7 +133,9 @@ export function InventoryManager({
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="inv-unit">Unit</Label>
+              <Label htmlFor="inv-unit">
+                Unit <span className="text-destructive" aria-hidden="true">*</span>
+              </Label>
               <Select
                 value={unit}
                 onValueChange={(val) =>

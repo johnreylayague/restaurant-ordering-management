@@ -447,7 +447,9 @@ export function CustomerMenuClient({
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="checkout-fulfillment">Fulfillment</Label>
+                  <Label htmlFor="checkout-fulfillment">
+                    Fulfillment <span className="text-destructive" aria-hidden="true">*</span>
+                  </Label>
                   <Select
                     value={fulfillmentType}
                     onValueChange={(val) =>
@@ -470,7 +472,9 @@ export function CustomerMenuClient({
 
                 {fulfillmentType === "DINE_IN" && (
                   <div className="space-y-1">
-                    <Label htmlFor="checkout-table">Table</Label>
+                    <Label htmlFor="checkout-table">
+                      Table <span className="text-destructive" aria-hidden="true">*</span>
+                    </Label>
                     <Select
                       value={diningSessionId}
                       onValueChange={(val) => setDiningSessionId(val ?? "")}
@@ -540,7 +544,7 @@ export function CustomerMenuClient({
                     {!addressId && (
                       <div className="space-y-1">
                         <Label htmlFor="checkout-address-text">
-                          Delivery Address
+                          Delivery Address <span className="text-destructive" aria-hidden="true">*</span>
                         </Label>
                         <Input
                           id="checkout-address-text"
@@ -555,7 +559,9 @@ export function CustomerMenuClient({
                 )}
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="checkout-payment">Payment Method</Label>
+                  <Label htmlFor="checkout-payment">
+                    Payment Method <span className="text-destructive" aria-hidden="true">*</span>
+                  </Label>
                   <Select
                     value={paymentMethod}
                     onValueChange={(val) =>

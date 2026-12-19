@@ -56,24 +56,30 @@ export function SettingsForm(props: SettingsFormProps) {
         <form onSubmit={handleSaveSettings} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <Label htmlFor="set-tax">Tax Rate (%)</Label>
+              <Label htmlFor="set-tax">
+                Tax Rate (%) <span className="text-destructive" aria-hidden="true">*</span>
+              </Label>
               <Input
                 id="set-tax"
                 type="number"
                 step="0.01"
                 min="0"
                 max="50"
+                required
                 value={taxRate}
                 onChange={(e) => setTaxRate(e.target.value)}
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="set-delivery">Default Delivery Fee (PHP)</Label>
+              <Label htmlFor="set-delivery">
+                Default Delivery Fee (PHP) <span className="text-destructive" aria-hidden="true">*</span>
+              </Label>
               <Input
                 id="set-delivery"
                 type="number"
                 step="0.01"
                 min="0"
+                required
                 value={defaultDeliveryFee}
                 onChange={(e) => setDefaultDeliveryFee(e.target.value)}
               />

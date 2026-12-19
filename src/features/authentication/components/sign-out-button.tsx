@@ -18,8 +18,8 @@ export function SignOutButton({
   const router = useRouter();
 
   async function handleSignOut() {
-    await signOut();
     await clearActivePortalCookieAction();
+    await signOut();
     toast.success("Signed out.");
     router.push(redirectTo);
     router.refresh();

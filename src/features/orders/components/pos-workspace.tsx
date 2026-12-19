@@ -293,7 +293,9 @@ export function PosWorkspace({
               </div>
 
               <div className="space-y-1">
-                <Label htmlFor="pos-fulfillment">Order Type</Label>
+                <Label htmlFor="pos-fulfillment">
+                  Order Type <span className="text-destructive" aria-hidden="true">*</span>
+                </Label>
                 <Select
                   value={fulfillmentType}
                   onValueChange={(val) =>
@@ -314,7 +316,9 @@ export function PosWorkspace({
 
               {fulfillmentType === "DINE_IN" && (
                 <div className="space-y-1">
-                  <Label htmlFor="pos-session">Open Table Session</Label>
+                  <Label htmlFor="pos-session">
+                    Open Table Session <span className="text-destructive" aria-hidden="true">*</span>
+                  </Label>
                   <Select
                     value={diningSessionId}
                     onValueChange={(val) => setDiningSessionId(val ?? "")}
@@ -350,7 +354,9 @@ export function PosWorkspace({
 
               {fulfillmentType === "DELIVERY" && (
                 <div className="space-y-1">
-                  <Label htmlFor="pos-address">Delivery Address</Label>
+                  <Label htmlFor="pos-address">
+                    Delivery Address <span className="text-destructive" aria-hidden="true">*</span>
+                  </Label>
                   <Input
                     id="pos-address"
                     required

@@ -14,8 +14,8 @@ export function SwitchAccountButton({ signInHref }: { signInHref: string }) {
   async function handleSwitchAccount() {
     setIsSigningOut(true);
     try {
-      await signOut();
       await clearActivePortalCookieAction();
+      await signOut();
       router.push(signInHref);
       router.refresh();
     } finally {

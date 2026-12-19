@@ -156,7 +156,9 @@ export function AddressManager({
         <CardContent>
           <form onSubmit={handleAddAddress} className="space-y-3">
             <div className="space-y-1">
-              <Label htmlFor="addr-label">Label</Label>
+              <Label htmlFor="addr-label">
+                Label <span className="text-destructive" aria-hidden="true">*</span>
+              </Label>
               <Input
                 id="addr-label"
                 required
@@ -165,7 +167,9 @@ export function AddressManager({
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="addr-street">Street Address</Label>
+              <Label htmlFor="addr-street">
+                Street Address <span className="text-destructive" aria-hidden="true">*</span>
+              </Label>
               <Input
                 id="addr-street"
                 required
@@ -175,7 +179,9 @@ export function AddressManager({
             </div>
             <div className="grid grid-cols-3 gap-2">
               <div className="space-y-1">
-                <Label htmlFor="addr-brgy">Barangay</Label>
+                <Label htmlFor="addr-brgy">
+                  Barangay <span className="text-destructive" aria-hidden="true">*</span>
+                </Label>
                 <Input
                   id="addr-brgy"
                   required
@@ -184,7 +190,9 @@ export function AddressManager({
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="addr-city">City</Label>
+                <Label htmlFor="addr-city">
+                  City <span className="text-destructive" aria-hidden="true">*</span>
+                </Label>
                 <Input
                   id="addr-city"
                   required
@@ -193,7 +201,9 @@ export function AddressManager({
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="addr-prov">Province</Label>
+                <Label htmlFor="addr-prov">
+                  Province <span className="text-destructive" aria-hidden="true">*</span>
+                </Label>
                 <Input
                   id="addr-prov"
                   required

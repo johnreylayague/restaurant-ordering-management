@@ -280,7 +280,9 @@ export function AdminMenuManager({
             </DialogHeader>
             <form onSubmit={handleCreateCategory} className="space-y-4">
               <div className="space-y-1.5">
-                <Label htmlFor="cat-name">Name</Label>
+                <Label htmlFor="cat-name">
+                  Name <span className="text-destructive" aria-hidden="true">*</span>
+                </Label>
                 <Input
                   id="cat-name"
                   required
@@ -293,7 +295,9 @@ export function AdminMenuManager({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="cat-slug">Slug</Label>
+                <Label htmlFor="cat-slug">
+                  Slug <span className="text-destructive" aria-hidden="true">*</span>
+                </Label>
                 <Input
                   id="cat-slug"
                   required
@@ -332,7 +336,9 @@ export function AdminMenuManager({
             </DialogHeader>
             <form onSubmit={handleCreateProduct} className="space-y-4">
               <div className="space-y-1.5">
-                <Label htmlFor="prod-cat">Category</Label>
+                <Label htmlFor="prod-cat">
+                  Category <span className="text-destructive" aria-hidden="true">*</span>
+                </Label>
                 <Select
                   value={
                     prodCategoryId ||
@@ -360,7 +366,9 @@ export function AdminMenuManager({
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="prod-name">Product Name</Label>
+                <Label htmlFor="prod-name">
+                  Product Name <span className="text-destructive" aria-hidden="true">*</span>
+                </Label>
                 <Input
                   id="prod-name"
                   required
@@ -373,7 +381,9 @@ export function AdminMenuManager({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="prod-slug">Slug</Label>
+                <Label htmlFor="prod-slug">
+                  Slug <span className="text-destructive" aria-hidden="true">*</span>
+                </Label>
                 <Input
                   id="prod-slug"
                   required
@@ -383,7 +393,9 @@ export function AdminMenuManager({
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="prod-price">Base Price (PHP)</Label>
+                  <Label htmlFor="prod-price">
+                    Base Price (PHP) <span className="text-destructive" aria-hidden="true">*</span>
+                  </Label>
                   <Input
                     id="prod-price"
                     type="number"
@@ -395,7 +407,9 @@ export function AdminMenuManager({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="prod-prep">Prep Time (mins)</Label>
+                  <Label htmlFor="prod-prep">
+                    Prep Time (mins) <span className="text-destructive" aria-hidden="true">*</span>
+                  </Label>
                   <Input
                     id="prod-prep"
                     type="number"
@@ -428,7 +442,9 @@ export function AdminMenuManager({
             </DialogHeader>
             <form onSubmit={handleCreateVariant} className="space-y-4">
               <div className="space-y-1.5">
-                <Label htmlFor="var-prod">Product</Label>
+                <Label htmlFor="var-prod">
+                  Product <span className="text-destructive" aria-hidden="true">*</span>
+                </Label>
                 <Select
                   value={
                     varProductId ||
@@ -456,7 +472,9 @@ export function AdminMenuManager({
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="var-name">Variant Name</Label>
+                <Label htmlFor="var-name">
+                  Variant Name <span className="text-destructive" aria-hidden="true">*</span>
+                </Label>
                 <Input
                   id="var-name"
                   required
@@ -466,7 +484,9 @@ export function AdminMenuManager({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="var-delta">Price Delta (PHP)</Label>
+                <Label htmlFor="var-delta">
+                  Price Delta (PHP) <span className="text-destructive" aria-hidden="true">*</span>
+                </Label>
                 <Input
                   id="var-delta"
                   type="number"
@@ -497,7 +517,9 @@ export function AdminMenuManager({
             </DialogHeader>
             <form onSubmit={handleCreateAddonGroup} className="space-y-4">
               <div className="space-y-1.5">
-                <Label htmlFor="grp-name">Group Name</Label>
+                <Label htmlFor="grp-name">
+                  Group Name <span className="text-destructive" aria-hidden="true">*</span>
+                </Label>
                 <Input
                   id="grp-name"
                   required
@@ -549,7 +571,9 @@ export function AdminMenuManager({
             </DialogHeader>
             <form onSubmit={handleCreateAddon} className="space-y-4">
               <div className="space-y-1.5">
-                <Label htmlFor="addon-grp">Add-on Group</Label>
+                <Label htmlFor="addon-grp">
+                  Add-on Group <span className="text-destructive" aria-hidden="true">*</span>
+                </Label>
                 <Select
                   value={
                     addonGroupId ||
@@ -579,7 +603,9 @@ export function AdminMenuManager({
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="addon-name">Add-on Name</Label>
+                <Label htmlFor="addon-name">
+                  Add-on Name <span className="text-destructive" aria-hidden="true">*</span>
+                </Label>
                 <Input
                   id="addon-name"
                   required
@@ -589,7 +615,9 @@ export function AdminMenuManager({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="addon-price">Price (PHP)</Label>
+                <Label htmlFor="addon-price">
+                  Price (PHP) <span className="text-destructive" aria-hidden="true">*</span>
+                </Label>
                 <Input
                   id="addon-price"
                   type="number"

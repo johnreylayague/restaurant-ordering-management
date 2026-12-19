@@ -4,6 +4,10 @@ import { LuUtensilsCrossed, LuUser } from "react-icons/lu";
 import { buttonVariants } from "@/components/ui/button";
 import { ModeToggle } from "@/components/shared/mode-toggle";
 import { getCurrentUserAccess } from "@/features/authentication/services/access-control.service";
+import {
+  PERMISSIONS,
+  hasPermission,
+} from "@/features/authentication/constants/permissions.constants";
 import { UserMenu } from "@/features/authentication/components/user-menu";
 import { CustomerNav } from "@/features/navigation/components/customer-nav";
 import { MobileNav } from "@/features/navigation/components/mobile-nav";
@@ -19,9 +23,12 @@ export default async function CustomerLayout({
   children: ReactNode;
 }) {
   const userAccess = await getCurrentUserAccess();
+  const hasCustomerAccess =
+    userAccess !== null &&
+    hasPermission(userAccess.permissions, PERMISSIONS.CUSTOMER_ACCESS);
   const [navTree, accountNavTree] = await Promise.all([
     getCustomerNavTree(),
-    getCustomerAccountNavTree(userAccess?.userId ?? null),
+    getCustomerAccountNavTree(hasCustomerAccess ? userAccess.userId : null),
   ]);
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -44,7 +51,7 @@ export default async function CustomerLayout({
 
           <div className="flex shrink-0 items-center gap-2">
             <ModeToggle />
-            {userAccess ? (
+            {hasCustomerAccess ? (
               <UserMenu
                 name={userAccess.name}
                 email={userAccess.email}

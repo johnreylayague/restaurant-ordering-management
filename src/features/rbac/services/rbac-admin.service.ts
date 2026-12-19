@@ -273,9 +273,9 @@ export async function getRbacDashboardData(
     const accessiblePageCount = pages.filter(
       (p) =>
         p.isActive &&
-        (p.isPublic ||
-          (p.requiredPermissionId !== null &&
-            rolePermSet.has(p.requiredPermissionId))),
+        !p.isPublic &&
+        p.requiredPermissionId !== null &&
+        rolePermSet.has(p.requiredPermissionId),
     ).length;
 
     return {

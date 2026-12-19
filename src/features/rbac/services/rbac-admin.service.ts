@@ -220,36 +220,316 @@ export async function getRbacDashboardData(
       ? [{ sortOrder: "asc" as const }, { displayName: "asc" as const }]
       : [{ createdAt: "desc" as const }, { id: "desc" as const }];
 
-  const [groups, roles, permissions, users, pages] = await Promise.all([
-    prisma.group.findMany({
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      include: {
-        groupRoles: { include: { role: { select: { id: true, name: true } } } },
-        _count: { select: { userGroups: true } },
+  const [groupCount, roleCount, permissionCount, userCount, pageCount] =
+    await Promise.all([
+      prisma.group.count(),
+      prisma.role.count(),
+      prisma.permission.count(),
+      prisma.user.count(),
+      prisma.page.count(),
+    ]);
+
+  const counts = {
+    groups: groupCount,
+    roles: roleCount,
+    permissions: permissionCount,
+    users: userCount,
+    pages: pageCount,
+  };
+
+  const pageParams = { page: query.page, pageSize: query.pageSize };
+  const emptyLookups: RbacDashboardData["lookups"] = {
+    groups: [],
+    roles: [],
+    permissions: [],
+    pages: [],
+    modules: [],
+  };
+
+  if (activeTab === "groups") {
+    const [groups, roleLookups] = await Promise.all([
+      prisma.group.findMany({
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        include: {
+          groupRoles: {
+            include: { role: { select: { id: true, name: true } } },
+          },
+          _count: { select: { userGroups: true } },
+        },
+      }),
+      prisma.role.findMany({
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        select: { id: true, name: true, slug: true },
+      }),
+    ]);
+
+    const allGroups = groups.map((g) => ({
+      id: g.id,
+      name: g.name,
+      description: g.description,
+      roleIds: g.groupRoles.map((gr) => gr.role.id),
+      roleNames: g.groupRoles.map((gr) => gr.role.name),
+      userCount: g._count.userGroups,
+    }));
+
+    const filteredGroups = q
+      ? allGroups.filter(
+          (g) =>
+            g.name.toLowerCase().includes(q) ||
+            (g.description ?? "").toLowerCase().includes(q),
+        )
+      : allGroups;
+
+    const pagedGroups = paginateArray(filteredGroups, pageParams);
+
+    return {
+      activeTab,
+      pagination: pagedGroups.pagination,
+      counts,
+      lookups: {
+        ...emptyLookups,
+        roles: roleLookups,
       },
-    }),
-    prisma.role.findMany({
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      include: {
-        rolePermissions: { select: { permissionId: true } },
-        groupRoles: { include: { group: { select: { id: true, name: true } } } },
-        _count: { select: { userRoles: true, groupRoles: true } },
+      groups: pagedGroups.items,
+      roles: [],
+      permissions: [],
+      users: [],
+      pages: [],
+    };
+  }
+
+  if (activeTab === "roles") {
+    const [roles, permissionRows, groupLookups, pageAccessRows] =
+      await Promise.all([
+        prisma.role.findMany({
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          include: {
+            rolePermissions: { select: { permissionId: true } },
+            groupRoles: {
+              include: { group: { select: { id: true, name: true } } },
+            },
+            _count: { select: { userRoles: true, groupRoles: true } },
+          },
+        }),
+        prisma.permission.findMany({
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          select: {
+            id: true,
+            code: true,
+            name: true,
+            description: true,
+            rolePermissions: { include: { role: { select: { name: true } } } },
+          },
+        }),
+        prisma.group.findMany({
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          select: { id: true, name: true },
+        }),
+        prisma.page.findMany({
+          where: {
+            isActive: true,
+            isPublic: false,
+            requiredPermissionId: { not: null },
+          },
+          select: { requiredPermissionId: true },
+        }),
+      ]);
+
+    const allRoles = roles.map((r) => {
+      const rolePermIds = r.rolePermissions.map((rp) => rp.permissionId);
+      const rolePermSet = new Set(rolePermIds);
+      const accessiblePageCount = pageAccessRows.filter(
+        (p) =>
+          p.requiredPermissionId !== null &&
+          rolePermSet.has(p.requiredPermissionId),
+      ).length;
+
+      return {
+        id: r.id,
+        name: r.name,
+        slug: r.slug,
+        description: r.description,
+        isSystem: r.isSystem || SYSTEM_ROLE_SLUGS.has(r.slug),
+        permissionIds: rolePermIds,
+        groupIds: r.groupRoles.map((gr) => gr.group.id),
+        groupNames: r.groupRoles.map((gr) => gr.group.name),
+        userCount: r._count.userRoles,
+        groupCount: r._count.groupRoles,
+        accessiblePageCount,
+      };
+    });
+
+    const filteredRoles = allRoles.filter((r) => {
+      if (
+        q &&
+        !r.name.toLowerCase().includes(q) &&
+        !r.slug.toLowerCase().includes(q) &&
+        !(r.description ?? "").toLowerCase().includes(q)
+      ) {
+        return false;
+      }
+      if (typeFilter === "system" && !r.isSystem) return false;
+      if (typeFilter === "custom" && r.isSystem) return false;
+      return true;
+    });
+
+    const pagedRoles = paginateArray(filteredRoles, pageParams);
+
+    return {
+      activeTab,
+      pagination: pagedRoles.pagination,
+      counts,
+      lookups: {
+        ...emptyLookups,
+        groups: groupLookups,
+        permissions: permissionRows.map((p) => ({
+          id: p.id,
+          code: p.code,
+          name: p.name || p.code,
+          description: p.description,
+          isCoreSystem: CORE_SYSTEM_PERMISSIONS.has(p.code),
+          roleNames: p.rolePermissions.map((rp) => rp.role.name).sort(),
+        })),
       },
-    }),
-    prisma.permission.findMany({
+      groups: [],
+      roles: pagedRoles.items,
+      permissions: [],
+      users: [],
+      pages: [],
+    };
+  }
+
+  if (activeTab === "permissions") {
+    const permissions = await prisma.permission.findMany({
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       include: {
         rolePermissions: { include: { role: { select: { name: true } } } },
         _count: { select: { rolePermissions: true, pages: true } },
       },
-    }),
-    prisma.user.findMany({
-      orderBy: [{ createdAt: "desc" }, { name: "asc" }],
-      include: {
-        userRoles: { include: { role: { select: { id: true, name: true } } } },
-        userGroups: { include: { group: { select: { id: true, name: true } } } },
+    });
+
+    const allPermissions = permissions.map((p) => ({
+      id: p.id,
+      code: p.code,
+      name: p.name || p.code,
+      description: p.description,
+      isCoreSystem: CORE_SYSTEM_PERMISSIONS.has(p.code),
+      isCodebaseLocked: CODEBASE_PERMISSIONS.has(p.code),
+      roleCount: p._count.rolePermissions,
+      roleNames: p.rolePermissions.map((rp) => rp.role.name).sort(),
+      pageCount: p._count.pages,
+    }));
+
+    const modules = Array.from(
+      new Set(allPermissions.map((p) => p.code.split(".")[0]).filter(Boolean)),
+    ).sort();
+
+    const filteredPermissions = allPermissions.filter((p) => {
+      if (
+        q &&
+        !p.code.toLowerCase().includes(q) &&
+        !p.name.toLowerCase().includes(q) &&
+        !(p.description ?? "").toLowerCase().includes(q)
+      ) {
+        return false;
+      }
+      if (moduleFilter && p.code.split(".")[0] !== moduleFilter) {
+        return false;
+      }
+      return true;
+    });
+
+    const pagedPermissions = paginateArray(filteredPermissions, pageParams);
+
+    return {
+      activeTab,
+      pagination: pagedPermissions.pagination,
+      counts,
+      lookups: {
+        ...emptyLookups,
+        modules,
       },
-    }),
+      groups: [],
+      roles: [],
+      permissions: pagedPermissions.items,
+      users: [],
+      pages: [],
+    };
+  }
+
+  if (activeTab === "users") {
+    const [users, roleLookups, groupLookups] = await Promise.all([
+      prisma.user.findMany({
+        orderBy: [{ createdAt: "desc" }, { name: "asc" }],
+        include: {
+          userRoles: { include: { role: { select: { id: true, name: true } } } },
+          userGroups: {
+            include: { group: { select: { id: true, name: true } } },
+          },
+        },
+      }),
+      prisma.role.findMany({
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        select: { id: true, name: true, slug: true },
+      }),
+      prisma.group.findMany({
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        select: { id: true, name: true },
+      }),
+    ]);
+
+    const allUsers = users.map((u) => ({
+      id: u.id,
+      name: u.name,
+      email: u.email,
+      isActive: u.isActive,
+      roleIds: u.userRoles.map((ur) => ur.role.id),
+      roleNames: u.userRoles.map((ur) => ur.role.name),
+      groupIds: u.userGroups.map((ug) => ug.group.id),
+      groupNames: u.userGroups.map((ug) => ug.group.name),
+    }));
+
+    const filteredUsers = allUsers.filter((u) => {
+      if (
+        q &&
+        !u.name.toLowerCase().includes(q) &&
+        !u.email.toLowerCase().includes(q)
+      ) {
+        return false;
+      }
+      if (groupIdFilter && !u.groupIds.includes(groupIdFilter)) {
+        return false;
+      }
+      if (roleIdFilter && !u.roleIds.includes(roleIdFilter)) {
+        return false;
+      }
+      if (isActiveFilter !== null && u.isActive !== isActiveFilter) {
+        return false;
+      }
+      return true;
+    });
+
+    const pagedUsers = paginateArray(filteredUsers, pageParams);
+
+    return {
+      activeTab,
+      pagination: pagedUsers.pagination,
+      counts,
+      lookups: {
+        ...emptyLookups,
+        groups: groupLookups,
+        roles: roleLookups,
+      },
+      groups: [],
+      roles: [],
+      permissions: [],
+      users: pagedUsers.items,
+      pages: [],
+    };
+  }
+
+  // activeTab === "pages"
+  const [pages, roleRows, permissionRows] = await Promise.all([
     prisma.page.findMany({
       orderBy: pageOrderBy,
       include: {
@@ -263,69 +543,39 @@ export async function getRbacDashboardData(
         _count: { select: { children: true } },
       },
     }),
+    prisma.role.findMany({
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        rolePermissions: { select: { permissionId: true } },
+      },
+    }),
+    prisma.permission.findMany({
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      select: {
+        id: true,
+        code: true,
+        name: true,
+        description: true,
+        rolePermissions: { include: { role: { select: { name: true } } } },
+      },
+    }),
   ]);
 
-  const allGroups = groups.map((g) => ({
-    id: g.id,
-    name: g.name,
-    description: g.description,
-    roleIds: g.groupRoles.map((gr) => gr.role.id),
-    roleNames: g.groupRoles.map((gr) => gr.role.name),
-    userCount: g._count.userGroups,
-  }));
-
-  const allRoles = roles.map((r) => {
-    const rolePermIds = r.rolePermissions.map((rp) => rp.permissionId);
-    const rolePermSet = new Set(rolePermIds);
-    const accessiblePageCount = pages.filter(
-      (p) =>
-        p.isActive &&
-        !p.isPublic &&
-        p.requiredPermissionId !== null &&
-        rolePermSet.has(p.requiredPermissionId),
-    ).length;
-
-    return {
-      id: r.id,
-      name: r.name,
-      slug: r.slug,
-      description: r.description,
-      isSystem: r.isSystem || SYSTEM_ROLE_SLUGS.has(r.slug),
-      permissionIds: rolePermIds,
-      groupIds: r.groupRoles.map((gr) => gr.group.id),
-      groupNames: r.groupRoles.map((gr) => gr.group.name),
-      userCount: r._count.userRoles,
-      groupCount: r._count.groupRoles,
-      accessiblePageCount,
-    };
-  });
-
-  const allPermissions = permissions.map((p) => ({
-    id: p.id,
-    code: p.code,
-    name: p.name || p.code,
-    description: p.description,
-    isCoreSystem: CORE_SYSTEM_PERMISSIONS.has(p.code),
-    isCodebaseLocked: CODEBASE_PERMISSIONS.has(p.code),
-    roleCount: p._count.rolePermissions,
-    roleNames: p.rolePermissions.map((rp) => rp.role.name).sort(),
-    pageCount: p._count.pages,
-  }));
-
-  const allUsers = users.map((u) => ({
-    id: u.id,
-    name: u.name,
-    email: u.email,
-    isActive: u.isActive,
-    roleIds: u.userRoles.map((ur) => ur.role.id),
-    roleNames: u.userRoles.map((ur) => ur.role.name),
-    groupIds: u.userGroups.map((ug) => ug.group.id),
-    groupNames: u.userGroups.map((ug) => ug.group.name),
+  const rolePermLookup = roleRows.map((r) => ({
+    id: r.id,
+    name: r.name,
+    slug: r.slug,
+    permissionIds: r.rolePermissions.map((rp) => rp.permissionId),
   }));
 
   const allPages = pages.map((p) => {
     const matchingRoles = p.requiredPermissionId
-      ? allRoles.filter((r) => r.permissionIds.includes(p.requiredPermissionId!))
+      ? rolePermLookup.filter((r) =>
+          r.permissionIds.includes(p.requiredPermissionId!),
+        )
       : [];
     return {
       id: p.id,
@@ -350,146 +600,46 @@ export async function getRbacDashboardData(
     };
   });
 
-  const modules = Array.from(
-    new Set(allPermissions.map((p) => p.code.split(".")[0]).filter(Boolean)),
-  ).sort();
+  const filteredPages = allPages.filter((p) => {
+    if (
+      q &&
+      !p.displayName.toLowerCase().includes(q) &&
+      !p.pathPattern.toLowerCase().includes(q) &&
+      !(p.description ?? "").toLowerCase().includes(q)
+    ) {
+      return false;
+    }
+    if (isActiveFilter !== null && p.isActive !== isActiveFilter) {
+      return false;
+    }
+    if (isPublicFilter !== null && p.isPublic !== isPublicFilter) {
+      return false;
+    }
+    if (showInNavFilter !== null && p.showInNav !== showInNavFilter) {
+      return false;
+    }
+    if (roleIdFilter && !p.roleIds.includes(roleIdFilter)) {
+      return false;
+    }
+    return true;
+  });
 
-  const filteredGroups =
-    activeTab === "groups" && q
-      ? allGroups.filter(
-          (g) =>
-            g.name.toLowerCase().includes(q) ||
-            (g.description ?? "").toLowerCase().includes(q),
-        )
-      : allGroups;
-
-  const filteredRoles =
-    activeTab === "roles"
-      ? allRoles.filter((r) => {
-          if (
-            q &&
-            !r.name.toLowerCase().includes(q) &&
-            !r.slug.toLowerCase().includes(q) &&
-            !(r.description ?? "").toLowerCase().includes(q)
-          ) {
-            return false;
-          }
-          if (typeFilter === "system" && !r.isSystem) return false;
-          if (typeFilter === "custom" && r.isSystem) return false;
-          return true;
-        })
-      : allRoles;
-
-  const filteredPermissions =
-    activeTab === "permissions"
-      ? allPermissions.filter((p) => {
-          if (
-            q &&
-            !p.code.toLowerCase().includes(q) &&
-            !p.name.toLowerCase().includes(q) &&
-            !(p.description ?? "").toLowerCase().includes(q)
-          ) {
-            return false;
-          }
-          if (moduleFilter && p.code.split(".")[0] !== moduleFilter) {
-            return false;
-          }
-          return true;
-        })
-      : allPermissions;
-
-  const filteredUsers =
-    activeTab === "users"
-      ? allUsers.filter((u) => {
-          if (
-            q &&
-            !u.name.toLowerCase().includes(q) &&
-            !u.email.toLowerCase().includes(q)
-          ) {
-            return false;
-          }
-          if (groupIdFilter && !u.groupIds.includes(groupIdFilter)) {
-            return false;
-          }
-          if (roleIdFilter && !u.roleIds.includes(roleIdFilter)) {
-            return false;
-          }
-          if (isActiveFilter !== null && u.isActive !== isActiveFilter) {
-            return false;
-          }
-          return true;
-        })
-      : allUsers;
-
-  const filteredPages =
-    activeTab === "pages"
-      ? allPages.filter((p) => {
-          if (
-            q &&
-            !p.displayName.toLowerCase().includes(q) &&
-            !p.pathPattern.toLowerCase().includes(q) &&
-            !(p.description ?? "").toLowerCase().includes(q)
-          ) {
-            return false;
-          }
-          if (isActiveFilter !== null && p.isActive !== isActiveFilter) {
-            return false;
-          }
-          if (isPublicFilter !== null && p.isPublic !== isPublicFilter) {
-            return false;
-          }
-          if (showInNavFilter !== null && p.showInNav !== showInNavFilter) {
-            return false;
-          }
-          if (roleIdFilter && !p.roleIds.includes(roleIdFilter)) {
-            return false;
-          }
-          return true;
-        })
-      : allPages;
-
-  const pageParams = { page: query.page, pageSize: query.pageSize };
-  const pagedGroups =
-    activeTab === "groups" ? paginateArray(filteredGroups, pageParams) : null;
-  const pagedRoles =
-    activeTab === "roles" ? paginateArray(filteredRoles, pageParams) : null;
-  const pagedPermissions =
-    activeTab === "permissions"
-      ? paginateArray(filteredPermissions, pageParams)
-      : null;
-  const pagedUsers =
-    activeTab === "users" ? paginateArray(filteredUsers, pageParams) : null;
-  const pagedPages =
-    activeTab === "pages" ? paginateArray(filteredPages, pageParams) : null;
-
-  const activePagination =
-    pagedGroups?.pagination ??
-    pagedRoles?.pagination ??
-    pagedPermissions?.pagination ??
-    pagedUsers?.pagination ??
-    pagedPages?.pagination ??
-    buildPaginatedResult([], 0, parsePaginationParams({})).meta;
+  const pagedPages = paginateArray(filteredPages, pageParams);
 
   return {
     activeTab,
-    pagination: activePagination,
-    counts: {
-      groups: allGroups.length,
-      roles: allRoles.length,
-      permissions: allPermissions.length,
-      users: allUsers.length,
-      pages: allPages.length,
-    },
+    pagination: pagedPages.pagination,
+    counts,
     lookups: {
-      groups: allGroups.map((g) => ({ id: g.id, name: g.name })),
-      roles: allRoles.map((r) => ({ id: r.id, name: r.name, slug: r.slug })),
-      permissions: allPermissions.map((p) => ({
+      ...emptyLookups,
+      roles: roleRows.map((r) => ({ id: r.id, name: r.name, slug: r.slug })),
+      permissions: permissionRows.map((p) => ({
         id: p.id,
         code: p.code,
-        name: p.name,
+        name: p.name || p.code,
         description: p.description,
-        isCoreSystem: p.isCoreSystem,
-        roleNames: p.roleNames,
+        isCoreSystem: CORE_SYSTEM_PERMISSIONS.has(p.code),
+        roleNames: p.rolePermissions.map((rp) => rp.role.name).sort(),
       })),
       pages: allPages.map((p) => ({
         id: p.id,
@@ -498,13 +648,12 @@ export async function getRbacDashboardData(
         parentIds: p.parentIds,
         sortOrder: p.sortOrder,
       })),
-      modules,
     },
-    groups: pagedGroups ? pagedGroups.items : allGroups,
-    roles: pagedRoles ? pagedRoles.items : allRoles,
-    permissions: pagedPermissions ? pagedPermissions.items : allPermissions,
-    users: pagedUsers ? pagedUsers.items : allUsers,
-    pages: pagedPages ? pagedPages.items : allPages,
+    groups: [],
+    roles: [],
+    permissions: [],
+    users: [],
+    pages: pagedPages.items,
   };
 }
 

@@ -43,7 +43,7 @@ export default async function AdminRbacPage({
     module: getFirstParamValue(sp.module),
     sort: getFirstParamValue(sp.sort),
   });
-
+console.log(data);
   return (
     <div className="space-y-6">
       <PageHeader

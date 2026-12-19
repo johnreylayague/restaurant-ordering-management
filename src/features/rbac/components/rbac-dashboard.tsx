@@ -1,11 +1,12 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   LuFileCode2,
   LuKeyRound,
   LuLayers,
+  LuLoaderCircle,
   LuShield,
   LuUserCog,
 } from "react-icons/lu";
@@ -18,6 +19,7 @@ import { RolesTab } from "@/features/rbac/components/roles-tab";
 import { PermissionsTab } from "@/features/rbac/components/permissions-tab";
 import { UserAccessTab } from "@/features/rbac/components/user-access-tab";
 import { PagesTab } from "@/features/rbac/components/pages-tab";
+import { RbacTableSkeleton } from "@/features/rbac/components/rbac-table-skeleton";
 
 interface RbacDashboardProps {
   data: RbacDashboardData;
@@ -46,8 +48,10 @@ export function RbacDashboard({
 }: RbacDashboardProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [pendingTab, setPendingTab] = useState<RbacTabKey | null>(null);
 
   function handleTabChange(nextTab: string) {
+    setPendingTab(nextTab as RbacTabKey);
     startTransition(() => {
       router.replace(`/admin/rbac?tab=${encodeURIComponent(nextTab)}`, {
         scroll: false,
@@ -70,13 +74,21 @@ export function RbacDashboard({
             const Icon = tab.icon;
             const count = data.counts[tab.id];
             const isActive = data.activeTab === tab.id;
+            const isTabLoading = isPending && pendingTab === tab.id;
             return (
               <TabsTrigger
                 key={tab.id}
                 value={tab.id}
                 className="inline-flex h-auto flex-none items-center gap-2.5 rounded-lg px-4 py-2.5 text-sm font-semibold text-foreground/80 transition-all hover:bg-accent hover:text-accent-foreground data-active:bg-primary data-active:text-primary-foreground data-active:shadow-sm dark:data-active:bg-primary dark:data-active:text-primary-foreground"
               >
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {isTabLoading ? (
+                  <LuLoaderCircle
+                    className="h-4 w-4 shrink-0 animate-spin"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                )}
                 <span>{tab.label}</span>
                 <Badge
                   variant="secondary"
@@ -94,10 +106,12 @@ export function RbacDashboard({
         </TabsList>
       </div>
 
-      <div
-        className={`transition-opacity duration-150 ${isPending ? "opacity-90" : "opacity-100"}`}
-      >
-      <TabsContent value="groups" className="mt-0">
+      <div aria-busy={isPending} aria-live="polite">
+        {isPending ? (
+          <RbacTableSkeleton />
+        ) : (
+          <>
+            <TabsContent value="groups" className="mt-0">
         <GroupsTab
           groups={data.groups}
           roles={data.lookups.roles}
@@ -159,7 +173,9 @@ export function RbacDashboard({
           canUpdate={canUpdate}
           canDelete={canDelete}
         />
-      </TabsContent>
+            </TabsContent>
+          </>
+        )}
       </div>
     </Tabs>
   );

@@ -13,7 +13,7 @@ import {
   LuSave,
 } from "react-icons/lu";
 import { toast } from "sonner";
-import { PageParentSelect } from "@/components/shared/page-parent-select";
+import { PageParentSelect } from "@/features/rbac/components/page-parent-select";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,

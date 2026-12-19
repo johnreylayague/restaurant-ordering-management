@@ -71,7 +71,7 @@ import {
 } from "@/components/ui/tooltip";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/shared/empty-state";
-import { PageParentSelect } from "@/components/shared/page-parent-select";
+import { PageParentSelect } from "@/features/rbac/components/page-parent-select";
 import { TableToolbar } from "@/components/shared/table-toolbar";
 import { PaginationControls } from "@/components/shared/pagination-controls";
 

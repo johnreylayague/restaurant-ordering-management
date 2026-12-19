@@ -15,13 +15,13 @@ description: Prisma 7, MySQL schema, migrations, seeding, and data modeling rule
 ## Schema & Migrations
 - Manage all schema changes in `prisma/schema.prisma` and apply them via Prisma migrations (`npx prisma migrate dev`).
 - Run `npx prisma validate` after every schema edit.
-- Never run `prisma migrate reset --force`, `DROP DATABASE`, or `DROP TABLE` without explicit user approval.
 
 ## Seeding
 - Keep all seed-only data (such as initial descriptions, default role-permission maps, seed labels, and sample records) inside `prisma/seed.ts` (or `prisma/`). Never place seed-only data in `src/` application files.
 - `prisma/seed.ts` may import canonical runtime constants or types (such as `PERMISSIONS` or `RoleSlug`) when needed to stay in sync, but data whose only purpose is inserting initial rows belongs strictly in the seed file.
 
 ## Data Modeling
+- **Database as Single Source of Truth:** Before creating a hardcoded list or registry in `src/` (such as routes, pages, categories, or settings), check `prisma/schema.prisma` first. If a table already stores that data (for example, `Page` / `rbac_page`), query the database instead of duplicating it in code.
 - Use auto-incrementing integer primary keys (`Int @id @default(autoincrement())`) for all custom application tables (excluding singleton tables like `RestaurantSettings` and composite join tables). Do not use `String` / `VARCHAR` (`cuid()` / `uuid()`) primary keys on custom tables—only third-party package tables (such as Better Auth's `user`, `session`, `account`, and `verification` tables) may keep their package-managed string IDs.
 - Store all timestamps in **UTC** (`DateTime @default(now())`, `@updatedAt`).
 - Define explicit foreign-key relations, unique constraints, and indexes for frequently queried columns.

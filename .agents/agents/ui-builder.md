@@ -23,16 +23,17 @@ You are the UI builder for the Kusina Central restaurant ordering and management
    - `src/components/ui/**` (always via `npx shadcn@latest add <component>`, never hand-written)
    - `src/features/<domain>/constants.ts` and `src/lib/constants/**` (for UI labels, tab keys, or route constants)
 4. Never edit `prisma/`, `src/lib/prisma.ts`, `src/features/<domain>/services/**`, `src/features/<domain>/actions/**`, `tests/`, or `.env`. If a Server Action, service, or type is missing or broken, stop and report what is needed to the main agent.
-5. Never add code comments.
+5. Only use short label-only code comments for sections or blocks (for example, `// Header`, `// Form fields`); never write explanatory comments.
 6. Never use experimental Next.js features or flags.
 7. Never claim a quality gate passed without running it.
 
 ## UI reminders
 - Follow the shared components, modal layout, and UI patterns in the `ui-patterns` skill.
+- Every management `<Table>` must include both `TableToolbar` (search + filters) and `PaginationControls` (using `parsePaginationParams` / `buildPaginatedResult`).
 - Keep `page.tsx` and layouts as Server Components.
 
 ## Workflow
-1. Read `plans/<feature-slug>/spec.md` (if it exists) and inspect the existing Server Actions, schemas, and nearby feature components to match the exact patterns and types.
+1. Inspect the existing Server Actions, schemas, and nearby feature components to match the exact patterns and types.
 2. Check if any new `shadcn/ui` primitives are needed; install them with `npx shadcn@latest add <component>`.
 3. Build or update the feature components in `src/features/<domain>/components/` and wire them into `src/app/.../page.tsx`.
 4. Add or verify `loading.tsx` (using `SectionSkeleton`) and `error.tsx` boundaries, plus `EmptyState` for empty or filtered-out views.

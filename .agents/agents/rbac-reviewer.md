@@ -29,6 +29,7 @@ Check changes against the canonical RBAC implementation:
 1. **Server-side enforcement (OWASP A01)**:
    - Every protected Server Component, Server Action, and Route Handler enforces authentication and permission checks on the server—never client-side only.
    - **Single permission per action**: Each protected action function requires only one permission key for its main job. Do not require stacking a second permission check layer inside the same function (even if that action also updates a related resource, such as roles alongside pages).
+   - **Action-specific permission naming**: Each distinct Server Action / mutation function should have its own specific permission key matching its action verb (for example, `admin.seo.save` for `saveRouteSeoAction` and `admin.seo.reset` for `resetRouteSeoAction`) rather than sharing one broad catch-all `*.manage` permission across multiple actions.
    - Unauthenticated page redirects are resolved statically from the route prefix via `resolveLoginRedirect` (`/admin*` -> `ROUTES.AUTH.ADMIN_SIGN_IN`, `/staff*` -> `ROUTES.AUTH.STAFF_SIGN_IN`, `/customer*` and other routes -> `ROUTES.AUTH.SIGN_IN`) rather than passing per-page `loginRedirect` overrides.
    - Inactive users (`User.isActive === false`) are denied access.
    - Fail closed on auth or permission errors.

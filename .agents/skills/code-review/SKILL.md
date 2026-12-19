@@ -7,7 +7,7 @@ description: Use before committing or merging to audit git diff for quality, reg
 
 1. **Inspect Diff**: Run `git status` and `git diff` to review every changed line.
 2. **Type & Lint Check**: Confirm `npx tsc --noEmit`, `npm run lint`, and `npx prisma validate` pass.
-3. **Test Coverage**: Confirm Playwright tests cover the new/modified behavior and pass in `test-results.md`.
+3. **Test Coverage**: Confirm Playwright tests cover the new/modified behavior and pass.
 4. **OWASP Top 10:2025 Checklist**:
    - **A01 Broken Access Control (incl. SSRF)**: Server-side authz on all actions/routes; outbound URLs allowlisted.
    - **A02 Security Misconfiguration**: Secure headers, `.env` gitignored, no prod secrets or debug leaks.

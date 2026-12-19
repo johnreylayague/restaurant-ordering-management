@@ -14,5 +14,4 @@ description: Playwright and Vitest testing and verification rules. Use when writ
 - For `<Select>` / combobox filters, assert that the trigger displays the human-readable label (never raw sentinel values or IDs) and wait for `getByRole("option").first()` to be visible before counting/clicking options.
 
 ## Loop Evidence
-- Record test commands, pass/fail counts, and any failure screenshots/traces in `plans/<feature-slug>/test-results.md`.
 - When a test fails, fix the root cause (not just the test assertion) and re-run until green before moving to the Review stage.

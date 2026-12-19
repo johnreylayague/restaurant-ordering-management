@@ -9,6 +9,7 @@ All code, Server Actions, Route Handlers, and Prisma queries must comply with **
 
 1. **A01:2025 – Broken Access Control (incl. SSRF)**
    - Enforce server-side authentication and authorization on every Server Action, Route Handler, and protected Server Component—never trust client-side checks alone.
+   - **Action-Specific Permission Keys:** Give each Server Action / mutation function its own specific permission key matching its action verb (for example, `admin.seo.save` for `saveRouteSeoAction` and `admin.seo.reset` for `resetRouteSeoAction`) instead of sharing one broad `*.manage` permission across multiple distinct actions.
    - Validate and allowlist any user-supplied URLs before making server-side outbound requests (prevent SSRF).
 
 2. **A02:2025 – Security Misconfiguration**
@@ -31,7 +32,6 @@ All code, Server Actions, Route Handlers, and Prisma queries must comply with **
    - Avoid `dangerouslySetInnerHTML` unless content is strictly sanitized.
 
 6. **A06:2025 – Insecure Design**
-   - Document security assumptions and abuse cases in `plans/<feature-slug>/spec.md`.
    - Enforce business-logic invariants (pricing, quotas, state transitions) and rate limiting on the server.
 
 7. **A07:2025 – Authentication Failures**

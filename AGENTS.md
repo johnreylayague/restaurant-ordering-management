@@ -27,6 +27,7 @@ Detailed coding, database, security, UI, and testing standards live in `.agents/
 3. **Never Trust Client Pricing or Payment Redirects**: Always compute subtotals, discounts, tax, delivery fees, and totals on the server. Payment status is independent of order status and must be verified server-side.
 4. **Transactional Inventory**: Use interactive Prisma `$transaction` and row-level locking (`SELECT ... FOR UPDATE`) for stock reservations, commits, and releases.
 5. **Audit Critical Mutations**: Record critical administrative mutations in `AuditLog`.
+6. **Database as Single Source of Truth**: Before creating a hardcoded list or registry in `src/` (such as routes, pages, categories, or settings), check `prisma/schema.prisma` first. If a table already stores that data (for example, `Page` / `rbac_page`), query the database instead of duplicating it in code.
 
 ## 4. Feature Loop Execution Rules
 
@@ -46,7 +47,6 @@ Every milestone is executed as one or more independently testable **Feature Loop
 
 - Never implement multiple milestones at once or skip dependencies.
 - Never claim tests passed without running them.
-- Never run `prisma migrate reset --force`, `DROP DATABASE`, or `DROP TABLE` without explicit user approval.
 - Never modify or expose `.env` secrets.
 
 <!-- BEGIN:nextjs-agent-rules -->

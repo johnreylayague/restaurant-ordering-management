@@ -4,6 +4,11 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { prisma } from "@/lib/prisma";
 import { serverEnv } from "@/lib/env";
+import { sendEmail } from "@/lib/email";
+import {
+  buildAccountActivationEmail,
+  buildPasswordResetEmail,
+} from "@/lib/email-templates";
 
 export const auth = betterAuth({
   database: prismaAdapter(prisma, {
@@ -16,6 +21,35 @@ export const auth = betterAuth({
     enabled: true,
     minPasswordLength: 8,
     maxPasswordLength: 128,
+    requireEmailVerification: true,
+    async sendResetPassword({ user, url }) {
+      const template = buildPasswordResetEmail({
+        name: user.name,
+        url,
+      });
+      await sendEmail({
+        to: user.email,
+        subject: template.subject,
+        html: template.html,
+        text: template.text,
+      });
+    },
+  },
+  emailVerification: {
+    sendOnSignUp: true,
+    autoSignInAfterVerification: true,
+    async sendVerificationEmail({ user, url }) {
+      const template = buildAccountActivationEmail({
+        name: user.name,
+        url,
+      });
+      await sendEmail({
+        to: user.email,
+        subject: template.subject,
+        html: template.html,
+        text: template.text,
+      });
+    },
   },
   session: {
     expiresIn: 60 * 60 * 24 * 7, // 7 days

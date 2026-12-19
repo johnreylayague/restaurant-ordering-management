@@ -51,8 +51,10 @@ export function SignUpForm() {
       return;
     }
 
-    toast.success("Account created! Welcome to Kusina Central.");
-    router.push("/");
+    toast.success("Account created! Please check your email to activate your account.");
+    router.push(
+      `${ROUTES.AUTH.VERIFY_EMAIL}?email=${encodeURIComponent(values.email)}`
+    );
     router.refresh();
   }
 
@@ -64,7 +66,11 @@ export function SignUpForm() {
           Sign up to order online, save delivery addresses, and track orders.
         </CardDescription>
       </CardHeader>
-      <form onSubmit={handleSubmit(handleSignUpSubmit)} noValidate>
+      <form
+        onSubmit={handleSubmit(handleSignUpSubmit)}
+        noValidate
+        className="space-y-4"
+      >
         <CardContent className="space-y-4">
           {serverError ? (
             <div

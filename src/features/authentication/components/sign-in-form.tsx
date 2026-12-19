@@ -94,6 +94,7 @@ export function SignInForm({ portal = "customer" }: { portal?: LoginPortal }) {
   const rawNext = searchParams.get("next");
   const safeNext = resolveSafeNextPath(rawNext, portal);
   const [serverError, setServerError] = useState<string | null>(null);
+  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
   const meta = PORTAL_META[portal];
 
   const {
@@ -111,15 +112,32 @@ export function SignInForm({ portal = "customer" }: { portal?: LoginPortal }) {
 
   async function handleSignInSubmit(values: SignInInput) {
     setServerError(null);
+    setUnverifiedEmail(null);
     const result = await signIn.email({
       email: values.email,
       password: values.password,
     });
 
     if (result.error) {
-      const msg = result.error.message ?? "Invalid email or password.";
-      setServerError(msg);
-      toast.error(msg);
+      const errCode = result.error.code;
+      const errStatus = result.error.status;
+      const errMsg = result.error.message ?? "Invalid email or password.";
+      const isUnverified =
+        errCode === "EMAIL_NOT_VERIFIED" ||
+        errStatus === 403 ||
+        errMsg.toLowerCase().includes("verif");
+
+      if (isUnverified) {
+        setUnverifiedEmail(values.email);
+        const msg =
+          "Your email address is not verified yet. Please activate your account before signing in.";
+        setServerError(msg);
+        toast.error(msg);
+        return;
+      }
+
+      setServerError(errMsg);
+      toast.error(errMsg);
       return;
     }
 
@@ -142,14 +160,26 @@ export function SignInForm({ portal = "customer" }: { portal?: LoginPortal }) {
         <CardTitle className="text-2xl font-bold">{meta.title}</CardTitle>
         <CardDescription>{meta.description}</CardDescription>
       </CardHeader>
-      <form onSubmit={handleSubmit(handleSignInSubmit)} noValidate>
+      <form
+        onSubmit={handleSubmit(handleSignInSubmit)}
+        noValidate
+        className="space-y-4"
+      >
         <CardContent className="space-y-4">
           {serverError ? (
             <div
               role="alert"
-              className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+              className="space-y-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
             >
-              {serverError}
+              <p>{serverError}</p>
+              {unverifiedEmail ? (
+                <Link
+                  href={`${ROUTES.AUTH.VERIFY_EMAIL}?email=${encodeURIComponent(unverifiedEmail)}`}
+                  className="inline-block font-medium underline underline-offset-4"
+                >
+                  Resend activation email
+                </Link>
+              ) : null}
             </div>
           ) : null}
 
@@ -172,9 +202,17 @@ export function SignInForm({ portal = "customer" }: { portal?: LoginPortal }) {
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="password">
-              Password <span className="text-destructive" aria-hidden="true">*</span>
-            </Label>
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="password">
+                Password <span className="text-destructive" aria-hidden="true">*</span>
+              </Label>
+              <Link
+                href={ROUTES.AUTH.FORGOT_PASSWORD}
+                className="text-xs font-medium text-primary underline-offset-4 hover:underline"
+              >
+                Forgot password?
+              </Link>
+            </div>
             <Input
               id="password"
               type="password"

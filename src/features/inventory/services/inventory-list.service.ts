@@ -34,7 +34,7 @@ export async function listInventoryItems({
   if (stockStatus === "LOW" || stockStatus === "OK") {
     const allMatching = await prisma.inventoryItem.findMany({
       where,
-      orderBy: [{ name: "asc" }, { id: "asc" }],
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     });
     const filtered = allMatching.filter((item) => {
       const available = Number(item.currentStock) - Number(item.reservedStock);
@@ -47,7 +47,7 @@ export async function listInventoryItems({
     [items, total] = await prisma.$transaction([
       prisma.inventoryItem.findMany({
         where,
-        orderBy: [{ name: "asc" }, { id: "asc" }],
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         skip,
         take,
       }),

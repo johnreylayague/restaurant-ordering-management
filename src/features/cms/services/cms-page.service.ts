@@ -124,7 +124,7 @@ export async function listCmsPages(
   const [rows, totalCount] = await Promise.all([
     prisma.cmsPage.findMany({
       where,
-      orderBy: [{ page: { sortOrder: "asc" } }, { updatedAt: "desc" }],
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       skip: (page - 1) * pageSize,
       take: pageSize,
       select: {

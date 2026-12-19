@@ -40,7 +40,7 @@ export async function listAllCatalogForAdmin() {
       include: { _count: { select: { products: true } } },
     }),
     prisma.product.findMany({
-      orderBy: [{ createdAt: "desc" }],
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       include: {
         category: { select: { id: true, name: true } },
         variants: { orderBy: { sortOrder: "asc" } },

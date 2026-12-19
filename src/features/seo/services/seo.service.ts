@@ -161,7 +161,7 @@ export async function listRouteSeoEntries(filters?: {
         },
       },
     },
-    orderBy: [{ sortOrder: "asc" }, { pathPattern: "asc" }],
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
   });
 
   const entries: RouteSeoEntry[] = pages.map((page) => {

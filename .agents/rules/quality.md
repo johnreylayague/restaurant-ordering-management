@@ -1,6 +1,6 @@
 ---
 trigger: model_decision
-description: Engineering quality rules for WCAG 2.2 AA accessibility, Core Web Vitals, env/input validation, resilience, SEO, clean cutovers, constants, and UTF-8 text. Use when writing or reviewing application code or UI.
+description: Engineering quality rules for WCAG 2.2 AA accessibility, Core Web Vitals, env/input validation, resilience, SEO, clean cutovers, constants, UTF-8 text, and code reuse. Use when writing or reviewing application code or UI.
 ---
 
 # Engineering Quality Rules (WCAG 2.2 AA, Performance, Resilience & SEO)
@@ -44,3 +44,8 @@ description: Engineering quality rules for WCAG 2.2 AA accessibility, Core Web V
 - Never commit broken UTF-8 / mojibake sequences (such as `â€¢`, `â€”`, `â€“`, `â‚±`, `Â©`, `Â·`) in source files, placeholders, labels, or messages.
 - Use plain, readable text for form placeholders (for example, `placeholder="Enter your password"` instead of repeated bullet symbols).
 - Always save files in clean UTF-8 without encoding corruption, and verify diffs for garbled characters before committing.
+
+## 9. Reuse Existing Implementations (No Duplicate Logic)
+- Before writing a new helper function, utility, or UI logic for a scenario, search the codebase first to see if an equivalent implementation already exists.
+- If an existing implementation solves the same scenario, call and reuse it directly instead of writing a duplicate.
+- If two or more components or modules need the same logic, extract it into a shared utility module and update all callers to use it.

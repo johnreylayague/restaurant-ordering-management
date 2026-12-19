@@ -78,6 +78,13 @@ export default async function CustomerMenuPage({
         id: number;
         name: string;
         description: string | null;
+        imageUrl: string | null;
+        images: {
+          id: number;
+          imageUrl: string;
+          isPrimary: boolean;
+          sortOrder: number;
+        }[];
         basePrice: number;
         prepTimeMinutes: number;
         variants: { id: number; name: string; priceDelta: number }[];
@@ -108,6 +115,13 @@ export default async function CustomerMenuPage({
       id: p.id,
       name: p.name,
       description: p.description,
+      imageUrl: p.imageUrl,
+      images: p.images.map((img) => ({
+        id: img.id,
+        imageUrl: img.imageUrl,
+        isPrimary: img.isPrimary,
+        sortOrder: img.sortOrder,
+      })),
       basePrice: Number(p.basePrice),
       prepTimeMinutes: p.prepTimeMinutes,
       variants: p.variants.map((v) => ({

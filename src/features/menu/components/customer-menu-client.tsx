@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -64,10 +65,19 @@ export interface CustomerMenuAddonGroup {
   addons: CustomerMenuAddon[];
 }
 
+export interface CustomerMenuProductImage {
+  id: number;
+  imageUrl: string;
+  isPrimary: boolean;
+  sortOrder: number;
+}
+
 export interface CustomerMenuProduct {
   id: number;
   name: string;
   description: string | null;
+  imageUrl: string | null;
+  images: CustomerMenuProductImage[];
   basePrice: number;
   prepTimeMinutes: number;
   variants: CustomerMenuVariant[];
@@ -127,6 +137,7 @@ export function CustomerMenuClient({
   // Customization modal state
   const [selectedProduct, setSelectedProduct] =
     useState<CustomerMenuProduct | null>(null);
+  const [activeImageIndex, setActiveImageIndex] = useState<number>(0);
   const [selectedVariantId, setSelectedVariantId] = useState<string>("");
   const [selectedAddonIds, setSelectedAddonIds] = useState<number[]>([]);
   const [customQty, setCustomQty] = useState<number>(1);
@@ -155,6 +166,7 @@ export function CustomerMenuClient({
 
   function openProductCustomizer(product: CustomerMenuProduct) {
     setSelectedProduct(product);
+    setActiveImageIndex(0);
     setSelectedVariantId(product.variants[0]?.id ? String(product.variants[0].id) : "");
     setSelectedAddonIds([]);
     setCustomQty(1);
@@ -323,35 +335,60 @@ export function CustomerMenuClient({
                     )}
                   </div>
                   <div className="grid gap-4 sm:grid-cols-2">
-                    {category.products.map((product) => (
-                      <Card key={product.id} className="flex flex-col">
-                        <CardHeader className="pb-2">
-                          <CardTitle className="text-base">
-                            {product.name}
-                          </CardTitle>
-                          {product.description && (
-                            <CardDescription className="line-clamp-2">
-                              {product.description}
-                            </CardDescription>
-                          )}
-                        </CardHeader>
-                        <CardContent className="flex-1 text-xs text-muted-foreground">
-                          Prep time: ~{product.prepTimeMinutes} mins
-                        </CardContent>
-                        <CardFooter className="flex items-center justify-between pt-2">
-                          <span className="font-mono text-base font-semibold tabular-nums text-foreground">
-                            {formatPHP(product.basePrice)}
-                          </span>
-                          <Button
-                            size="sm"
-                            onClick={() => openProductCustomizer(product)}
-                          >
-                            <LuPlus className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                            Add
-                          </Button>
-                        </CardFooter>
-                      </Card>
-                    ))}
+                    {category.products.map((product) => {
+                      const coverUrl =
+                        product.images[0]?.imageUrl ?? product.imageUrl;
+                      return (
+                        <Card
+                          key={product.id}
+                          className="flex flex-col overflow-hidden pt-0"
+                        >
+                          <div className="relative aspect-[16/10] w-full bg-muted">
+                            {coverUrl ? (
+                              <Image
+                                src={coverUrl}
+                                alt={product.name}
+                                fill
+                                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                                className="object-cover"
+                              />
+                            ) : (
+                              <div className="flex h-full w-full items-center justify-center text-muted-foreground">
+                                <LuUtensils
+                                  className="h-8 w-8 opacity-50"
+                                  aria-hidden="true"
+                                />
+                              </div>
+                            )}
+                          </div>
+                          <CardHeader className="pb-2">
+                            <CardTitle className="text-base">
+                              {product.name}
+                            </CardTitle>
+                            {product.description && (
+                              <CardDescription className="line-clamp-2">
+                                {product.description}
+                              </CardDescription>
+                            )}
+                          </CardHeader>
+                          <CardContent className="flex-1 text-xs text-muted-foreground">
+                            Prep time: ~{product.prepTimeMinutes} mins
+                          </CardContent>
+                          <CardFooter className="flex items-center justify-between pt-2">
+                            <span className="font-mono text-base font-semibold tabular-nums text-foreground">
+                              {formatPHP(product.basePrice)}
+                            </span>
+                            <Button
+                              size="sm"
+                              onClick={() => openProductCustomizer(product)}
+                            >
+                              <LuPlus className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                              Add
+                            </Button>
+                          </CardFooter>
+                        </Card>
+                      );
+                    })}
                   </div>
                 </section>
               ),
@@ -615,111 +652,183 @@ export function CustomerMenuClient({
         open={selectedProduct !== null}
         onOpenChange={(open) => !open && setSelectedProduct(null)}
       >
-        <DialogContent>
-          {selectedProduct && (
-            <>
-              <DialogHeader>
-                <DialogTitle>{selectedProduct.name}</DialogTitle>
-                <DialogDescription>
-                  Base price {formatPHP(selectedProduct.basePrice)}
-                </DialogDescription>
-              </DialogHeader>
-              <div className="space-y-4">
-                {selectedProduct.variants.length > 0 && (
-                  <div className="space-y-1.5">
-                    <Label htmlFor="custom-variant">Variant</Label>
-                    <Select
-                      value={selectedVariantId}
-                      onValueChange={(val) => val && setSelectedVariantId(val)}
-                    >
-                      <SelectTrigger id="custom-variant" className="w-full">
-                        <SelectValue placeholder="Select variant">
-                          {(() => {
-                            const v = selectedProduct.variants.find(
-                              (item) => String(item.id) === selectedVariantId,
-                            );
-                            return v
-                              ? `${v.name} (${v.priceDelta >= 0 ? `+${formatPHP(v.priceDelta)}` : formatPHP(v.priceDelta)})`
-                              : "Select variant";
-                          })()}
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        {selectedProduct.variants.map((v) => (
-                          <SelectItem key={v.id} value={String(v.id)}>
-                            {v.name} (
-                            {v.priceDelta >= 0
-                              ? `+${formatPHP(v.priceDelta)}`
-                              : formatPHP(v.priceDelta)}
-                            )
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                )}
+        <DialogContent className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
+          {selectedProduct && (() => {
+            const galleryUrls =
+              selectedProduct.images.length > 0
+                ? selectedProduct.images.map((img) => img.imageUrl)
+                : selectedProduct.imageUrl
+                  ? [selectedProduct.imageUrl]
+                  : [];
+            const activeUrl =
+              galleryUrls[activeImageIndex] ?? galleryUrls[0] ?? null;
 
-                {selectedProduct.addonGroups.map((group) => (
-                  <div key={group.id} className="space-y-1.5">
-                    <Label>{group.name}</Label>
-                    <div className="space-y-1">
-                      {group.addons.map((addon) => (
+            return (
+              <>
+                <DialogHeader className="border-b bg-muted/20 px-6 py-4">
+                  <DialogTitle>{selectedProduct.name}</DialogTitle>
+                  <DialogDescription>
+                    Base price {formatPHP(selectedProduct.basePrice)}
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+                  {/* Product gallery */}
+                  {activeUrl && (
+                    <div className="space-y-2.5">
+                      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-lg border bg-muted">
+                        <Image
+                          src={activeUrl}
+                          alt={`${selectedProduct.name} photo ${activeImageIndex + 1}`}
+                          fill
+                          sizes="(max-width: 640px) 100vw, 600px"
+                          className="object-cover"
+                        />
+                      </div>
+                      {galleryUrls.length > 1 && (
                         <div
-                          key={addon.id}
-                          className="flex items-center justify-between rounded-md border px-3 py-2 text-sm"
+                          className="flex gap-2 overflow-x-auto p-1"
+                          role="group"
+                          aria-label={`${selectedProduct.name} gallery thumbnails`}
                         >
-                          <div className="flex items-center gap-2">
-                            <Checkbox
-                              id={`addon-${addon.id}`}
-                              checked={selectedAddonIds.includes(addon.id)}
-                              onCheckedChange={() => toggleAddon(addon.id)}
-                            />
-                            <Label
-                              htmlFor={`addon-${addon.id}`}
-                              className="font-normal"
-                            >
-                              {addon.name}
-                            </Label>
-                          </div>
-                          <span className="font-mono text-xs tabular-nums">
-                            +{formatPHP(addon.price)}
-                          </span>
+                          {galleryUrls.map((url, idx) => {
+                            const isSelected = idx === activeImageIndex;
+                            return (
+                              <button
+                                key={`${url}-${idx}`}
+                                type="button"
+                                onClick={() => setActiveImageIndex(idx)}
+                                aria-label={`View photo ${idx + 1} of ${galleryUrls.length}`}
+                                aria-pressed={isSelected}
+                                className={`relative h-16 w-20 shrink-0 cursor-pointer overflow-hidden rounded-md border bg-muted transition-all ${
+                                  isSelected
+                                    ? "ring-2 ring-primary ring-offset-2 ring-offset-background"
+                                    : "opacity-75 hover:opacity-100"
+                                }`}
+                              >
+                                <Image
+                                  src={url}
+                                  alt={`${selectedProduct.name} thumbnail ${idx + 1}`}
+                                  fill
+                                  sizes="80px"
+                                  className="object-cover"
+                                />
+                              </button>
+                            );
+                          })}
                         </div>
-                      ))}
+                      )}
+                    </div>
+                  )}
+
+                  {selectedProduct.description && (
+                    <p className="text-sm text-muted-foreground">
+                      {selectedProduct.description}
+                    </p>
+                  )}
+
+                  {selectedProduct.variants.length > 0 && (
+                    <div className="space-y-1.5">
+                      <Label htmlFor="custom-variant">Variant</Label>
+                      <Select
+                        value={selectedVariantId}
+                        onValueChange={(val) => val && setSelectedVariantId(val)}
+                      >
+                        <SelectTrigger id="custom-variant" className="w-full">
+                          <SelectValue placeholder="Select variant">
+                            {(() => {
+                              const v = selectedProduct.variants.find(
+                                (item) => String(item.id) === selectedVariantId,
+                              );
+                              return v
+                                ? `${v.name} (${v.priceDelta >= 0 ? `+${formatPHP(v.priceDelta)}` : formatPHP(v.priceDelta)})`
+                                : "Select variant";
+                            })()}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          {selectedProduct.variants.map((v) => (
+                            <SelectItem key={v.id} value={String(v.id)}>
+                              {v.name} (
+                              {v.priceDelta >= 0
+                                ? `+${formatPHP(v.priceDelta)}`
+                                : formatPHP(v.priceDelta)}
+                              )
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+
+                  {selectedProduct.addonGroups.map((group) => (
+                    <div key={group.id} className="space-y-1.5">
+                      <Label>{group.name}</Label>
+                      <div className="space-y-1">
+                        {group.addons.map((addon) => (
+                          <div
+                            key={addon.id}
+                            className="flex items-center justify-between rounded-md border px-3 py-2 text-sm"
+                          >
+                            <div className="flex items-center gap-2">
+                              <Checkbox
+                                id={`addon-${addon.id}`}
+                                checked={selectedAddonIds.includes(addon.id)}
+                                onCheckedChange={() => toggleAddon(addon.id)}
+                              />
+                              <Label
+                                htmlFor={`addon-${addon.id}`}
+                                className="font-normal"
+                              >
+                                {addon.name}
+                              </Label>
+                            </div>
+                            <span className="font-mono text-xs tabular-nums">
+                              +{formatPHP(addon.price)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="custom-qty">Quantity</Label>
+                      <Input
+                        id="custom-qty"
+                        type="number"
+                        min="1"
+                        max="99"
+                        value={customQty}
+                        onChange={(e) =>
+                          setCustomQty(Math.max(1, Number(e.target.value) || 1))
+                        }
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="custom-notes">Special Instructions</Label>
+                      <Input
+                        id="custom-notes"
+                        value={customNotes}
+                        onChange={(e) => setCustomNotes(e.target.value)}
+                        placeholder="No onions, less spicy..."
+                      />
                     </div>
                   </div>
-                ))}
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="custom-qty">Quantity</Label>
-                    <Input
-                      id="custom-qty"
-                      type="number"
-                      min="1"
-                      max="99"
-                      value={customQty}
-                      onChange={(e) =>
-                        setCustomQty(Math.max(1, Number(e.target.value) || 1))
-                      }
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="custom-notes">Special Instructions</Label>
-                    <Input
-                      id="custom-notes"
-                      value={customNotes}
-                      onChange={(e) => setCustomNotes(e.target.value)}
-                      placeholder="No onions, less spicy..."
-                    />
-                  </div>
                 </div>
-              </div>
-              <DialogFooter>
-                <Button onClick={addProductToCart}>Add to Cart</Button>
-              </DialogFooter>
-            </>
-          )}
+                <DialogFooter className="mx-0 mb-0 border-t bg-muted/20 px-6 py-4 sm:items-center sm:justify-end">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setSelectedProduct(null)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button onClick={addProductToCart}>Add to Cart</Button>
+                </DialogFooter>
+              </>
+            );
+          })()}
         </DialogContent>
       </Dialog>
     </div>

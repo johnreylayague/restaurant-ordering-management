@@ -10,6 +10,9 @@ export async function listActiveCategoriesWithProducts() {
         where: { isAvailable: true },
         orderBy: [{ isFeatured: "desc" }, { name: "asc" }],
         include: {
+          images: {
+            orderBy: [{ isPrimary: "desc" }, { sortOrder: "asc" }, { id: "asc" }],
+          },
           variants: {
             where: { isAvailable: true },
             orderBy: { sortOrder: "asc" },
@@ -43,6 +46,9 @@ export async function listAllCatalogForAdmin() {
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       include: {
         category: { select: { id: true, name: true } },
+        images: {
+          orderBy: [{ isPrimary: "desc" }, { sortOrder: "asc" }, { id: "asc" }],
+        },
         variants: { orderBy: { sortOrder: "asc" } },
       },
     }),

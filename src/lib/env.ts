@@ -24,6 +24,11 @@ const serverEnvSchema = z
     EMAIL_USER: z.string().email().optional(),
     EMAIL_APP_PASSWORD: z.string().min(1).optional(),
     EMAIL_FROM: z.string().min(1).optional(),
+    CLOUDINARY_CLOUD_NAME: z.string().min(1).optional(),
+    CLOUDINARY_API_KEY: z.string().min(1).optional(),
+    CLOUDINARY_API_SECRET: z.string().min(1).optional(),
+    CLOUDINARY_UPLOAD_PRESET: z.string().min(1).optional(),
+    CLOUDINARY_FOLDER: z.string().min(1).default("kusina-central/menu"),
   })
   .superRefine((data, ctx) => {
     const isBuildPhase = process.env.NEXT_PHASE === "phase-production-build";
@@ -55,6 +60,34 @@ const serverEnvSchema = z
           message: "EMAIL_APP_PASSWORD is required",
         });
       }
+      if (!data.CLOUDINARY_CLOUD_NAME) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["CLOUDINARY_CLOUD_NAME"],
+          message: "CLOUDINARY_CLOUD_NAME is required",
+        });
+      }
+      if (!data.CLOUDINARY_API_KEY) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["CLOUDINARY_API_KEY"],
+          message: "CLOUDINARY_API_KEY is required",
+        });
+      }
+      if (!data.CLOUDINARY_API_SECRET) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["CLOUDINARY_API_SECRET"],
+          message: "CLOUDINARY_API_SECRET is required",
+        });
+      }
+      if (!data.CLOUDINARY_UPLOAD_PRESET) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["CLOUDINARY_UPLOAD_PRESET"],
+          message: "CLOUDINARY_UPLOAD_PRESET is required",
+        });
+      }
     }
   });
 
@@ -66,4 +99,9 @@ export const serverEnv = serverEnvSchema.parse({
   EMAIL_USER: process.env.EMAIL_USER || undefined,
   EMAIL_APP_PASSWORD: process.env.EMAIL_APP_PASSWORD || undefined,
   EMAIL_FROM: process.env.EMAIL_FROM || undefined,
+  CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME || undefined,
+  CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY || undefined,
+  CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET || undefined,
+  CLOUDINARY_UPLOAD_PRESET: process.env.CLOUDINARY_UPLOAD_PRESET || undefined,
+  CLOUDINARY_FOLDER: process.env.CLOUDINARY_FOLDER || undefined,
 });

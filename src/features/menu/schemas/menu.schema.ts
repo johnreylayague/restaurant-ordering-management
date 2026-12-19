@@ -2,6 +2,30 @@ import { z } from "zod";
 
 export const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
+export const MAX_PRODUCT_IMAGES = 5;
+
+export const cloudinaryImageUrlSchema = z
+  .string()
+  .trim()
+  .max(500)
+  .refine((val) => {
+    try {
+      const parsed = new URL(val);
+      return (
+        parsed.protocol === "https:" &&
+        parsed.hostname.toLowerCase() === "res.cloudinary.com"
+      );
+    } catch {
+      return false;
+    }
+  }, "Image URL must be an HTTPS res.cloudinary.com URL");
+
+export const uploadedProductImageSchema = z.object({
+  imageUrl: cloudinaryImageUrlSchema,
+  publicId: z.string().trim().min(1, "Public ID is required").max(255),
+  isPrimary: z.boolean().optional().default(false),
+});
+
 export const categorySchema = z.object({
   name: z.string().trim().min(2, "Name is required").max(100),
   slug: z
@@ -47,6 +71,20 @@ export const productSchema = z.object({
   isAvailable: z.boolean().default(true),
   isFeatured: z.boolean().default(false),
   prepTimeMinutes: z.coerce.number().int().min(1).max(240).default(15),
+  uploadedImages: z
+    .array(uploadedProductImageSchema)
+    .max(MAX_PRODUCT_IMAGES, `You can upload at most ${MAX_PRODUCT_IMAGES} images`)
+    .optional()
+    .default([]),
+});
+
+export const updateProductSchema = productSchema.extend({
+  productId: z.coerce.number().int().positive("Product ID is required"),
+  removedImageIds: z
+    .array(z.coerce.number().int().positive())
+    .optional()
+    .default([]),
+  primaryImageId: z.coerce.number().int().positive().optional().nullable(),
 });
 
 export const variantSchema = z.object({
@@ -83,8 +121,12 @@ export const toggleProductAvailabilitySchema = z.object({
   isAvailable: z.boolean(),
 });
 
-export type CategoryInput = z.infer<typeof categorySchema>;
-export type ProductInput = z.infer<typeof productSchema>;
+export type CategoryInput = z.input<typeof categorySchema>;
+export type ProductInput = z.input<typeof productSchema>;
+export type UpdateProductInput = z.input<typeof updateProductSchema>;
+export type UploadedProductImageInput = z.input<
+  typeof uploadedProductImageSchema
+>;
 export type VariantInput = z.infer<typeof variantSchema>;
 export type AddonGroupInput = z.infer<typeof addonGroupSchema>;
 export type AddonInput = z.infer<typeof addonSchema>;

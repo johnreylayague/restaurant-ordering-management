@@ -22,7 +22,7 @@ Single-restaurant centralized ordering and management platform with two primary 
 
 Detailed coding, database, security, UI, and testing standards live in `.agents/rules/`. In addition, every feature must preserve these domain invariants:
 
-1. **Feature-Oriented Structure**: Keep domain logic inside `src/features/<domain>/` (`services/`, `actions/`, `schemas/`, `components/`). Keep presentation components free of business logic and direct Prisma calls.
+1. **Feature-Oriented Structure**: Keep all domain-specific code—components, services, actions, schemas, and utilities—inside `src/features/<domain>/` (not in `src/components/shared/`). Reserve `src/components/shared/` strictly for generic, domain-free UI primitives (such as theme toggles or empty states). When multiple portals (Customer, Staff, Admin) share the same domain UI or logic, build one reusable component or helper inside `src/features/<domain>/` instead of creating duplicate per-portal files. Keep presentation components free of business logic and direct Prisma calls.
 2. **Centralized Order Engine**: Both Customer Portal and POS must create orders through the exact same transactional order service.
 3. **Never Trust Client Pricing or Payment Redirects**: Always compute subtotals, discounts, tax, delivery fees, and totals on the server. Payment status is independent of order status and must be verified server-side.
 4. **Transactional Inventory**: Use interactive Prisma `$transaction` and row-level locking (`SELECT ... FOR UPDATE`) for stock reservations, commits, and releases.

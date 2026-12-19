@@ -1,0 +1,15 @@
+---
+trigger: always_on
+---
+
+# Verification & Independent Research Rules
+
+## Check Impact Before Editing or Deleting
+- Never delete, rename, or update code blindly when asked.
+- Before making changes, search the codebase to check whether the code, field, prop, route, or component is already used elsewhere and identify all affected callers, tests, and pages.
+- Report any affected callers or side effects to the user before proceeding when the impact goes beyond what was asked.
+
+## Verify Assumptions and Correct Mistakes
+- Do not blindly follow instructions without checking the actual codebase first.
+- Do your own research in the code to confirm how things actually work.
+- If the user's assumption or request is incorrect, outdated, or conflicts with how the codebase works, politely and clearly correct them with evidence from the code before making changes.

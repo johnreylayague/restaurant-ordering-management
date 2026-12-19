@@ -64,7 +64,6 @@ tests/
   integration/
   e2e/
 docs/
-plans/
 ```
 
 ## 3. Data Flow & Boundaries

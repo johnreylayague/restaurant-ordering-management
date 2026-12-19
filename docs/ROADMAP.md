@@ -47,7 +47,7 @@ Execute each phase sequentially, verifying with `npx tsc --noEmit`, `npm run lin
   - Update `src/app/admin/layout.tsx` with permission-filtered navigation links to all admin modules.
 - **Phase 7 — Milestone 12 (Final Verification & Production Readiness)**
   - Run `npx prisma validate`, `npx tsc --noEmit`, `npm run lint`, `npm run build` (zero CSS/PostCSS warnings), `npx vitest run`, and `npx playwright test`.
-  - Record test evidence in `plans/` and mark all milestones **Completed** in this file.
+  - Mark all milestones **Completed** in this file.
 
 ## Milestone Breakdown
 

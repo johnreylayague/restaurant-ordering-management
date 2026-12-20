@@ -17,6 +17,7 @@ description: Engineering quality rules for WCAG 2.2 AA accessibility, Core Web V
 
 ## 3. Strict Environment & Input Validation
 - Validate environment variables at startup/build time using Zod (or `@t3-oss/env-nextjs`) so missing config fails fast.
+- Do not add `.default(...)` or hardcoded fallback values in `src/lib/env.ts` (for example, URLs, secrets, database URLs, or folder names). Require environment variables to be explicitly set in `.env` and fail validation when missing.
 - Validate all Server Action and Route Handler inputs with Zod before business logic or Prisma calls.
 
 ## 4. Resilience & Observability

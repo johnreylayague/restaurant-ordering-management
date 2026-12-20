@@ -13,3 +13,8 @@ trigger: always_on
 - Do not blindly follow instructions without checking the actual codebase first.
 - Do your own research in the code to confirm how things actually work.
 - If the user's assumption or request is incorrect, outdated, or conflicts with how the codebase works, politely and clearly correct them with evidence from the code before making changes.
+
+## Require Evidence Before Claiming
+- Never claim something works, is fixed, passes, or exists without checking it directly in this session.
+- Always back up claims with real evidence (for example: command output, test results, file path and line numbers, or code you actually read).
+- If you did not verify something, say so plainly instead of guessing or assuming.

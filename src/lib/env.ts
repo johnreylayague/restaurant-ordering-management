@@ -1,14 +1,9 @@
 import "server-only";
 import { z } from "zod";
 
-const DEV_FALLBACK_AUTH_SECRET =
-  "dev-only-better-auth-secret-change-in-production-32chars";
-
 const serverEnvSchema = z
   .object({
-    NODE_ENV: z
-      .enum(["development", "test", "production"])
-      .default("development"),
+    NODE_ENV: z.enum(["development", "test", "production"]),
     DATABASE_URL: z
       .string()
       .min(1, "DATABASE_URL is required")
@@ -18,9 +13,8 @@ const serverEnvSchema = z
       ),
     BETTER_AUTH_SECRET: z
       .string()
-      .min(32, "BETTER_AUTH_SECRET must be at least 32 characters")
-      .default(DEV_FALLBACK_AUTH_SECRET),
-    BETTER_AUTH_URL: z.string().url().default("http://localhost:3000"),
+      .min(32, "BETTER_AUTH_SECRET must be at least 32 characters"),
+    BETTER_AUTH_URL: z.string().url("BETTER_AUTH_URL must be a valid URL"),
     EMAIL_USER: z.string().email().optional(),
     EMAIL_APP_PASSWORD: z.string().min(1).optional(),
     EMAIL_FROM: z.string().min(1).optional(),
@@ -28,22 +22,10 @@ const serverEnvSchema = z
     CLOUDINARY_API_KEY: z.string().min(1).optional(),
     CLOUDINARY_API_SECRET: z.string().min(1).optional(),
     CLOUDINARY_UPLOAD_PRESET: z.string().min(1).optional(),
-    CLOUDINARY_FOLDER: z.string().min(1).default("kusina-central/menu"),
+    CLOUDINARY_FOLDER: z.string().min(1, "CLOUDINARY_FOLDER is required"),
   })
   .superRefine((data, ctx) => {
     const isBuildPhase = process.env.NEXT_PHASE === "phase-production-build";
-    if (
-      data.NODE_ENV === "production" &&
-      !isBuildPhase &&
-      data.BETTER_AUTH_SECRET === DEV_FALLBACK_AUTH_SECRET
-    ) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["BETTER_AUTH_SECRET"],
-        message:
-          "BETTER_AUTH_SECRET must be explicitly set to a strong secret in production",
-      });
-    }
 
     if (data.NODE_ENV !== "test" && !isBuildPhase) {
       if (!data.EMAIL_USER) {

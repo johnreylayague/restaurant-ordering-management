@@ -31,21 +31,7 @@ Detailed coding, database, security, UI, and testing standards live in `.agents/
 7. **Consistent Behavior Across Portals**: Shared user-facing data, navigation, and UI behaviors must follow the same rules across all portals (Customer, Staff, Admin) unless a feature explicitly requires portal-specific differences.
 8. **Keep Better Auth Tables Untouched**: Never add custom columns directly to Better Auth tables (`User`, `Session`, `Account`, `Verification`). Store extra user fields in a separate linked table (such as `UserProfile` or `CustomerProfile`).
 
-## 4. Feature Loop Execution Rules
-
-Every milestone is executed as one or more independently testable **Feature Loops**:
-1. Requirement analysis & existing code inspection
-2. Business rules & edge cases
-3. Database schema & migration (`npx prisma validate`)
-4. Backend services, Server Actions / Route Handlers, Zod schemas
-5. Frontend UI (loading, empty, error states, responsive, accessible)
-6. Unit & integration tests (Vitest)
-7. End-to-end verification (Playwright)
-8. Quality gates: `npm run check` (`db:validate`, `db:generate:if-changed`, `typecheck`, `lint`, `test`) and `npm run build` (zero CSS/PostCSS warnings)
-9. Documentation updates (`docs/PRODUCT_MAP.md` when adding or changing portals/features)
-10. Report changes and wait for user approval before proceeding to the next milestone.
-
-## 5. Forbidden Actions
+## 4. Forbidden Actions
 
 - Never implement multiple milestones at once or skip dependencies.
 - Never claim tests passed without running them.

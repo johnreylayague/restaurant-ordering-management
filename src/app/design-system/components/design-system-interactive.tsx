@@ -28,7 +28,6 @@ import {
   LuUtensils,
   LuX,
 } from "react-icons/lu";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -1685,7 +1684,7 @@ export function ShadcnSidebarShowcase() {
         </CardDescription>
       </CardHeader>
       <CardContent className="pt-5">
-        <div className="relative h-[520px] overflow-hidden rounded-xl border bg-background">
+        <div className="relative h-130 overflow-hidden rounded-xl border bg-background">
           <SidebarProvider className="relative h-full min-h-0">
             <Sidebar
               collapsible="icon"

@@ -343,7 +343,7 @@ export function CustomerMenuClient({
                           key={product.id}
                           className="flex flex-col overflow-hidden pt-0"
                         >
-                          <div className="relative aspect-[16/10] w-full bg-muted">
+                          <div className="relative aspect-16/10 w-full bg-muted">
                             {coverUrl ? (
                               <Image
                                 src={coverUrl}
@@ -678,14 +678,17 @@ export function CustomerMenuClient({
                 <DialogHeader className="border-b bg-muted/20 px-6 py-4">
                   <DialogTitle>{selectedProduct.name}</DialogTitle>
                   <DialogDescription>
-                    Base price {formatPHP(selectedProduct.basePrice)}
+                    Base price{" "}
+                    <span className="font-mono tabular-nums">
+                      {formatPHP(selectedProduct.basePrice)}
+                    </span>
                   </DialogDescription>
                 </DialogHeader>
                 <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
                   {/* Product gallery */}
                   {activeUrl && (
                     <div className="space-y-2.5">
-                      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-lg border bg-muted">
+                      <div className="relative aspect-16/10 w-full overflow-hidden rounded-lg border bg-muted">
                         <Image
                           src={activeUrl}
                           alt={`${selectedProduct.name} photo ${activeImageIndex + 1}`}

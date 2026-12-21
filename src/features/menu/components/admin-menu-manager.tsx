@@ -1190,7 +1190,7 @@ export function AdminMenuManager({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <TabsList
             aria-label="Menu management sections"
-            className="h-auto group-data-horizontal/tabs:h-auto w-full flex-wrap justify-start gap-2 rounded-xl border bg-card p-2 shadow-xs sm:w-fit"
+            className="h-auto group-data-horizontal/tabs:h-auto w-full flex-wrap justify-start gap-1 rounded-full border border-border/70 bg-muted/40 p-1.5 sm:w-fit"
           >
             {[
               { id: "products", label: "Products", icon: LuUtensils, count: products.length },
@@ -1199,22 +1199,17 @@ export function AdminMenuManager({
               { id: "addons", label: "Add-on Groups", icon: LuListPlus, count: addonGroups.length },
             ].map((tab) => {
               const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
               return (
                 <TabsTrigger
                   key={tab.id}
                   value={tab.id}
-                  className="inline-flex h-auto flex-none items-center gap-2.5 rounded-lg px-4 py-2.5 text-sm font-semibold text-foreground/80 transition-all hover:bg-accent hover:text-accent-foreground data-active:bg-primary data-active:text-primary-foreground data-active:shadow-sm dark:data-active:bg-primary dark:data-active:text-primary-foreground"
+                  className="group/tab inline-flex h-auto flex-none items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-foreground/80 transition-all hover:bg-background/70 hover:text-foreground data-active:bg-primary data-active:text-primary-foreground data-active:shadow-sm dark:data-active:bg-primary dark:data-active:text-primary-foreground"
                 >
                   <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{tab.label}</span>
                   <Badge
                     variant="secondary"
-                    className={
-                      isActive
-                        ? "ml-0.5 border-transparent bg-primary-foreground/20 px-2 py-0.5 text-xs font-semibold text-primary-foreground"
-                        : "ml-0.5 border-transparent bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary"
-                    }
+                    className="ml-0.5 rounded-full border-transparent bg-background px-2 py-0.5 text-xs font-semibold text-muted-foreground group-data-active/tab:bg-primary-foreground/20 group-data-active/tab:text-primary-foreground"
                   >
                     {tab.count}
                   </Badge>
@@ -1565,7 +1560,7 @@ export function AdminMenuManager({
                           className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2.5 py-1 text-xs font-medium"
                         >
                           <span className={!a.isAvailable ? "line-through opacity-60" : undefined}>
-                            {a.name} (+{formatPHP(a.price)})
+                            {a.name} (<span className="font-mono tabular-nums">+{formatPHP(a.price)}</span>)
                           </span>
                           <button
                             type="button"

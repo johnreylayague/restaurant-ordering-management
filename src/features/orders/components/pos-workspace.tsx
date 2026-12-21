@@ -322,7 +322,7 @@ export function PosWorkspace({
                   >
                     <div>
                       <p className="font-medium">{item.name}</p>
-                      <p className="font-mono text-xs text-muted-foreground">
+                      <p className="font-mono text-xs tabular-nums text-muted-foreground">
                         {formatPHP(item.unitPrice * item.quantity)}
                       </p>
                     </div>

@@ -84,11 +84,22 @@ export function AddressManager({
   return (
     <div className="grid gap-6 md:grid-cols-2">
       <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Saved Addresses</CardTitle>
-          <CardDescription>Used for faster delivery checkout.</CardDescription>
+        <CardHeader className="border-b bg-muted/20 pb-4">
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <LuMapPin className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div>
+              <CardTitle className="text-base font-semibold">
+                Saved Addresses
+              </CardTitle>
+              <CardDescription className="text-xs">
+                Used for faster delivery checkout.
+              </CardDescription>
+            </div>
+          </div>
         </CardHeader>
-        <CardContent className="space-y-3">
+        <CardContent className="space-y-3 pt-5">
           {addresses.length === 0 ? (
             <EmptyState
               className="py-8"
@@ -150,10 +161,22 @@ export function AddressManager({
       </Card>
 
       <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Add Delivery Address</CardTitle>
+        <CardHeader className="border-b bg-muted/20 pb-4">
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <LuPlus className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div>
+              <CardTitle className="text-base font-semibold">
+                Add Delivery Address
+              </CardTitle>
+              <CardDescription className="text-xs">
+                Save a new address for future orders.
+              </CardDescription>
+            </div>
+          </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-5">
           <form onSubmit={handleAddAddress} className="space-y-3">
             <div className="space-y-1">
               <Label htmlFor="addr-label">

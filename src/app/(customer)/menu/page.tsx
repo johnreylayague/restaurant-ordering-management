@@ -148,7 +148,7 @@ export default async function CustomerMenuPage({
     <div className="space-y-6">
       <PageHeader
         title="Our Menu"
-        description="Freshly prepared dishes with transparent PHP pricing."
+        description="Freshly prepared Filipino favorites with transparent PHP pricing."
       />
       <TableToolbar
         searchPlaceholder="Search dishes by name or description..."

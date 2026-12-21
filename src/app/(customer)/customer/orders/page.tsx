@@ -2,7 +2,14 @@ import type { Metadata } from "next";
 import { getRouteMetadata } from "@/features/seo/services/seo.service";
 import Link from "next/link";
 import type { FulfillmentType, OrderStatus } from "@prisma/client";
-import { LuReceipt } from "react-icons/lu";
+import {
+  LuArrowRight,
+  LuBike,
+  LuReceipt,
+  LuShoppingBag,
+  LuUtensils,
+  LuUtensilsCrossed,
+} from "react-icons/lu";
 import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
 import { requirePermissionOrRedirect } from "@/features/authentication/services/access-control.service";
 import { listCustomerOrders } from "@/features/orders/services/customer-orders.service";
@@ -45,6 +52,29 @@ const FULFILLMENT_VALUES: FulfillmentType[] = [
 
 interface CustomerOrdersPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+function getOrderStatusTone(status: OrderStatus) {
+  if (status === "COMPLETED") return "success";
+  if (status === "CANCELLED" || status === "REJECTED") return "danger";
+  if (status === "READY" || status === "OUT_FOR_DELIVERY") return "active";
+  return "pending";
+}
+
+function FulfillmentIcon({
+  type,
+  className,
+}: {
+  type: FulfillmentType;
+  className?: string;
+}) {
+  if (type === "DELIVERY") {
+    return <LuBike className={className} aria-hidden="true" />;
+  }
+  if (type === "PICKUP") {
+    return <LuShoppingBag className={className} aria-hidden="true" />;
+  }
+  return <LuUtensils className={className} aria-hidden="true" />;
 }
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -95,7 +125,8 @@ export default async function CustomerOrdersPage({
         description="Track your active orders and view past receipts."
         actions={
           <Link href="/menu" className={buttonVariants({ size: "sm" })}>
-            Order Again
+            <LuUtensilsCrossed className="mr-1.5 h-4 w-4" aria-hidden="true" />
+            Order Now
           </Link>
         }
       />
@@ -135,59 +166,85 @@ export default async function CustomerOrdersPage({
               : "Browse our menu and place your first order."
           }
           action={
-            !hasFilter ? (
+            hasFilter ? (
+              <Link
+                href="/customer/orders"
+                className={buttonVariants({ variant: "outline" })}
+              >
+                Clear filters
+              </Link>
+            ) : (
               <Link href="/menu" className={buttonVariants()}>
                 Browse Menu
               </Link>
-            ) : undefined
+            )
           }
         />
       ) : (
         <div className="grid gap-4">
-          {orders.map((order) => (
-            <Card key={order.id}>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <div>
-                  <CardTitle className="font-mono text-base">
-                    {order.orderNumber}
-                  </CardTitle>
-                  <CardDescription>
-                    {order.fulfillmentType} • {order.items.length} item(s)
-                  </CardDescription>
-                </div>
-                <div className="flex items-center gap-2">
-                  <StatusBadge
-                    status={
-                      order.status === "COMPLETED"
-                        ? "success"
-                        : order.status === "CANCELLED" ||
-                            order.status === "REJECTED"
-                          ? "danger"
-                          : "pending"
-                    }
-                    label={order.status}
-                  />
-                  <StatusBadge
-                    status={
-                      order.paymentStatus === "PAID" ? "success" : "warning"
-                    }
-                    label={order.paymentStatus}
-                  />
-                </div>
-              </CardHeader>
-              <CardContent className="flex items-center justify-between pt-2">
-                <span className="font-mono text-sm font-semibold tabular-nums">
-                  {formatPHP(Number(order.totalAmount))}
-                </span>
-                <Link
-                  href={`/customer/orders/${order.id}`}
-                  className={buttonVariants({ variant: "outline", size: "sm" })}
-                >
-                  View Details
-                </Link>
-              </CardContent>
-            </Card>
-          ))}
+          {orders.map((order) => {
+            const fulfillmentLabel = order.fulfillmentType.replaceAll("_", " ");
+            const itemCount = order.items.length;
+
+            return (
+              <Card
+                key={order.id}
+                className="overflow-hidden transition-colors hover:border-primary/40 hover:shadow-sm"
+              >
+                <CardHeader className="flex flex-col gap-3 border-b bg-muted/20 pb-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                      <FulfillmentIcon
+                        type={order.fulfillmentType}
+                        className="h-4 w-4"
+                      />
+                    </span>
+                    <div>
+                      <CardTitle className="font-mono text-base font-semibold tabular-nums">
+                        {order.orderNumber}
+                      </CardTitle>
+                      <CardDescription className="mt-0.5 text-xs">
+                        {fulfillmentLabel} • {itemCount}{" "}
+                        {itemCount === 1 ? "item" : "items"}
+                      </CardDescription>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <StatusBadge
+                      status={getOrderStatusTone(order.status)}
+                      label={order.status.replaceAll("_", " ")}
+                    />
+                    <StatusBadge
+                      status={
+                        order.paymentStatus === "PAID" ? "success" : "warning"
+                      }
+                      label={order.paymentStatus}
+                    />
+                  </div>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                      Total Amount
+                    </p>
+                    <p className="font-mono text-lg font-bold tabular-nums text-primary">
+                      {formatPHP(Number(order.totalAmount))}
+                    </p>
+                  </div>
+                  <Link
+                    href={`/customer/orders/${order.id}`}
+                    className={buttonVariants({
+                      variant: "outline",
+                      size: "sm",
+                    })}
+                  >
+                    View Details
+                    <LuArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
       )}
 

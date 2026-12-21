@@ -4,16 +4,27 @@ import { useMemo, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  LuCircleCheck,
   LuMinus,
   LuPlus,
+  LuPrinter,
   LuSearchX,
   LuTrash2,
   LuUtensilsCrossed,
 } from "react-icons/lu";
 import { toast } from "sonner";
 import { placePosOrderAction } from "@/features/orders/actions/order.actions";
+import { OrderReceipt } from "@/features/orders/components/order-receipt";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/empty-state";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -52,6 +63,32 @@ interface PosCartItem {
   quantity: number;
 }
 
+interface CompletedPosOrder {
+  orderNumber: string;
+  createdAt: string;
+  fulfillmentType: "PICKUP" | "DINE_IN" | "DELIVERY";
+  items: {
+    productId: number;
+    name: string;
+    quantity: number;
+    unitPrice: number;
+    lineTotal: number;
+  }[];
+  discountAmount: number;
+  subtotalAmount: number;
+  totalAmount: number;
+  cashTendered: number | null;
+  changeDue: number;
+  notes: string | null;
+}
+
+const FULFILLMENT_LABELS: Record<CompletedPosOrder["fulfillmentType"], string> =
+  {
+    PICKUP: "Walk-in / Pickup",
+    DINE_IN: "Dine-in",
+    DELIVERY: "Delivery",
+  };
+
 export function PosWorkspace({
   products,
   openSessions,
@@ -76,6 +113,8 @@ export function PosWorkspace({
   const [discountAmount, setDiscountAmount] = useState("0");
   const [cashTendered, setCashTendered] = useState("");
   const [notes, setNotes] = useState("");
+  const [completedOrder, setCompletedOrder] =
+    useState<CompletedPosOrder | null>(null);
 
   const subtotal = useMemo(
     () => cart.reduce((s, i) => s + i.unitPrice * i.quantity, 0),
@@ -138,13 +177,42 @@ export function PosWorkspace({
             quantity: i.quantity,
           })),
         });
-        toast.success(
-          `POS Order ${result.orderNumber} created (${formatPHP(result.totalAmount)})${
-            result.changeDue > 0
-              ? ` • Change: ${formatPHP(result.changeDue)}`
-              : ""
-          }`,
+        const parsedDiscount = Number(discountAmount) || 0;
+        const parsedCash = cashTendered ? Number(cashTendered) : null;
+        const trimmedNotes = notes.trim() || null;
+        const subtotalAmount = cart.reduce(
+          (sum, i) => sum + i.unitPrice * i.quantity,
+          0,
         );
+        const createdAt = new Intl.DateTimeFormat("en-PH", {
+          timeZone: "Asia/Manila",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: false,
+        }).format(new Date());
+        const snapshot: CompletedPosOrder = {
+          orderNumber: result.orderNumber,
+          createdAt,
+          fulfillmentType,
+          items: cart.map((i) => ({
+            productId: i.productId,
+            name: i.name,
+            quantity: i.quantity,
+            unitPrice: i.unitPrice,
+            lineTotal: i.unitPrice * i.quantity,
+          })),
+          discountAmount: parsedDiscount,
+          subtotalAmount,
+          totalAmount: result.totalAmount,
+          cashTendered: parsedCash,
+          changeDue: result.changeDue,
+          notes: trimmedNotes,
+        };
+        setCompletedOrder(snapshot);
         setCart([]);
         setCashTendered("");
         setDiscountAmount("0");
@@ -156,9 +224,23 @@ export function PosWorkspace({
     });
   }
 
+  function handleReceiptDialogOpenChange(open: boolean) {
+    if (!open) {
+      setCompletedOrder(null);
+    }
+  }
+
+  function handlePrintReceipt() {
+    window.print();
+  }
+
+  function handleCloseReceiptDialog() {
+    setCompletedOrder(null);
+  }
+
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
-      <div className="space-y-4">
+      <div className="space-y-4 print:hidden">
         {products.length === 0 ? (
           <EmptyState
             icon={
@@ -304,7 +386,9 @@ export function PosWorkspace({
                   }
                 >
                   <SelectTrigger id="pos-fulfillment" className="w-full">
-                    <SelectValue placeholder="Order Type" />
+                    <SelectValue placeholder="Order Type">
+                      {FULFILLMENT_LABELS[fulfillmentType]}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="PICKUP">Walk-in / Pickup</SelectItem>
@@ -414,6 +498,68 @@ export function PosWorkspace({
           </form>
         </CardContent>
       </Card>
+
+      <Dialog
+        open={Boolean(completedOrder)}
+        onOpenChange={handleReceiptDialogOpenChange}
+      >
+        <DialogContent className="sm:max-w-[340px] print:static print:w-full print:max-w-none print:translate-x-0 print:translate-y-0 print:rounded-none print:border-0 print:bg-white print:p-0 print:shadow-none">
+          {completedOrder && (
+            <div className="space-y-3">
+              <DialogHeader className="print:hidden">
+                <div className="flex items-center gap-2 text-primary">
+                  <LuCircleCheck className="h-5 w-5" aria-hidden="true" />
+                  <span className="text-xs font-semibold uppercase tracking-wide">
+                    Order Confirmed
+                  </span>
+                </div>
+                <DialogTitle className="sr-only">
+                  Receipt {completedOrder.orderNumber}
+                </DialogTitle>
+                <DialogDescription className="sr-only">
+                  Order receipt summary for {completedOrder.orderNumber}
+                </DialogDescription>
+              </DialogHeader>
+
+              <OrderReceipt
+                data={{
+                  orderNumber: completedOrder.orderNumber,
+                  createdAt: completedOrder.createdAt,
+                  fulfillmentLabel:
+                    FULFILLMENT_LABELS[completedOrder.fulfillmentType],
+                  items: completedOrder.items.map((item) => ({
+                    key: item.productId,
+                    name: item.name,
+                    quantity: item.quantity,
+                    unitPrice: item.unitPrice,
+                    lineTotal: item.lineTotal,
+                  })),
+                  subtotalAmount: completedOrder.subtotalAmount,
+                  discountAmount: completedOrder.discountAmount,
+                  totalAmount: completedOrder.totalAmount,
+                  cashTendered: completedOrder.cashTendered,
+                  changeDue: completedOrder.changeDue,
+                  notes: completedOrder.notes,
+                }}
+              />
+
+              <DialogFooter className="print:hidden">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handlePrintReceipt}
+                >
+                  <LuPrinter className="mr-2 h-4 w-4" aria-hidden="true" />
+                  Print Receipt
+                </Button>
+                <Button type="button" onClick={handleCloseReceiptDialog}>
+                  Done / New Order
+                </Button>
+              </DialogFooter>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -3,9 +3,10 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LuClipboardList, LuEye, LuSearchX } from "react-icons/lu";
+import { LuClipboardList, LuEye, LuPrinter, LuSearchX } from "react-icons/lu";
 import { toast } from "sonner";
 import { transitionOrderStatusAction } from "@/features/orders/actions/order-lifecycle.actions";
+import { OrderReceipt } from "@/features/orders/components/order-receipt";
 import {
   issueRefundAction,
   recordCashPaymentAction,
@@ -16,6 +17,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -75,6 +77,33 @@ export function AdminOrdersBoard({
   const [selectedOrder, setSelectedOrder] = useState<AdminOrderRow | null>(
     null,
   );
+  const [receiptOrder, setReceiptOrder] = useState<AdminOrderRow | null>(null);
+
+  function handleDetailsDialogOpenChange(open: boolean) {
+    if (!open) {
+      setSelectedOrder(null);
+    }
+  }
+
+  function handleOpenReceiptDialog() {
+    if (selectedOrder) {
+      setReceiptOrder(selectedOrder);
+    }
+  }
+
+  function handleReceiptDialogOpenChange(open: boolean) {
+    if (!open) {
+      setReceiptOrder(null);
+    }
+  }
+
+  function handlePrintReceipt() {
+    window.print();
+  }
+
+  function handleCloseReceiptDialog() {
+    setReceiptOrder(null);
+  }
 
   function transitionOrderStatus(
     orderId: number,
@@ -363,7 +392,7 @@ export function AdminOrdersBoard({
 
       <Dialog
         open={selectedOrder !== null}
-        onOpenChange={(open) => !open && setSelectedOrder(null)}
+        onOpenChange={handleDetailsDialogOpenChange}
       >
         <DialogContent className="max-w-lg">
           {selectedOrder && (
@@ -474,7 +503,80 @@ export function AdminOrdersBoard({
                   </div>
                 </div>
               </div>
+
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleOpenReceiptDialog}
+                >
+                  <LuPrinter className="mr-2 h-4 w-4" aria-hidden="true" />
+                  Reprint Receipt
+                </Button>
+              </DialogFooter>
             </>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Receipt dialog */}
+      <Dialog
+        open={receiptOrder !== null}
+        onOpenChange={handleReceiptDialogOpenChange}
+      >
+        <DialogContent className="sm:max-w-[340px] print:static print:w-full print:max-w-none print:translate-x-0 print:translate-y-0 print:rounded-none print:border-0 print:bg-white print:p-0 print:shadow-none">
+          {receiptOrder && (
+            <div className="space-y-3">
+              <DialogHeader className="print:hidden">
+                <DialogTitle className="font-mono">
+                  Receipt {receiptOrder.orderNumber}
+                </DialogTitle>
+                <DialogDescription className="sr-only">
+                  Order receipt summary for {receiptOrder.orderNumber}
+                </DialogDescription>
+              </DialogHeader>
+
+              <OrderReceipt
+                data={{
+                  orderNumber: receiptOrder.orderNumber,
+                  createdAt: receiptOrder.createdAt,
+                  fulfillmentLabel: receiptOrder.tableNumber
+                    ? `${receiptOrder.fulfillmentType} • Table ${receiptOrder.tableNumber}`
+                    : receiptOrder.fulfillmentType,
+                  items: receiptOrder.items.map((item) => ({
+                    key: item.id,
+                    name: item.variantName
+                      ? `${item.productName} (${item.variantName})`
+                      : item.productName,
+                    quantity: item.quantity,
+                    unitPrice:
+                      item.quantity > 0
+                        ? item.lineTotal / item.quantity
+                        : item.lineTotal,
+                    lineTotal: item.lineTotal,
+                  })),
+                  subtotalAmount: receiptOrder.subtotal,
+                  discountAmount: receiptOrder.discountAmount,
+                  deliveryFee: receiptOrder.deliveryFee,
+                  totalAmount: receiptOrder.totalAmount,
+                  notes: receiptOrder.notes,
+                }}
+              />
+
+              <DialogFooter className="print:hidden">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handlePrintReceipt}
+                >
+                  <LuPrinter className="mr-2 h-4 w-4" aria-hidden="true" />
+                  Print Receipt
+                </Button>
+                <Button type="button" onClick={handleCloseReceiptDialog}>
+                  Close
+                </Button>
+              </DialogFooter>
+            </div>
           )}
         </DialogContent>
       </Dialog>

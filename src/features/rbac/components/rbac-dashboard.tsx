@@ -158,6 +158,7 @@ export function RbacDashboard({
           searchParams={searchParams}
           canCreate={canCreate}
           canUpdate={canUpdate}
+          canDelete={canDelete}
         />
       </TabsContent>
 

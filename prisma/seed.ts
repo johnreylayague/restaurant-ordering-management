@@ -754,8 +754,34 @@ async function main() {
     });
   }
 
+  // 8. Seed sample inventory items
+  for (const item of [
+    { name: "Pork Belly", sku: "ING-001", unit: "KG" as const, currentStock: 25, reorderLevel: 5 },
+    { name: "Chicken Thigh", sku: "ING-002", unit: "KG" as const, currentStock: 20, reorderLevel: 5 },
+    { name: "Beef Short Ribs", sku: "ING-003", unit: "KG" as const, currentStock: 12, reorderLevel: 4 },
+    { name: "Jasmine Rice", sku: "ING-004", unit: "KG" as const, currentStock: 50, reorderLevel: 10 },
+    { name: "Soy Sauce", sku: "ING-005", unit: "L" as const, currentStock: 15, reorderLevel: 3 },
+    { name: "Calamansi Juice", sku: "ING-006", unit: "L" as const, currentStock: 6, reorderLevel: 2 },
+    { name: "Cooking Oil", sku: "ING-007", unit: "L" as const, currentStock: 18, reorderLevel: 4 },
+    { name: "Garlic", sku: "ING-008", unit: "KG" as const, currentStock: 3, reorderLevel: 2 },
+    { name: "Egg", sku: "ING-009", unit: "PCS" as const, currentStock: 120, reorderLevel: 30 },
+    { name: "Calamansi Soda Can", sku: "ING-010", unit: "PCS" as const, currentStock: 48, reorderLevel: 12 },
+  ]) {
+    await prisma.inventoryItem.upsert({
+      where: { sku: item.sku },
+      update: {},
+      create: {
+        name: item.name,
+        sku: item.sku,
+        unit: item.unit,
+        currentStock: item.currentStock,
+        reorderLevel: item.reorderLevel,
+      },
+    });
+  }
+
   console.log(
-    "Seed completed: RestaurantSettings, roles, permissions, default admin, sample menu, and dining tables.",
+    "Seed completed: RestaurantSettings, roles, permissions, default admin, sample menu, dining tables, and inventory items.",
   );
 }
 

@@ -116,20 +116,53 @@ export const addonSchema = z.object({
   sortOrder: z.coerce.number().int().min(0).default(0),
 });
 
+export const updateCategorySchema = categorySchema.extend({
+  id: z.coerce.number().int().positive("Category ID is required"),
+});
+
+export const updateVariantSchema = variantSchema.extend({
+  id: z.coerce.number().int().positive("Variant ID is required"),
+});
+
+export const updateAddonGroupSchema = z
+  .object({
+    id: z.coerce.number().int().positive("Add-on group ID is required"),
+    name: z.string().trim().min(2).max(100),
+    minSelect: z.coerce.number().int().min(0).max(20).default(0),
+    maxSelect: z.coerce.number().int().min(1).max(20).default(5),
+    isRequired: z.boolean().default(false),
+  })
+  .refine((data) => data.maxSelect >= data.minSelect, {
+    message: "maxSelect must be greater than or equal to minSelect",
+    path: ["maxSelect"],
+  });
+
+export const updateAddonSchema = addonSchema.extend({
+  id: z.coerce.number().int().positive("Add-on ID is required"),
+});
+
+export const deleteMenuEntitySchema = z.object({
+  id: z.coerce.number().int().positive("ID is required"),
+});
+
 export const toggleProductAvailabilitySchema = z.object({
   productId: z.coerce.number().int().positive("Product ID is required"),
   isAvailable: z.boolean(),
 });
 
 export type CategoryInput = z.input<typeof categorySchema>;
+export type UpdateCategoryInput = z.input<typeof updateCategorySchema>;
 export type ProductInput = z.input<typeof productSchema>;
 export type UpdateProductInput = z.input<typeof updateProductSchema>;
 export type UploadedProductImageInput = z.input<
   typeof uploadedProductImageSchema
 >;
 export type VariantInput = z.infer<typeof variantSchema>;
+export type UpdateVariantInput = z.infer<typeof updateVariantSchema>;
 export type AddonGroupInput = z.infer<typeof addonGroupSchema>;
+export type UpdateAddonGroupInput = z.infer<typeof updateAddonGroupSchema>;
 export type AddonInput = z.infer<typeof addonSchema>;
+export type UpdateAddonInput = z.infer<typeof updateAddonSchema>;
 export type ToggleProductAvailabilityInput = z.infer<
   typeof toggleProductAvailabilitySchema
 >;

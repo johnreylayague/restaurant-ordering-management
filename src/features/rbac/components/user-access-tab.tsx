@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import {
   LuCopy,
   LuPencil,
+  LuTrash2,
   LuUserCheck,
   LuUserCog,
   LuUserPlus,
@@ -15,6 +16,7 @@ import type { RbacDashboardData } from "@/features/rbac/services/rbac-admin.serv
 import type { PaginationMeta } from "@/lib/pagination";
 import {
   createUserAction,
+  deleteUserAction,
   updateUserAccessAction,
   updateUserStatusAction,
 } from "@/features/rbac/actions/rbac.actions";
@@ -53,6 +55,7 @@ interface UserAccessTabProps {
   searchParams: Record<string, string | string[] | undefined>;
   canCreate: boolean;
   canUpdate: boolean;
+  canDelete: boolean;
 }
 
 export function UserAccessTab({
@@ -64,6 +67,7 @@ export function UserAccessTab({
   searchParams,
   canCreate,
   canUpdate,
+  canDelete,
 }: UserAccessTabProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -95,6 +99,11 @@ export function UserAccessTab({
     null,
   );
   const [generatedForEmail, setGeneratedForEmail] = useState<string>("");
+
+  // Delete User confirmation state
+  const [deletingUser, setDeletingUser] = useState<
+    RbacDashboardData["users"][number] | null
+  >(null);
 
   const openCreateUserDialog = () => {
     setNewName("");
@@ -192,6 +201,20 @@ export function UserAccessTab({
           ? `Deactivated ${u.name}.`
           : `Activated ${u.name}.`,
       );
+      router.refresh();
+    });
+  };
+
+  const handleDeleteUser = () => {
+    if (!deletingUser) return;
+    startTransition(async () => {
+      const res = await deleteUserAction(deletingUser.id);
+      if (!res.ok) {
+        toast.error(res.error ?? "Failed to delete user.");
+        return;
+      }
+      toast.success(`Deleted user "${deletingUser.name}".`);
+      setDeletingUser(null);
       router.refresh();
     });
   };
@@ -332,40 +355,56 @@ export function UserAccessTab({
                         </div>
                       </TableCell>
                       <TableCell className="text-right">
-                        {canUpdate && (
+                        {(canUpdate || (canDelete && !isSelf)) && (
                           <div className="inline-flex items-center gap-2">
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => openEditUserAccessDialog(u)}
-                              disabled={isPending}
-                            >
-                              <LuPencil className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
-                              Edit Access
-                            </Button>
-                            <Button
-                              variant={u.isActive ? "destructive" : "outline"}
-                              size="sm"
-                              onClick={() => handleToggleStatus(u)}
-                              disabled={isPending || (isSelf && u.isActive)}
-                              aria-label={
-                                u.isActive
-                                  ? `Deactivate ${u.name}`
-                                  : `Activate ${u.name}`
-                              }
-                            >
-                              {u.isActive ? (
-                                <>
-                                  <LuUserX className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
-                                  Deactivate
-                                </>
-                              ) : (
-                                <>
-                                  <LuUserCheck className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
-                                  Activate
-                                </>
-                              )}
-                            </Button>
+                            {canUpdate && (
+                              <>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => openEditUserAccessDialog(u)}
+                                  disabled={isPending}
+                                >
+                                  <LuPencil className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                                  Edit Access
+                                </Button>
+                                <Button
+                                  variant={u.isActive ? "destructive" : "outline"}
+                                  size="sm"
+                                  onClick={() => handleToggleStatus(u)}
+                                  disabled={isPending || (isSelf && u.isActive)}
+                                  aria-label={
+                                    u.isActive
+                                      ? `Deactivate ${u.name}`
+                                      : `Activate ${u.name}`
+                                  }
+                                >
+                                  {u.isActive ? (
+                                    <>
+                                      <LuUserX className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                                      Deactivate
+                                    </>
+                                  ) : (
+                                    <>
+                                      <LuUserCheck className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                                      Activate
+                                    </>
+                                  )}
+                                </Button>
+                              </>
+                            )}
+                            {canDelete && !isSelf && (
+                              <Button
+                                variant="destructive"
+                                size="sm"
+                                onClick={() => setDeletingUser(u)}
+                                disabled={isPending}
+                                aria-label={`Delete ${u.name}`}
+                              >
+                                <LuTrash2 className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                                Delete
+                              </Button>
+                            )}
                           </div>
                         )}
                       </TableCell>
@@ -720,6 +759,42 @@ export function UserAccessTab({
             </Button>
             <Button onClick={handleSaveAccess} disabled={isPending}>
               {isPending ? "Saving..." : "Save Access"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(deletingUser)}
+        onOpenChange={(open) => {
+          if (!open) setDeletingUser(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Delete User</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to permanently delete{" "}
+              <span className="font-medium text-foreground">
+                {deletingUser?.name}
+              </span>{" "}
+              ({deletingUser?.email})? This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setDeletingUser(null)}
+              disabled={isPending}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleDeleteUser}
+              disabled={isPending}
+            >
+              {isPending ? "Deleting..." : "Delete User"}
             </Button>
           </DialogFooter>
         </DialogContent>

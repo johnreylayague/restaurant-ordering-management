@@ -3,7 +3,16 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { LuPencil, LuPlus, LuPower, LuUtensils } from "react-icons/lu";
+import {
+  LuLayers,
+  LuListPlus,
+  LuPencil,
+  LuPlus,
+  LuTag,
+  LuTrash2,
+  LuUtensils,
+} from "react-icons/lu";
+import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import {
   createAddonAction,
@@ -11,8 +20,17 @@ import {
   createCategoryAction,
   createProductAction,
   createVariantAction,
+  deleteAddonAction,
+  deleteAddonGroupAction,
+  deleteCategoryAction,
+  deleteProductAction,
+  deleteVariantAction,
   toggleProductAvailabilityAction,
+  updateAddonAction,
+  updateAddonGroupAction,
+  updateCategoryAction,
   updateProductAction,
+  updateVariantAction,
 } from "@/features/menu/actions/menu.actions";
 import {
   MenuImageUploader,
@@ -96,6 +114,22 @@ interface AdminAddonGroup {
   isRequired: boolean;
   addons: { id: number; name: string; price: number; isAvailable: boolean }[];
 }
+
+interface AdminVariantRow {
+  id: number;
+  productId: number;
+  productName: string;
+  name: string;
+  priceDelta: number;
+  isAvailable: boolean;
+}
+
+type DeleteTarget =
+  | { kind: "category"; id: number; name: string }
+  | { kind: "product"; id: number; name: string }
+  | { kind: "variant"; id: number; name: string }
+  | { kind: "addonGroup"; id: number; name: string }
+  | { kind: "addon"; id: number; name: string };
 
 interface AdminMenuManagerProps {
   categories: AdminCategory[];
@@ -309,6 +343,206 @@ export function AdminMenuManager({
   const [addonName, setAddonName] = useState("");
   const [addonPrice, setAddonPrice] = useState("0");
 
+  // Delete confirmation state
+  const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
+
+  // Edit category state
+  const [editingCategory, setEditingCategory] = useState<AdminCategory | null>(null);
+  const [editCatName, setEditCatName] = useState("");
+  const [editCatSlug, setEditCatSlug] = useState("");
+  const [editCatDesc, setEditCatDesc] = useState("");
+  const [editCatSortOrder, setEditCatSortOrder] = useState("0");
+  const [editCatIsActive, setEditCatIsActive] = useState(true);
+
+  // Edit variant state
+  const [editingVariant, setEditingVariant] = useState<AdminVariantRow | null>(null);
+  const [editVarProductId, setEditVarProductId] = useState("");
+  const [editVarName, setEditVarName] = useState("");
+  const [editVarPriceDelta, setEditVarPriceDelta] = useState("0");
+  const [editVarIsAvailable, setEditVarIsAvailable] = useState(true);
+
+  // Edit add-on group state
+  const [editingAddonGroup, setEditingAddonGroup] = useState<AdminAddonGroup | null>(null);
+  const [editGroupName, setEditGroupName] = useState("");
+  const [editGroupMin, setEditGroupMin] = useState("0");
+  const [editGroupMax, setEditGroupMax] = useState("1");
+  const [editGroupRequired, setEditGroupRequired] = useState(false);
+
+  // Edit add-on state
+  const [editingAddon, setEditingAddon] = useState<{
+    id: number;
+    addonGroupId: number;
+    name: string;
+    price: number;
+    isAvailable: boolean;
+  } | null>(null);
+  const [editAddonGroupId, setEditAddonGroupId] = useState("");
+  const [editAddonName, setEditAddonName] = useState("");
+  const [editAddonPrice, setEditAddonPrice] = useState("0");
+  const [editAddonIsAvailable, setEditAddonIsAvailable] = useState(true);
+
+  const allVariants: AdminVariantRow[] = products.flatMap((p) =>
+    p.variants.map((v) => ({
+      id: v.id,
+      productId: p.id,
+      productName: p.name,
+      name: v.name,
+      priceDelta: v.priceDelta,
+      isAvailable: v.isAvailable,
+    })),
+  );
+
+  function openEditCategoryDialog(cat: AdminCategory) {
+    setEditingCategory(cat);
+    setEditCatName(cat.name);
+    setEditCatSlug(cat.slug);
+    setEditCatDesc(cat.description ?? "");
+    setEditCatSortOrder(String(cat.sortOrder));
+    setEditCatIsActive(cat.isActive);
+  }
+
+  function handleUpdateCategory(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editingCategory) return;
+    startTransition(async () => {
+      try {
+        await updateCategoryAction({
+          id: editingCategory.id,
+          name: editCatName,
+          slug: editCatSlug || formatCategorySlug(editCatName),
+          description: editCatDesc.trim() || null,
+          sortOrder: Number(editCatSortOrder),
+          isActive: editCatIsActive,
+        });
+        toast.success("Category updated");
+        setEditingCategory(null);
+        router.refresh();
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : "Failed to update category");
+      }
+    });
+  }
+
+  function openEditVariantDialog(v: AdminVariantRow) {
+    setEditingVariant(v);
+    setEditVarProductId(String(v.productId));
+    setEditVarName(v.name);
+    setEditVarPriceDelta(String(v.priceDelta));
+    setEditVarIsAvailable(v.isAvailable);
+  }
+
+  function handleUpdateVariant(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editingVariant) return;
+    startTransition(async () => {
+      try {
+        await updateVariantAction({
+          id: editingVariant.id,
+          productId: Number(editVarProductId),
+          name: editVarName,
+          priceDelta: Number(editVarPriceDelta),
+          isAvailable: editVarIsAvailable,
+          sortOrder: 0,
+        });
+        toast.success("Variant updated");
+        setEditingVariant(null);
+        router.refresh();
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : "Failed to update variant");
+      }
+    });
+  }
+
+  function openEditAddonGroupDialog(group: AdminAddonGroup) {
+    setEditingAddonGroup(group);
+    setEditGroupName(group.name);
+    setEditGroupMin(String(group.minSelect));
+    setEditGroupMax(String(group.maxSelect));
+    setEditGroupRequired(group.isRequired);
+  }
+
+  function handleUpdateAddonGroup(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editingAddonGroup) return;
+    startTransition(async () => {
+      try {
+        await updateAddonGroupAction({
+          id: editingAddonGroup.id,
+          name: editGroupName,
+          minSelect: Number(editGroupMin),
+          maxSelect: Number(editGroupMax),
+          isRequired: editGroupRequired,
+        });
+        toast.success("Add-on group updated");
+        setEditingAddonGroup(null);
+        router.refresh();
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : "Failed to update add-on group");
+      }
+    });
+  }
+
+  function openEditAddonDialog(
+    groupId: number,
+    addon: { id: number; name: string; price: number; isAvailable: boolean },
+  ) {
+    setEditingAddon({ ...addon, addonGroupId: groupId });
+    setEditAddonGroupId(String(groupId));
+    setEditAddonName(addon.name);
+    setEditAddonPrice(String(addon.price));
+    setEditAddonIsAvailable(addon.isAvailable);
+  }
+
+  function handleUpdateAddon(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editingAddon) return;
+    startTransition(async () => {
+      try {
+        await updateAddonAction({
+          id: editingAddon.id,
+          addonGroupId: Number(editAddonGroupId),
+          name: editAddonName,
+          price: Number(editAddonPrice),
+          isAvailable: editAddonIsAvailable,
+          sortOrder: 0,
+        });
+        toast.success("Add-on updated");
+        setEditingAddon(null);
+        router.refresh();
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : "Failed to update add-on");
+      }
+    });
+  }
+
+  function handleConfirmDelete() {
+    if (!deleteTarget) return;
+    startTransition(async () => {
+      try {
+        if (deleteTarget.kind === "category") {
+          await deleteCategoryAction(deleteTarget.id);
+          toast.success("Category deleted");
+        } else if (deleteTarget.kind === "product") {
+          await deleteProductAction(deleteTarget.id);
+          toast.success("Product deleted");
+        } else if (deleteTarget.kind === "variant") {
+          await deleteVariantAction(deleteTarget.id);
+          toast.success("Variant deleted");
+        } else if (deleteTarget.kind === "addonGroup") {
+          await deleteAddonGroupAction(deleteTarget.id);
+          toast.success("Add-on group deleted");
+        } else if (deleteTarget.kind === "addon") {
+          await deleteAddonAction(deleteTarget.id);
+          toast.success("Add-on deleted");
+        }
+        setDeleteTarget(null);
+        router.refresh();
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : "Failed to delete item");
+      }
+    });
+  }
+
   function handleCreateCategory(e: React.FormEvent) {
     e.preventDefault();
     startTransition(async () => {
@@ -508,7 +742,11 @@ export function AdminMenuManager({
     });
   }
 
+  const [activeTab, setActiveTab] = useState("products");
+  const [togglingProductId, setTogglingProductId] = useState<number | null>(null);
+
   function handleToggleAvailability(productId: number, current: boolean) {
+    setTogglingProductId(productId);
     startTransition(async () => {
       try {
         const res = await toggleProductAvailabilityAction(productId, !current);
@@ -520,6 +758,8 @@ export function AdminMenuManager({
         router.refresh();
       } catch (err) {
         toast.error(err instanceof Error ? err.message : "Failed to update availability");
+      } finally {
+        setTogglingProductId((prev) => (prev === productId ? null : prev));
       }
     });
   }
@@ -946,12 +1186,43 @@ export function AdminMenuManager({
         </Dialog>
       </div>
 
-      <Tabs defaultValue="products">
-        <TabsList>
-          <TabsTrigger value="products">Products ({products.length})</TabsTrigger>
-          <TabsTrigger value="categories">Categories ({categories.length})</TabsTrigger>
-          <TabsTrigger value="addons">Add-on Groups ({addonGroups.length})</TabsTrigger>
-        </TabsList>
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <TabsList
+            aria-label="Menu management sections"
+            className="h-auto group-data-horizontal/tabs:h-auto w-full flex-wrap justify-start gap-2 rounded-xl border bg-card p-2 shadow-xs sm:w-fit"
+          >
+            {[
+              { id: "products", label: "Products", icon: LuUtensils, count: products.length },
+              { id: "categories", label: "Categories", icon: LuTag, count: categories.length },
+              { id: "variants", label: "Variants", icon: LuLayers, count: allVariants.length },
+              { id: "addons", label: "Add-on Groups", icon: LuListPlus, count: addonGroups.length },
+            ].map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <TabsTrigger
+                  key={tab.id}
+                  value={tab.id}
+                  className="inline-flex h-auto flex-none items-center gap-2.5 rounded-lg px-4 py-2.5 text-sm font-semibold text-foreground/80 transition-all hover:bg-accent hover:text-accent-foreground data-active:bg-primary data-active:text-primary-foreground data-active:shadow-sm dark:data-active:bg-primary dark:data-active:text-primary-foreground"
+                >
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{tab.label}</span>
+                  <Badge
+                    variant="secondary"
+                    className={
+                      isActive
+                        ? "ml-0.5 border-transparent bg-primary-foreground/20 px-2 py-0.5 text-xs font-semibold text-primary-foreground"
+                        : "ml-0.5 border-transparent bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary"
+                    }
+                  >
+                    {tab.count}
+                  </Badge>
+                </TabsTrigger>
+              );
+            })}
+          </TabsList>
+        </div>
 
         <TabsContent value="products" className="mt-4">
           <Card>
@@ -1023,10 +1294,40 @@ export function AdminMenuManager({
                           </TableCell>
                           <TableCell>{product.variants.length}</TableCell>
                           <TableCell>
-                            <StatusBadge
-                              status={product.isAvailable ? "success" : "danger"}
-                              label={product.isAvailable ? "Available" : "Unavailable"}
-                            />
+                            <button
+                              type="button"
+                              role="switch"
+                              aria-checked={product.isAvailable}
+                              aria-label={`${product.isAvailable ? "Mark unavailable" : "Mark available"}: ${product.name}`}
+                              disabled={togglingProductId === product.id}
+                              onClick={() =>
+                                handleToggleAvailability(product.id, product.isAvailable)
+                              }
+                              className="group inline-flex cursor-pointer items-center gap-2 rounded-full py-0.5 pr-2 pl-0.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                              <span
+                                className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors ${
+                                  product.isAvailable
+                                    ? "border-emerald-600/20 bg-emerald-600"
+                                    : "border-border bg-muted"
+                                }`}
+                              >
+                                <span
+                                  className={`pointer-events-none block h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${
+                                    product.isAvailable ? "translate-x-4" : "translate-x-0.5"
+                                  }`}
+                                />
+                              </span>
+                              <span
+                                className={
+                                  product.isAvailable
+                                    ? "text-emerald-700 dark:text-emerald-400"
+                                    : "text-muted-foreground"
+                                }
+                              >
+                                {product.isAvailable ? "Available" : "Unavailable"}
+                              </span>
+                            </button>
                           </TableCell>
                           <TableCell className="text-right">
                             <div className="flex items-center justify-end gap-2">
@@ -1044,13 +1345,17 @@ export function AdminMenuManager({
                                 size="sm"
                                 variant="outline"
                                 disabled={isPending}
+                                className="text-destructive hover:text-destructive"
                                 onClick={() =>
-                                  handleToggleAvailability(product.id, product.isAvailable)
+                                  setDeleteTarget({
+                                    kind: "product",
+                                    id: product.id,
+                                    name: product.name,
+                                  })
                                 }
-                                aria-label={`Toggle availability for ${product.name}`}
+                                aria-label={`Delete ${product.name}`}
                               >
-                                <LuPower className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                                {product.isAvailable ? "Disable" : "Enable"}
+                                <LuTrash2 className="h-3.5 w-3.5" aria-hidden="true" />
                               </Button>
                             </div>
                           </TableCell>
@@ -1077,6 +1382,7 @@ export function AdminMenuManager({
                     <TableHead>Slug</TableHead>
                     <TableHead>Products</TableHead>
                     <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Action</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -1091,10 +1397,115 @@ export function AdminMenuManager({
                           label={cat.isActive ? "Active" : "Inactive"}
                         />
                       </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex items-center justify-end gap-2">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={isPending}
+                            onClick={() => openEditCategoryDialog(cat)}
+                            aria-label={`Edit ${cat.name}`}
+                          >
+                            <LuPencil className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                            Edit
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={isPending}
+                            className="text-destructive hover:text-destructive"
+                            onClick={() =>
+                              setDeleteTarget({
+                                kind: "category",
+                                id: cat.id,
+                                name: cat.name,
+                              })
+                            }
+                            aria-label={`Delete ${cat.name}`}
+                          >
+                            <LuTrash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          </Button>
+                        </div>
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="variants" className="mt-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Variants</CardTitle>
+              <CardDescription>
+                Size and style options attached to products.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {allVariants.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No variants yet.</p>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Product</TableHead>
+                      <TableHead>Variant Name</TableHead>
+                      <TableHead>Price Delta</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="text-right">Action</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {allVariants.map((v) => (
+                      <TableRow key={v.id}>
+                        <TableCell className="font-medium">{v.productName}</TableCell>
+                        <TableCell>{v.name}</TableCell>
+                        <TableCell className="font-mono tabular-nums">
+                          {formatPHP(v.priceDelta)}
+                        </TableCell>
+                        <TableCell>
+                          <StatusBadge
+                            status={v.isAvailable ? "success" : "danger"}
+                            label={v.isAvailable ? "Available" : "Unavailable"}
+                          />
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex items-center justify-end gap-2">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={isPending}
+                              onClick={() => openEditVariantDialog(v)}
+                              aria-label={`Edit variant ${v.name}`}
+                            >
+                              <LuPencil className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                              Edit
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={isPending}
+                              className="text-destructive hover:text-destructive"
+                              onClick={() =>
+                                setDeleteTarget({
+                                  kind: "variant",
+                                  id: v.id,
+                                  name: `${v.productName} - ${v.name}`,
+                                })
+                              }
+                              aria-label={`Delete variant ${v.name}`}
+                            >
+                              <LuTrash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -1110,20 +1521,77 @@ export function AdminMenuManager({
               ) : (
                 addonGroups.map((group) => (
                   <div key={group.id} className="rounded-lg border p-4">
-                    <div className="flex items-center justify-between">
-                      <p className="font-medium">{group.name}</p>
-                      <span className="text-xs text-muted-foreground">
-                        Select {group.minSelect}–{group.maxSelect}
-                      </span>
-                    </div>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {group.addons.map((a) => (
-                        <span
-                          key={a.id}
-                          className="rounded-md bg-muted px-2.5 py-1 text-xs font-medium"
-                        >
-                          {a.name} (+{formatPHP(a.price)})
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="font-medium">{group.name}</p>
+                        <span className="text-xs text-muted-foreground">
+                          Select {group.minSelect}–{group.maxSelect}
+                          {group.isRequired ? " (Required)" : ""}
                         </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={isPending}
+                          onClick={() => openEditAddonGroupDialog(group)}
+                          aria-label={`Edit add-on group ${group.name}`}
+                        >
+                          <LuPencil className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                          Edit
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={isPending}
+                          className="text-destructive hover:text-destructive"
+                          onClick={() =>
+                            setDeleteTarget({
+                              kind: "addonGroup",
+                              id: group.id,
+                              name: group.name,
+                            })
+                          }
+                          aria-label={`Delete add-on group ${group.name}`}
+                        >
+                          <LuTrash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        </Button>
+                      </div>
+                    </div>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {group.addons.map((a) => (
+                        <div
+                          key={a.id}
+                          className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2.5 py-1 text-xs font-medium"
+                        >
+                          <span className={!a.isAvailable ? "line-through opacity-60" : undefined}>
+                            {a.name} (+{formatPHP(a.price)})
+                          </span>
+                          <button
+                            type="button"
+                            disabled={isPending}
+                            onClick={() => openEditAddonDialog(group.id, a)}
+                            aria-label={`Edit add-on ${a.name}`}
+                            className="rounded p-0.5 text-muted-foreground hover:bg-background hover:text-foreground"
+                          >
+                            <LuPencil className="h-3 w-3" aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isPending}
+                            onClick={() =>
+                              setDeleteTarget({
+                                kind: "addon",
+                                id: a.id,
+                                name: a.name,
+                              })
+                            }
+                            aria-label={`Delete add-on ${a.name}`}
+                            className="rounded p-0.5 text-muted-foreground hover:bg-background hover:text-destructive"
+                          >
+                            <LuTrash2 className="h-3 w-3" aria-hidden="true" />
+                          </button>
+                        </div>
                       ))}
                     </div>
                   </div>
@@ -1303,6 +1771,372 @@ export function AdminMenuManager({
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Category Dialog */}
+      <Dialog
+        open={editingCategory !== null}
+        onOpenChange={(open) => {
+          if (!open) setEditingCategory(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Category</DialogTitle>
+            <DialogDescription>Update category details and visibility.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleUpdateCategory} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-cat-name">
+                Name <span className="text-destructive" aria-hidden="true">*</span>
+              </Label>
+              <Input
+                id="edit-cat-name"
+                required
+                value={editCatName}
+                onChange={(e) => setEditCatName(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-cat-slug">
+                Slug <span className="text-destructive" aria-hidden="true">*</span>
+              </Label>
+              <Input
+                id="edit-cat-slug"
+                required
+                value={editCatSlug}
+                onChange={(e) => setEditCatSlug(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-cat-desc">Description</Label>
+              <Input
+                id="edit-cat-desc"
+                value={editCatDesc}
+                onChange={(e) => setEditCatDesc(e.target.value)}
+                placeholder="Optional short description"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-cat-sort">Sort Order</Label>
+              <Input
+                id="edit-cat-sort"
+                type="number"
+                min="0"
+                value={editCatSortOrder}
+                onChange={(e) => setEditCatSortOrder(e.target.value)}
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="edit-cat-active"
+                checked={editCatIsActive}
+                onCheckedChange={(checked) => setEditCatIsActive(checked === true)}
+              />
+              <Label htmlFor="edit-cat-active" className="font-normal">
+                Active category
+              </Label>
+            </div>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isPending}
+                onClick={() => setEditingCategory(null)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={isPending}>
+                {isPending ? "Saving..." : "Save Changes"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Variant Dialog */}
+      <Dialog
+        open={editingVariant !== null}
+        onOpenChange={(open) => {
+          if (!open) setEditingVariant(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Variant</DialogTitle>
+            <DialogDescription>Update product variant details and pricing.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleUpdateVariant} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-var-prod">
+                Product <span className="text-destructive" aria-hidden="true">*</span>
+              </Label>
+              <Select
+                value={editVarProductId}
+                onValueChange={(val) => val && setEditVarProductId(val)}
+              >
+                <SelectTrigger id="edit-var-prod" className="w-full">
+                  <SelectValue placeholder="Select product">
+                    {products.find((p) => String(p.id) === editVarProductId)?.name ??
+                      "Select product"}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {products.map((p) => (
+                    <SelectItem key={p.id} value={String(p.id)}>
+                      {p.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-var-name">
+                Variant Name <span className="text-destructive" aria-hidden="true">*</span>
+              </Label>
+              <Input
+                id="edit-var-name"
+                required
+                value={editVarName}
+                onChange={(e) => setEditVarName(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-var-delta">
+                Price Delta (PHP) <span className="text-destructive" aria-hidden="true">*</span>
+              </Label>
+              <Input
+                id="edit-var-delta"
+                type="number"
+                step="0.01"
+                required
+                value={editVarPriceDelta}
+                onChange={(e) => setEditVarPriceDelta(e.target.value)}
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="edit-var-available"
+                checked={editVarIsAvailable}
+                onCheckedChange={(checked) => setEditVarIsAvailable(checked === true)}
+              />
+              <Label htmlFor="edit-var-available" className="font-normal">
+                Available for ordering
+              </Label>
+            </div>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isPending}
+                onClick={() => setEditingVariant(null)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={isPending}>
+                {isPending ? "Saving..." : "Save Changes"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Add-on Group Dialog */}
+      <Dialog
+        open={editingAddonGroup !== null}
+        onOpenChange={(open) => {
+          if (!open) setEditingAddonGroup(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Add-on Group</DialogTitle>
+            <DialogDescription>Update selection limits and group name.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleUpdateAddonGroup} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-grp-name">
+                Group Name <span className="text-destructive" aria-hidden="true">*</span>
+              </Label>
+              <Input
+                id="edit-grp-name"
+                required
+                value={editGroupName}
+                onChange={(e) => setEditGroupName(e.target.value)}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="edit-grp-min">Min Select</Label>
+                <Input
+                  id="edit-grp-min"
+                  type="number"
+                  min="0"
+                  value={editGroupMin}
+                  onChange={(e) => setEditGroupMin(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="edit-grp-max">Max Select</Label>
+                <Input
+                  id="edit-grp-max"
+                  type="number"
+                  min="1"
+                  value={editGroupMax}
+                  onChange={(e) => setEditGroupMax(e.target.value)}
+                />
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="edit-grp-required"
+                checked={editGroupRequired}
+                onCheckedChange={(checked) => setEditGroupRequired(checked === true)}
+              />
+              <Label htmlFor="edit-grp-required" className="font-normal">
+                Required selection
+              </Label>
+            </div>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isPending}
+                onClick={() => setEditingAddonGroup(null)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={isPending}>
+                {isPending ? "Saving..." : "Save Changes"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Add-on Dialog */}
+      <Dialog
+        open={editingAddon !== null}
+        onOpenChange={(open) => {
+          if (!open) setEditingAddon(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Add-on</DialogTitle>
+            <DialogDescription>Update add-on group, name, price, or availability.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleUpdateAddon} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-addon-grp">
+                Add-on Group <span className="text-destructive" aria-hidden="true">*</span>
+              </Label>
+              <Select
+                value={editAddonGroupId}
+                onValueChange={(val) => val && setEditAddonGroupId(val)}
+              >
+                <SelectTrigger id="edit-addon-grp" className="w-full">
+                  <SelectValue placeholder="Select add-on group">
+                    {addonGroups.find((g) => String(g.id) === editAddonGroupId)?.name ??
+                      "Select add-on group"}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {addonGroups.map((g) => (
+                    <SelectItem key={g.id} value={String(g.id)}>
+                      {g.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-addon-name">
+                Add-on Name <span className="text-destructive" aria-hidden="true">*</span>
+              </Label>
+              <Input
+                id="edit-addon-name"
+                required
+                value={editAddonName}
+                onChange={(e) => setEditAddonName(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-addon-price">
+                Price (PHP) <span className="text-destructive" aria-hidden="true">*</span>
+              </Label>
+              <Input
+                id="edit-addon-price"
+                type="number"
+                step="0.01"
+                min="0"
+                required
+                value={editAddonPrice}
+                onChange={(e) => setEditAddonPrice(e.target.value)}
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="edit-addon-available"
+                checked={editAddonIsAvailable}
+                onCheckedChange={(checked) => setEditAddonIsAvailable(checked === true)}
+              />
+              <Label htmlFor="edit-addon-available" className="font-normal">
+                Available for ordering
+              </Label>
+            </div>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isPending}
+                onClick={() => setEditingAddon(null)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={isPending}>
+                {isPending ? "Saving..." : "Save Changes"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Confirm Delete</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete{" "}
+              <span className="font-medium text-foreground">{deleteTarget?.name}</span>?
+              This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isPending}
+              onClick={() => setDeleteTarget(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={isPending}
+              onClick={handleConfirmDelete}
+            >
+              {isPending ? "Deleting..." : "Delete"}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

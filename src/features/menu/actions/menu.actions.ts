@@ -10,19 +10,28 @@ import { requirePermission } from "@/features/authentication/services/access-con
 import { recordAuditLog } from "@/features/authentication/services/audit-log.service";
 import {
   categorySchema,
+  updateCategorySchema,
   productSchema,
   updateProductSchema,
   MAX_PRODUCT_IMAGES,
   variantSchema,
+  updateVariantSchema,
   addonGroupSchema,
+  updateAddonGroupSchema,
   addonSchema,
+  updateAddonSchema,
+  deleteMenuEntitySchema,
   toggleProductAvailabilitySchema,
   type CategoryInput,
+  type UpdateCategoryInput,
   type ProductInput,
   type UpdateProductInput,
   type VariantInput,
+  type UpdateVariantInput,
   type AddonGroupInput,
+  type UpdateAddonGroupInput,
   type AddonInput,
+  type UpdateAddonInput,
 } from "@/features/menu/schemas/menu.schema";
 
 function throwMenuMutationError(error: unknown, context: string): never {
@@ -478,4 +487,222 @@ export async function createAddonAction(input: AddonInput) {
 
   revalidatePath("/staff/menu");
   return { id: addon.id };
+}
+
+export async function updateCategoryAction(input: UpdateCategoryInput) {
+  const userAccess = await requirePermission(PERMISSIONS.MENU_MANAGE);
+  const parsed = updateCategorySchema.parse(input);
+  let category;
+  try {
+    category = await prisma.category.update({
+      where: { id: parsed.id },
+      data: {
+        name: parsed.name,
+        slug: parsed.slug,
+        description: parsed.description ?? null,
+        sortOrder: parsed.sortOrder,
+        isActive: parsed.isActive,
+      },
+    });
+  } catch (error) {
+    throwMenuMutationError(error, "updateCategoryAction");
+  }
+  await recordAuditLog({
+    actorId: userAccess.userId,
+    action: "CATEGORY_UPDATED",
+    entityType: "Category",
+    entityId: String(category.id),
+    metadata: { name: category.name, slug: category.slug },
+  });
+  revalidatePath("/staff/menu");
+  revalidatePath("/menu");
+  return { id: category.id };
+}
+
+export async function deleteCategoryAction(id: number) {
+  const userAccess = await requirePermission(PERMISSIONS.MENU_MANAGE);
+  const parsed = deleteMenuEntitySchema.parse({ id });
+  const existing = await prisma.category.findUnique({
+    where: { id: parsed.id },
+    select: { id: true, name: true, _count: { select: { products: true } } },
+  });
+  if (!existing) throw new Error("Category not found.");
+  if (existing._count.products > 0) {
+    throw new Error("Cannot delete a category that still has products.");
+  }
+  await prisma.category.delete({ where: { id: parsed.id } });
+  await recordAuditLog({
+    actorId: userAccess.userId,
+    action: "CATEGORY_DELETED",
+    entityType: "Category",
+    entityId: String(existing.id),
+    metadata: { name: existing.name },
+  });
+  revalidatePath("/staff/menu");
+  revalidatePath("/menu");
+}
+
+export async function updateVariantAction(input: UpdateVariantInput) {
+  const userAccess = await requirePermission(PERMISSIONS.MENU_MANAGE);
+  const parsed = updateVariantSchema.parse(input);
+  let variant;
+  try {
+    variant = await prisma.productVariant.update({
+      where: { id: parsed.id },
+      data: {
+        productId: parsed.productId,
+        name: parsed.name,
+        sku: parsed.sku ?? null,
+        priceDelta: parsed.priceDelta,
+        isAvailable: parsed.isAvailable,
+        sortOrder: parsed.sortOrder,
+      },
+    });
+  } catch (error) {
+    throwMenuMutationError(error, "updateVariantAction");
+  }
+  await recordAuditLog({
+    actorId: userAccess.userId,
+    action: "VARIANT_UPDATED",
+    entityType: "ProductVariant",
+    entityId: String(variant.id),
+    metadata: { name: variant.name, priceDelta: parsed.priceDelta },
+  });
+  revalidatePath("/staff/menu");
+  revalidatePath("/menu");
+  return { id: variant.id };
+}
+
+export async function deleteVariantAction(id: number) {
+  const userAccess = await requirePermission(PERMISSIONS.MENU_MANAGE);
+  const parsed = deleteMenuEntitySchema.parse({ id });
+  const existing = await prisma.productVariant.findUnique({
+    where: { id: parsed.id },
+    select: { id: true, name: true },
+  });
+  if (!existing) throw new Error("Variant not found.");
+  const orderItemCount = await prisma.orderItem.count({
+    where: { variantId: parsed.id },
+  });
+  if (orderItemCount > 0) {
+    throw new Error("Cannot delete a variant used in existing orders. Mark it unavailable instead.");
+  }
+  await prisma.productVariant.delete({ where: { id: parsed.id } });
+  await recordAuditLog({
+    actorId: userAccess.userId,
+    action: "VARIANT_DELETED",
+    entityType: "ProductVariant",
+    entityId: String(existing.id),
+    metadata: { name: existing.name },
+  });
+  revalidatePath("/staff/menu");
+  revalidatePath("/menu");
+}
+
+export async function updateAddonGroupAction(input: UpdateAddonGroupInput) {
+  const userAccess = await requirePermission(PERMISSIONS.MENU_MANAGE);
+  const parsed = updateAddonGroupSchema.parse(input);
+  let group;
+  try {
+    group = await prisma.addonGroup.update({
+      where: { id: parsed.id },
+      data: {
+        name: parsed.name,
+        minSelect: parsed.minSelect,
+        maxSelect: parsed.maxSelect,
+        isRequired: parsed.isRequired,
+      },
+    });
+  } catch (error) {
+    throwMenuMutationError(error, "updateAddonGroupAction");
+  }
+  await recordAuditLog({
+    actorId: userAccess.userId,
+    action: "ADDON_GROUP_UPDATED",
+    entityType: "AddonGroup",
+    entityId: String(group.id),
+    metadata: { name: group.name },
+  });
+  revalidatePath("/staff/menu");
+  revalidatePath("/menu");
+  return { id: group.id };
+}
+
+export async function deleteAddonGroupAction(id: number) {
+  const userAccess = await requirePermission(PERMISSIONS.MENU_MANAGE);
+  const parsed = deleteMenuEntitySchema.parse({ id });
+  const existing = await prisma.addonGroup.findUnique({
+    where: { id: parsed.id },
+    select: { id: true, name: true, _count: { select: { addons: true } } },
+  });
+  if (!existing) throw new Error("Add-on group not found.");
+  if (existing._count.addons > 0) {
+    throw new Error("Cannot delete an add-on group that still has add-ons. Delete its add-ons first.");
+  }
+  await prisma.addonGroup.delete({ where: { id: parsed.id } });
+  await recordAuditLog({
+    actorId: userAccess.userId,
+    action: "ADDON_GROUP_DELETED",
+    entityType: "AddonGroup",
+    entityId: String(existing.id),
+    metadata: { name: existing.name },
+  });
+  revalidatePath("/staff/menu");
+  revalidatePath("/menu");
+}
+
+export async function updateAddonAction(input: UpdateAddonInput) {
+  const userAccess = await requirePermission(PERMISSIONS.MENU_MANAGE);
+  const parsed = updateAddonSchema.parse(input);
+  let addon;
+  try {
+    addon = await prisma.addon.update({
+      where: { id: parsed.id },
+      data: {
+        addonGroupId: parsed.addonGroupId,
+        name: parsed.name,
+        price: parsed.price,
+        isAvailable: parsed.isAvailable,
+        sortOrder: parsed.sortOrder,
+      },
+    });
+  } catch (error) {
+    throwMenuMutationError(error, "updateAddonAction");
+  }
+  await recordAuditLog({
+    actorId: userAccess.userId,
+    action: "ADDON_UPDATED",
+    entityType: "Addon",
+    entityId: String(addon.id),
+    metadata: { name: addon.name, price: parsed.price },
+  });
+  revalidatePath("/staff/menu");
+  revalidatePath("/menu");
+  return { id: addon.id };
+}
+
+export async function deleteAddonAction(id: number) {
+  const userAccess = await requirePermission(PERMISSIONS.MENU_MANAGE);
+  const parsed = deleteMenuEntitySchema.parse({ id });
+  const existing = await prisma.addon.findUnique({
+    where: { id: parsed.id },
+    select: { id: true, name: true },
+  });
+  if (!existing) throw new Error("Add-on not found.");
+  const orderItemAddonCount = await prisma.orderItemAddon.count({
+    where: { addonId: parsed.id },
+  });
+  if (orderItemAddonCount > 0) {
+    throw new Error("Cannot delete an add-on used in existing orders. Mark it unavailable instead.");
+  }
+  await prisma.addon.delete({ where: { id: parsed.id } });
+  await recordAuditLog({
+    actorId: userAccess.userId,
+    action: "ADDON_DELETED",
+    entityType: "Addon",
+    entityId: String(existing.id),
+    metadata: { name: existing.name },
+  });
+  revalidatePath("/staff/menu");
+  revalidatePath("/menu");
 }

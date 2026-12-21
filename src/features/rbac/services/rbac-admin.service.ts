@@ -1309,6 +1309,53 @@ export async function updatePage(actorId: string, input: UpdatePageInput) {
   });
 }
 
+export async function deleteUser(actorId: string, userId: string) {
+  if (actorId === userId) {
+    throw new RbacPolicyError(
+      RBAC_ERROR_CODES.SELF_LOCKOUT_PREVENTED,
+      "You cannot delete your own account.",
+    );
+  }
+
+  return prisma.$transaction(async (tx) => {
+    const existing = await tx.user.findUnique({
+      where: { id: userId },
+      select: { id: true, email: true, name: true },
+    });
+    if (!existing) {
+      throw new Error("User not found.");
+    }
+
+    const orderCount = await tx.order.count({
+      where: {
+        OR: [
+          { createdByUserId: userId },
+          { customerProfile: { userId } },
+        ],
+      },
+    });
+    if (orderCount > 0) {
+      throw new RbacPolicyError(
+        RBAC_ERROR_CODES.PERMISSION_IN_USE,
+        "Cannot delete a user who has orders. Deactivate the account instead.",
+      );
+    }
+
+    await tx.auditLog.create({
+      data: {
+        actorId,
+        action: "rbac.user.delete",
+        entityType: "User",
+        entityId: existing.id,
+        metadata: { email: existing.email, name: existing.name },
+      },
+    });
+
+    await tx.user.delete({ where: { id: userId } });
+    await ensureRbacManagersRemainInTransaction(tx, actorId);
+  });
+}
+
 export async function deletePage(actorId: string, id: number) {
   return prisma.$transaction(async (tx) => {
     const existing = await tx.page.findUniqueOrThrow({ where: { id } });

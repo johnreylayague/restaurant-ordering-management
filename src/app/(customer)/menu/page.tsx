@@ -31,7 +31,6 @@ export default async function CustomerMenuPage({
   const resolvedSearchParams = await searchParams;
   const { page, pageSize, skip, take } = parsePaginationParams(
     resolvedSearchParams,
-    { pageSize: 12 },
   );
   const q = getQueryParam(resolvedSearchParams, "q").toLowerCase();
   const categoryParam = getQueryParam(resolvedSearchParams, "category");

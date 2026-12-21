@@ -26,7 +26,6 @@ export default async function PosPage({ searchParams }: PosPageProps) {
   const resolvedSearchParams = await searchParams;
   const { page, pageSize, skip, take } = parsePaginationParams(
     resolvedSearchParams,
-    { pageSize: 12 },
   );
   const q = getQueryParam(resolvedSearchParams, "q");
   const categoryParam = getQueryParam(resolvedSearchParams, "category");

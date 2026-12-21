@@ -33,6 +33,8 @@ export function PaginationControls({
   const { page, pageSize, total, totalPages, hasPreviousPage, hasNextPage } =
     meta;
 
+  if (total === 0) return null;
+
   const rawPageSize = Array.isArray(searchParams?.pageSize)
     ? searchParams.pageSize[0]
     : searchParams?.pageSize;

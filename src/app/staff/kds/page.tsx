@@ -34,7 +34,6 @@ export default async function KdsPage({ searchParams }: KdsPageProps) {
   const resolvedSearchParams = await searchParams;
   const { page, pageSize, skip, take } = parsePaginationParams(
     resolvedSearchParams,
-    { pageSize: 12 },
   );
   const q = getQueryParam(resolvedSearchParams, "q");
   const statusParam = getQueryParam(resolvedSearchParams, "status");

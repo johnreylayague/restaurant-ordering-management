@@ -214,7 +214,7 @@ describe("isNoIndexLockedPath", () => {
       "/customer/orders/[id]",
       "/sign-in",
       "/sign-up",
-      "/403",
+      "/forbidden",
       "/choose-portal",
       "/no-pages",
     ];

@@ -18,7 +18,7 @@ export default function robots(): MetadataRoute.Robots {
         "/api/",
         "/sign-in",
         "/sign-up",
-        "/403",
+        "/forbidden",
         "/choose-portal",
         "/no-pages",
       ],

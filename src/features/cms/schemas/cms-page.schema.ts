@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const RESERVED_CMS_SLUGS = new Set([
-  "403",
+  "forbidden",
   "admin",
   "api",
   "auth",

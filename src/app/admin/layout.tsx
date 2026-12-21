@@ -26,7 +26,7 @@ export default async function AdminLayout({
 }) {
   const userAccess = await requireAuthenticatedUserAccess(ROUTES.AUTH.ADMIN_SIGN_IN);
   if (!hasPermission(userAccess.permissions, PERMISSIONS.ADMIN_ACCESS)) {
-    redirect("/403");
+    redirect("/forbidden");
   }
 
   const [accessiblePages, adminHomeHref] = await Promise.all([

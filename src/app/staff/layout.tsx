@@ -27,7 +27,7 @@ export default async function StaffLayout({
 }) {
   const userAccess = await requireAuthenticatedUserAccess(ROUTES.AUTH.STAFF_SIGN_IN);
   if (!hasPermission(userAccess.permissions, PERMISSIONS.STAFF_ACCESS)) {
-    redirect("/403");
+    redirect("/forbidden");
   }
 
   const [accessiblePages, staffHomeHref] = await Promise.all([

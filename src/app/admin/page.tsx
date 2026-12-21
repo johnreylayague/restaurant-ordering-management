@@ -20,7 +20,7 @@ export default async function AdminIndexPage() {
     ROUTES.AUTH.ADMIN_SIGN_IN,
   );
   if (!hasPermission(userAccess.permissions, PERMISSIONS.ADMIN_ACCESS)) {
-    redirect("/403");
+    redirect("/forbidden");
   }
 
   const destination = await resolveFirstAccessiblePortalPath(

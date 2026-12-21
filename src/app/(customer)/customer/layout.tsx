@@ -16,7 +16,7 @@ export default async function CustomerProtectedLayout({
 }) {
   const userAccess = await requireAuthenticatedUserAccess(ROUTES.AUTH.SIGN_IN);
   if (!hasPermission(userAccess.permissions, PERMISSIONS.CUSTOMER_ACCESS)) {
-    redirect("/403");
+    redirect("/forbidden");
   }
 
   return <>{children}</>;

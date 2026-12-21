@@ -26,7 +26,7 @@ const LOCKED_NO_INDEX_PREFIXES = [
   "/customer",
   "/sign-in",
   "/sign-up",
-  "/403",
+  "/forbidden",
   "/choose-portal",
   "/no-pages",
 ] as const;

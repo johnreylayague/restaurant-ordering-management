@@ -73,7 +73,7 @@ export async function verifyPortalAccessAction(portal: LoginPortal): Promise<
 export async function selectPortalAction(portal: LoginPortal): Promise<void> {
   const result = await verifyPortalAccessAction(portal);
   if (!result.ok) {
-    redirect("/403");
+    redirect("/forbidden");
   }
   redirect(result.redirectTo);
 }

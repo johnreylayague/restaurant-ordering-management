@@ -214,14 +214,14 @@ export async function requirePermissionOrRedirect(
   );
   const page = await getActivePageOrNotFound(activePagePath ?? currentPath);
   if (!hasPermission(userAccess.permissions, permission)) {
-    redirect("/403");
+    redirect("/forbidden");
   }
   if (
     !page.isPublic &&
     page.requiredPermissionCode &&
     !hasPermission(userAccess.permissions, page.requiredPermissionCode)
   ) {
-    redirect("/403");
+    redirect("/forbidden");
   }
   return userAccess;
 }

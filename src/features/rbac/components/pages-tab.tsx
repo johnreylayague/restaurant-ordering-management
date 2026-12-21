@@ -8,9 +8,11 @@ import {
   LuBoxes,
   LuChartBar,
   LuChefHat,
+  LuChevronDown,
   LuClipboardList,
   LuFileCode2,
   LuGlobe,
+  LuInfo,
   LuKeyRound,
   LuLayers,
   LuLayoutDashboard,
@@ -71,6 +73,11 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { Badge } from "@/components/ui/badge";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageParentSelect } from "@/features/rbac/components/page-parent-select";
 import { TableToolbar } from "@/components/shared/table-toolbar";
@@ -165,6 +172,7 @@ export function PagesTab({
   const [requiredPermissionId, setRequiredPermissionId] =
     useState<string>(NO_PERMISSION_VALUE);
   const [parentIds, setParentIds] = useState<number[]>([]);
+  const [rulesOpen, setRulesOpen] = useState(false);
 
   const handleRequiredPermissionChange = (val: string | null) => {
     const nextValue = val ?? NO_PERMISSION_VALUE;
@@ -315,6 +323,137 @@ export function PagesTab({
         )}
       </CardHeader>
       <CardContent className="space-y-4">
+        {/* Visibility Rules Help */}
+        <Collapsible open={rulesOpen} onOpenChange={setRulesOpen}>
+          <div className="rounded-lg border border-border bg-muted/20">
+            <CollapsibleTrigger className="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-lg">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+                  <LuInfo className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="text-sm font-medium text-foreground">
+                    Why is a page showing or hidden?
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    This list controls both the Admin/Staff sidebar and the Customer top menu. Open this guide if a page is missing.
+                  </p>
+                </div>
+              </div>
+              <LuChevronDown
+                className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 ${
+                  rulesOpen ? "rotate-180" : ""
+                }`}
+                aria-hidden="true"
+              />
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <ul className="grid gap-3 border-t border-border bg-card px-4 py-3.5 text-sm text-muted-foreground sm:grid-cols-2 rounded-b-lg">
+                <li className="space-y-0.5">
+                  <p className="font-medium text-foreground">
+                    1. Where do these pages appear?
+                  </p>
+                  <p className="text-xs leading-relaxed">
+                    <strong>Admin &amp; Staff</strong> pages appear in the left sidebar. <strong>Customer</strong> pages appear in the top header menu of the main website.
+                  </p>
+                </li>
+                <li className="space-y-0.5">
+                  <p className="font-medium text-foreground">
+                    2. Public vs. Protected access
+                  </p>
+                  <p className="text-xs leading-relaxed">
+                    <strong>Public</strong> pages can be opened by anyone, including guests who are not signed in. <strong>Protected</strong> pages require a user to sign in and have the right permission.
+                  </p>
+                </li>
+                <li className="space-y-0.5">
+                  <p className="font-medium text-foreground">
+                    3. Hidden from the menu? Check &ldquo;Show in menu&rdquo;
+                  </p>
+                  <p className="text-xs leading-relaxed">
+                    Edit the page and make sure the <strong>Show in Navigation</strong> checkbox is turned on. If it is off, users can still open the page by typing its link, but it will not show in the menu.
+                  </p>
+                </li>
+                <li className="space-y-0.5">
+                  <p className="font-medium text-foreground">
+                    4. User cannot see a Protected page? Check permissions
+                  </p>
+                  <p className="text-xs leading-relaxed">
+                    Even if a page is set to show in the menu, it stays hidden unless the user&apos;s <strong>Role</strong> or <strong>Group</strong> has permission to open it. Go to the <strong>Roles</strong> or <strong>Groups</strong> tab to grant access.
+                  </p>
+                </li>
+                <li className="space-y-0.5">
+                  <p className="font-medium text-foreground">
+                    5. Detail pages with dynamic links are never in the menu
+                  </p>
+                  <p className="text-xs leading-relaxed">
+                    Pages that need a specific record ID in the link (like editing one item or viewing one order) are automatically kept out of the menu so users do not click a broken link.
+                  </p>
+                </li>
+                <li className="space-y-0.5">
+                  <p className="font-medium text-foreground">
+                    6. Sub-pages appear inside their parent menu
+                  </p>
+                  <p className="text-xs leading-relaxed">
+                    If you choose a <strong>Parent Page</strong> when editing a page, it will appear as a nested item inside that parent&apos;s dropdown or expandable sidebar group.
+                  </p>
+                </li>
+                <li className="space-y-0.5">
+                  <p className="font-medium text-foreground">
+                    7. What happens if a user has no visible pages?
+                  </p>
+                  <p className="text-xs leading-relaxed">
+                    If an Admin or Staff user signs in but has zero pages they can see in the sidebar, they are automatically sent to the &ldquo;No pages assigned&rdquo; screen until you grant them access.
+                  </p>
+                </li>
+                <li className="space-y-0.5">
+                  <p className="font-medium text-foreground">
+                    8. Mobile POS &amp; KDS quick buttons (Staff only)
+                  </p>
+                  <p className="text-xs leading-relaxed">
+                    On small screens, the Staff top bar shows quick <strong>POS</strong> and <strong>KDS</strong> buttons only when that staff member has a visible menu page for POS or KDS.
+                  </p>
+                </li>
+              </ul>
+
+              <div className="border-t border-border bg-muted/20 px-4 py-3.5 rounded-b-lg space-y-2.5">
+                <p className="text-xs font-medium text-foreground">
+                  Visual example — what appears in the menu:
+                </p>
+                <div className="grid gap-2 sm:grid-cols-3 text-xs">
+                  <div className="rounded-md border border-border bg-card p-2.5 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-medium text-foreground">Menu &amp; Catalog</span>
+                      <Badge variant="default" className="text-[10px]">Shown</Badge>
+                    </div>
+                    <div className="ml-2 border-l border-border pl-2.5 text-muted-foreground space-y-1">
+                      <p>Dishes</p>
+                      <p>Categories</p>
+                    </div>
+                  </div>
+                  <div className="rounded-md border border-border bg-card p-2.5 space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-medium text-foreground">Internal Report</span>
+                      <Badge variant="secondary" className="text-[10px]">Hidden</Badge>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground">
+                      Openable by link only (Show in Navigation is off).
+                    </p>
+                  </div>
+                  <div className="rounded-md border border-dashed border-border bg-card/60 p-2.5 space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-medium text-muted-foreground">Order Details</span>
+                      <Badge variant="outline" className="text-[10px]">Never in menu</Badge>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground">
+                      Needs a specific order ID in the link.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </CollapsibleContent>
+          </div>
+        </Collapsible>
+
         <TableToolbar
           searchPlaceholder="Search pages by name, path, or description..."
           searchAriaLabel="Search pages"

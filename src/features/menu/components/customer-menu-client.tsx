@@ -497,7 +497,13 @@ export function CustomerMenuClient({
                     }
                   >
                     <SelectTrigger id="checkout-fulfillment" className="w-full">
-                      <SelectValue placeholder="Fulfillment" />
+                      <SelectValue placeholder="Fulfillment">
+                        {fulfillmentType === "PICKUP"
+                          ? "Pickup"
+                          : fulfillmentType === "DELIVERY"
+                            ? "Delivery"
+                            : "Dine-in"}
+                      </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="PICKUP">Pickup</SelectItem>
@@ -607,7 +613,11 @@ export function CustomerMenuClient({
                     }
                   >
                     <SelectTrigger id="checkout-payment" className="w-full">
-                      <SelectValue placeholder="Payment Method" />
+                      <SelectValue placeholder="Payment Method">
+                        {paymentMethod === "ONLINE_PLACEHOLDER"
+                          ? "Online Payment (Simulated)"
+                          : "Cash on Pickup / Delivery"}
+                      </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="CASH">

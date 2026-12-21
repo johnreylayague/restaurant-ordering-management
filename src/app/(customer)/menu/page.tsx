@@ -44,7 +44,6 @@ export default async function CustomerMenuPage({
   const { openSessions, savedAddresses } = await getCustomerMenuContext(
     userAccess?.userId,
   );
-
   // Filter categories and products by search query and category filter
   const flatProducts = categories
     .filter((cat) => !categoryParam || String(cat.id) === categoryParam)

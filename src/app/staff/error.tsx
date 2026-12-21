@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect } from "react";
-import { LuTriangleAlert } from "react-icons/lu";
+import { LuArrowLeft, LuRefreshCw, LuTriangleAlert } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
 
 export default function StaffError({
@@ -16,20 +17,33 @@ export default function StaffError({
   }, [error]);
 
   return (
-    <div className="flex min-h-[40vh] flex-col items-center justify-center rounded-xl border bg-card p-8 text-center">
-      <LuTriangleAlert
-        className="mb-3 h-10 w-10 text-destructive"
-        aria-hidden="true"
-      />
-      <h2 className="text-lg font-semibold text-foreground">
+    <main className="flex min-h-[70vh] flex-col items-center justify-center px-4 py-16 text-center">
+      <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+        <LuTriangleAlert className="h-7 w-7" aria-hidden="true" />
+      </div>
+      <p className="text-sm font-semibold tracking-wide text-destructive uppercase">
+        Error
+      </p>
+      <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
         Unable to load management view
-      </h2>
-      <p className="mt-1 max-w-md text-sm text-muted-foreground">
+      </h1>
+      <p className="mt-2 max-w-md text-sm text-muted-foreground">
         An unexpected error occurred. Try reloading this section.
       </p>
-      <Button onClick={reset} className="mt-4">
-        Retry
-      </Button>
-    </div>
+      <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+        <Button onClick={reset}>
+          <LuRefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />
+          Try again
+        </Button>
+        <Button
+          nativeButton={false}
+          render={<Link href="/staff" />}
+          variant="outline"
+        >
+          <LuArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
+          Back to Staff
+        </Button>
+      </div>
+    </main>
   );
 }

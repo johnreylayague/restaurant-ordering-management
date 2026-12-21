@@ -228,119 +228,434 @@ export function FormControlsShowcase() {
 
 export function TabsShowcase() {
   return (
-    <Tabs defaultValue="overview" className="space-y-4">
-      <TabsList className="h-auto w-full flex-wrap justify-start gap-2 rounded-xl border bg-card p-2 shadow-xs group-data-horizontal/tabs:h-auto sm:w-fit">
-        <TabsTrigger
-          value="overview"
-          className="gap-2 px-4 py-2.5 text-sm font-semibold data-active:bg-primary data-active:text-primary-foreground data-active:shadow-sm"
-        >
-          <LuLayoutGrid className="h-4 w-4" aria-hidden="true" />
-          <span>Overview</span>
-          <Badge variant="secondary" className="ml-1 font-mono tabular-nums">
-            12
-          </Badge>
-        </TabsTrigger>
-        <TabsTrigger
-          value="menu"
-          className="gap-2 px-4 py-2.5 text-sm font-semibold data-active:bg-primary data-active:text-primary-foreground data-active:shadow-sm"
-        >
-          <LuUtensils className="h-4 w-4" aria-hidden="true" />
-          <span>Menu Items</span>
-          <Badge variant="secondary" className="ml-1 font-mono tabular-nums">
-            48
-          </Badge>
-        </TabsTrigger>
-        <TabsTrigger
-          value="orders"
-          className="gap-2 px-4 py-2.5 text-sm font-semibold data-active:bg-primary data-active:text-primary-foreground data-active:shadow-sm"
-        >
-          <LuClipboardList className="h-4 w-4" aria-hidden="true" />
-          <span>Orders</span>
-          <Badge variant="secondary" className="ml-1 font-mono tabular-nums">
-            6
-          </Badge>
-        </TabsTrigger>
-        <TabsTrigger
-          value="settings"
-          className="gap-2 px-4 py-2.5 text-sm font-semibold data-active:bg-primary data-active:text-primary-foreground data-active:shadow-sm"
-        >
-          <LuSettings className="h-4 w-4" aria-hidden="true" />
-          <span>Settings</span>
-        </TabsTrigger>
-      </TabsList>
+    <Tabs defaultValue="service" className="space-y-6">
+      {/* Floating Pill Tab Switcher */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-0.5">
+          <h3 className="text-sm font-semibold tracking-tight text-foreground">
+            Hospitality Bento Tabs
+          </h3>
+          <p className="text-xs text-muted-foreground">
+            Warm stone floating switcher paired with an asymmetric bento layout.
+          </p>
+        </div>
 
-      <TabsContent value="overview">
-        <Card>
-          <CardHeader className="border-b bg-muted/20 pb-4">
-            <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <LuLayoutGrid className="h-4 w-4" aria-hidden="true" />
-              </div>
-              <div>
-                <CardTitle className="text-base">
-                  Overview Card Pattern
-                </CardTitle>
-                <CardDescription>
-                  Tinted header band with primary icon badge and supporting
-                  subtitle.
-                </CardDescription>
-              </div>
+        <TabsList className="inline-flex h-auto max-w-full flex-wrap items-center gap-1 rounded-full border border-border/70 bg-muted/40 p-1.5 group-data-horizontal/tabs:h-auto">
+          <TabsTrigger
+            value="service"
+            className="group/tab flex-none cursor-pointer gap-2 rounded-full px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground data-active:bg-primary data-active:text-primary-foreground data-active:shadow-sm dark:data-active:bg-primary dark:data-active:text-primary-foreground"
+          >
+            <LuLayoutGrid className="h-4 w-4" aria-hidden="true" />
+            <span>Service</span>
+            <span className="rounded-full bg-background px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-muted-foreground transition-colors group-data-active/tab:bg-primary-foreground/20 group-data-active/tab:text-primary-foreground">
+              14
+            </span>
+          </TabsTrigger>
+          <TabsTrigger
+            value="menu"
+            className="group/tab flex-none cursor-pointer gap-2 rounded-full px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground data-active:bg-primary data-active:text-primary-foreground data-active:shadow-sm dark:data-active:bg-primary dark:data-active:text-primary-foreground"
+          >
+            <LuUtensils className="h-4 w-4" aria-hidden="true" />
+            <span>Menu</span>
+            <span className="rounded-full bg-background px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-muted-foreground transition-colors group-data-active/tab:bg-primary-foreground/20 group-data-active/tab:text-primary-foreground">
+              48
+            </span>
+          </TabsTrigger>
+          <TabsTrigger
+            value="orders"
+            className="group/tab flex-none cursor-pointer gap-2 rounded-full px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground data-active:bg-primary data-active:text-primary-foreground data-active:shadow-sm dark:data-active:bg-primary dark:data-active:text-primary-foreground"
+          >
+            <LuClipboardList className="h-4 w-4" aria-hidden="true" />
+            <span>Orders</span>
+            <span className="rounded-full bg-background px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-muted-foreground transition-colors group-data-active/tab:bg-primary-foreground/20 group-data-active/tab:text-primary-foreground">
+              6
+            </span>
+          </TabsTrigger>
+          <TabsTrigger
+            value="settings"
+            className="group/tab flex-none cursor-pointer gap-2 rounded-full px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground data-active:bg-primary data-active:text-primary-foreground data-active:shadow-sm dark:data-active:bg-primary dark:data-active:text-primary-foreground"
+          >
+            <LuSettings className="h-4 w-4" aria-hidden="true" />
+            <span>Settings</span>
+          </TabsTrigger>
+        </TabsList>
+      </div>
+
+      {/* Service Bento View */}
+      <TabsContent value="service" className="mt-0">
+        <div className="grid gap-4 lg:grid-cols-12">
+          {/* Hero Spotlight Card */}
+          <div className="flex flex-col justify-between rounded-2xl border border-border/60 bg-card p-6 sm:p-8 lg:col-span-7">
+            <div className="space-y-3">
+              <span className="inline-flex items-center rounded-full bg-primary/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-primary">
+                Lunch Service · Live
+              </span>
+              <h4 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+                Dining room pacing is calm and ahead of target.
+              </h4>
+              <p className="max-w-lg text-sm leading-relaxed text-muted-foreground">
+                Fourteen active tickets are flowing across dine-in, pickup, and
+                delivery with kitchen turnaround holding comfortably under 15
+                minutes.
+              </p>
             </div>
-          </CardHeader>
-          <CardContent className="pt-5">
-            <div className="grid gap-4 sm:grid-cols-3">
-              <div className="rounded-lg border bg-card/50 p-4">
+
+            <div className="mt-8 flex flex-col gap-4 border-t border-border/60 pt-6 sm:flex-row sm:items-end sm:justify-between">
+              <div className="space-y-1">
                 <p className="text-xs font-medium text-muted-foreground">
                   Today&apos;s Revenue
                 </p>
-                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-primary">
+                <p className="font-mono text-3xl font-bold tracking-tight tabular-nums text-primary">
                   ₱18,450.00
                 </p>
               </div>
-              <div className="rounded-lg border bg-card/50 p-4">
-                <p className="text-xs font-medium text-muted-foreground">
-                  Active Orders
-                </p>
-                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-foreground">
-                  14
-                </p>
+              <Button variant="outline" size="sm" className="w-fit rounded-full">
+                Open Floor View
+                <LuChevronRight data-icon="inline-end" aria-hidden="true" />
+              </Button>
+            </div>
+          </div>
+
+          {/* Right Micro-Cards */}
+          <div className="grid gap-4 lg:col-span-5">
+            <div className="flex flex-col justify-between rounded-2xl border border-border/60 bg-accent/50 p-5 sm:p-6">
+              <div className="flex items-start justify-between gap-3">
+                <div className="space-y-1">
+                  <p className="text-xs font-medium text-accent-foreground/80">
+                    Peak Hour Lift
+                  </p>
+                  <p className="font-mono text-2xl font-bold tabular-nums text-accent-foreground">
+                    +12.4%
+                  </p>
+                </div>
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-background/80 text-primary">
+                  <LuUsers className="h-4 w-4" aria-hidden="true" />
+                </div>
               </div>
-              <div className="rounded-lg border bg-card/50 p-4">
-                <p className="text-xs font-medium text-muted-foreground">
-                  Average Prep Time
-                </p>
-                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-foreground">
-                  12 min
-                </p>
+              <p className="mt-4 text-xs text-accent-foreground/80">
+                Compared to last Tuesday lunch window (11:30 AM – 2:00 PM).
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-border/60 bg-card p-5 sm:p-6">
+              <div className="mb-4 flex items-center gap-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <LuClipboardList className="h-4 w-4" aria-hidden="true" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-foreground">
+                    Active Channels
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Updated 12:14 PM
+                  </p>
+                </div>
+              </div>
+              <div className="space-y-2.5 text-sm">
+                <div className="flex items-center justify-between border-b border-border/50 pb-2">
+                  <span className="text-muted-foreground">Dine-in tables</span>
+                  <span className="font-mono font-semibold tabular-nums text-foreground">
+                    8 active
+                  </span>
+                </div>
+                <div className="flex items-center justify-between border-b border-border/50 pb-2">
+                  <span className="text-muted-foreground">Counter pickup</span>
+                  <span className="font-mono font-semibold tabular-nums text-foreground">
+                    4 ready
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Delivery riders</span>
+                  <span className="font-mono font-semibold tabular-nums text-foreground">
+                    2 en route
+                  </span>
+                </div>
               </div>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </TabsContent>
 
-      <TabsContent value="menu">
-        <Card>
-          <CardContent className="py-8 text-sm text-muted-foreground">
-            Menu items tab content preview. Active tab uses the primary
-            terracotta surface for strong visual anchoring.
-          </CardContent>
-        </Card>
+      {/* Menu Bento View */}
+      <TabsContent value="menu" className="mt-0">
+        <div className="grid gap-4 lg:grid-cols-12">
+          <div className="flex flex-col justify-between rounded-2xl border border-border/60 bg-card p-6 sm:p-8 lg:col-span-7">
+            <div className="space-y-3">
+              <span className="inline-flex items-center rounded-full bg-primary/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-primary">
+                Catalog Overview
+              </span>
+              <h4 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+                48 curated dishes across 6 seasonal categories.
+              </h4>
+              <p className="max-w-lg text-sm leading-relaxed text-muted-foreground">
+                Pricing, allergens, and availability stay synchronized across
+                the customer portal, POS terminal, and kitchen display.
+              </p>
+            </div>
+
+            <div className="mt-8 flex flex-col gap-4 border-t border-border/60 pt-6 sm:flex-row sm:items-end sm:justify-between">
+              <div className="space-y-1">
+                <p className="text-xs font-medium text-muted-foreground">
+                  Average Dish Price
+                </p>
+                <p className="font-mono text-3xl font-bold tracking-tight tabular-nums text-primary">
+                  ₱245.00
+                </p>
+              </div>
+              <Button variant="outline" size="sm" className="w-fit rounded-full">
+                Manage Menu
+                <LuChevronRight data-icon="inline-end" aria-hidden="true" />
+              </Button>
+            </div>
+          </div>
+
+          <div className="grid gap-4 lg:col-span-5">
+            <div className="flex flex-col justify-between rounded-2xl border border-border/60 bg-accent/50 p-5 sm:p-6">
+              <div className="flex items-start justify-between gap-3">
+                <div className="space-y-1">
+                  <p className="text-xs font-medium text-accent-foreground/80">
+                    Top Seller Today
+                  </p>
+                  <p className="text-lg font-semibold text-accent-foreground">
+                    Pork Sisig Silog
+                  </p>
+                </div>
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-background/80 text-primary">
+                  <LuUtensils className="h-4 w-4" aria-hidden="true" />
+                </div>
+              </div>
+              <p className="mt-4 font-mono text-xs font-medium tabular-nums text-accent-foreground/80">
+                32 orders · ₱245.00 each
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-border/60 bg-card p-5 sm:p-6">
+              <div className="mb-4 flex items-center gap-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <LuPackage className="h-4 w-4" aria-hidden="true" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-foreground">
+                    Catalog Status
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Live availability
+                  </p>
+                </div>
+              </div>
+              <div className="space-y-2.5 text-sm">
+                <div className="flex items-center justify-between border-b border-border/50 pb-2">
+                  <span className="text-muted-foreground">Published</span>
+                  <span className="font-mono font-semibold tabular-nums text-foreground">
+                    44 dishes
+                  </span>
+                </div>
+                <div className="flex items-center justify-between border-b border-border/50 pb-2">
+                  <span className="text-muted-foreground">Draft review</span>
+                  <span className="font-mono font-semibold tabular-nums text-foreground">
+                    3 dishes
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Sold out</span>
+                  <span className="font-mono font-semibold tabular-nums text-foreground">
+                    1 dish
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </TabsContent>
 
-      <TabsContent value="orders">
-        <Card>
-          <CardContent className="py-8 text-sm text-muted-foreground">
-            Orders tab content preview with monospace tabular count badge.
-          </CardContent>
-        </Card>
+      {/* Orders Bento View */}
+      <TabsContent value="orders" className="mt-0">
+        <div className="grid gap-4 lg:grid-cols-12">
+          <div className="flex flex-col justify-between rounded-2xl border border-border/60 bg-card p-6 sm:p-8 lg:col-span-7">
+            <div className="space-y-3">
+              <span className="inline-flex items-center rounded-full bg-primary/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-primary">
+                Kitchen Queue
+              </span>
+              <h4 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+                Six tickets in prep with zero delayed stations.
+              </h4>
+              <p className="max-w-lg text-sm leading-relaxed text-muted-foreground">
+                Grill and hot kitchen stations are balanced. Average ticket
+                completion stays steady at 12 minutes from order confirmation.
+              </p>
+            </div>
+
+            <div className="mt-8 flex flex-col gap-4 border-t border-border/60 pt-6 sm:flex-row sm:items-end sm:justify-between">
+              <div className="space-y-1">
+                <p className="text-xs font-medium text-muted-foreground">
+                  Open Ticket Value
+                </p>
+                <p className="font-mono text-3xl font-bold tracking-tight tabular-nums text-primary">
+                  ₱4,320.00
+                </p>
+              </div>
+              <Button variant="outline" size="sm" className="w-fit rounded-full">
+                View Queue
+                <LuChevronRight data-icon="inline-end" aria-hidden="true" />
+              </Button>
+            </div>
+          </div>
+
+          <div className="grid gap-4 lg:col-span-5">
+            <div className="flex flex-col justify-between rounded-2xl border border-border/60 bg-accent/50 p-5 sm:p-6">
+              <div className="flex items-start justify-between gap-3">
+                <div className="space-y-1">
+                  <p className="text-xs font-medium text-accent-foreground/80">
+                    Average Prep Time
+                  </p>
+                  <p className="font-mono text-2xl font-bold tabular-nums text-accent-foreground">
+                    12 min
+                  </p>
+                </div>
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-background/80 text-primary">
+                  <LuCircleCheck className="h-4 w-4" aria-hidden="true" />
+                </div>
+              </div>
+              <p className="mt-4 text-xs text-accent-foreground/80">
+                3 minutes faster than the 15-minute service target.
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-border/60 bg-card p-5 sm:p-6">
+              <div className="mb-4 flex items-center gap-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <LuClipboardList className="h-4 w-4" aria-hidden="true" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-foreground">
+                    Next Up
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Priority tickets
+                  </p>
+                </div>
+              </div>
+              <div className="space-y-2.5 text-sm">
+                <div className="flex items-center justify-between border-b border-border/50 pb-2">
+                  <span className="font-mono text-xs text-muted-foreground">
+                    #ORD-1048
+                  </span>
+                  <span className="font-mono font-semibold tabular-nums text-foreground">
+                    ₱690.00
+                  </span>
+                </div>
+                <div className="flex items-center justify-between border-b border-border/50 pb-2">
+                  <span className="font-mono text-xs text-muted-foreground">
+                    #ORD-1049
+                  </span>
+                  <span className="font-mono font-semibold tabular-nums text-foreground">
+                    ₱1,240.00
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-xs text-muted-foreground">
+                    #ORD-1050
+                  </span>
+                  <span className="font-mono font-semibold tabular-nums text-foreground">
+                    ₱420.00
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </TabsContent>
 
-      <TabsContent value="settings">
-        <Card>
-          <CardContent className="py-8 text-sm text-muted-foreground">
-            Settings tab content preview without a count badge.
-          </CardContent>
-        </Card>
+      {/* Settings Bento View */}
+      <TabsContent value="settings" className="mt-0">
+        <div className="grid gap-4 lg:grid-cols-12">
+          <div className="flex flex-col justify-between rounded-2xl border border-border/60 bg-card p-6 sm:p-8 lg:col-span-7">
+            <div className="space-y-3">
+              <span className="inline-flex items-center rounded-full bg-primary/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-primary">
+                Store Configuration
+              </span>
+              <h4 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+                Operating hours, fees, and checkout defaults.
+              </h4>
+              <p className="max-w-lg text-sm leading-relaxed text-muted-foreground">
+                Keep Philippine Peso tax rates, delivery charges, and service
+                windows consistent across all portals from one place.
+              </p>
+            </div>
+
+            <div className="mt-8 flex flex-col gap-4 border-t border-border/60 pt-6 sm:flex-row sm:items-end sm:justify-between">
+              <div className="space-y-1">
+                <p className="text-xs font-medium text-muted-foreground">
+                  Standard Delivery Fee
+                </p>
+                <p className="font-mono text-3xl font-bold tracking-tight tabular-nums text-primary">
+                  ₱65.00
+                </p>
+              </div>
+              <Button variant="outline" size="sm" className="w-fit rounded-full">
+                Edit Settings
+                <LuChevronRight data-icon="inline-end" aria-hidden="true" />
+              </Button>
+            </div>
+          </div>
+
+          <div className="grid gap-4 lg:col-span-5">
+            <div className="flex flex-col justify-between rounded-2xl border border-border/60 bg-accent/50 p-5 sm:p-6">
+              <div className="flex items-start justify-between gap-3">
+                <div className="space-y-1">
+                  <p className="text-xs font-medium text-accent-foreground/80">
+                    Store Hours
+                  </p>
+                  <p className="font-mono text-xl font-bold tabular-nums text-accent-foreground">
+                    10:00 AM – 10:00 PM
+                  </p>
+                </div>
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-background/80 text-primary">
+                  <LuSettings className="h-4 w-4" aria-hidden="true" />
+                </div>
+              </div>
+              <p className="mt-4 text-xs text-accent-foreground/80">
+                Asia/Manila timezone · Open daily
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-border/60 bg-card p-5 sm:p-6">
+              <div className="mb-4 flex items-center gap-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <LuShieldCheck className="h-4 w-4" aria-hidden="true" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-foreground">
+                    Active Rules
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Server-verified
+                  </p>
+                </div>
+              </div>
+              <div className="space-y-2.5 text-sm">
+                <div className="flex items-center justify-between border-b border-border/50 pb-2">
+                  <span className="text-muted-foreground">VAT rate</span>
+                  <span className="font-mono font-semibold tabular-nums text-foreground">
+                    12%
+                  </span>
+                </div>
+                <div className="flex items-center justify-between border-b border-border/50 pb-2">
+                  <span className="text-muted-foreground">Currency</span>
+                  <span className="font-mono font-semibold tabular-nums text-foreground">
+                    PHP (₱)
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Service charge</span>
+                  <span className="font-mono font-semibold tabular-nums text-foreground">
+                    10%
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </TabsContent>
     </Tabs>
   );

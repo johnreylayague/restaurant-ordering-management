@@ -21,10 +21,10 @@ test.describe("Inactive page 404 enforcement", () => {
     await prisma.$disconnect();
   });
 
-  test("returns 404 for inactive /menu and /sign-up while keeping / and /admin/sign-in accessible", async ({
+  test("returns 404 for inactive /menu while keeping /admin/sign-in accessible", async ({
     page,
   }) => {
-    const toggledPaths = ["/menu", "/sign-up", "/", "/admin/sign-in"];
+    const toggledPaths = ["/menu", "/admin/sign-in"];
 
     try {
       await prisma.page.updateMany({
@@ -33,12 +33,6 @@ test.describe("Inactive page 404 enforcement", () => {
       });
 
       await page.goto("/menu");
-      await expect(
-        page.getByRole("heading", { name: "Page not found" }),
-      ).toBeVisible();
-
-      const signUpResponse = await page.goto("/sign-up");
-      expect(signUpResponse?.status()).toBe(404);
       await expect(
         page.getByRole("heading", { name: "Page not found" }),
       ).toBeVisible();

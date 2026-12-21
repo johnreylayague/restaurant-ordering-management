@@ -34,6 +34,7 @@ import {
   deletePageAction,
   updatePageAction,
 } from "@/features/rbac/actions/rbac.actions";
+import { SYSTEM_PROTECTED_PATHS } from "@/features/rbac/constants/rbac.constants";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -166,7 +167,19 @@ export function PagesTab({
   const [parentIds, setParentIds] = useState<number[]>([]);
 
   const handleRequiredPermissionChange = (val: string | null) => {
-    setRequiredPermissionId(val ?? NO_PERMISSION_VALUE);
+    const nextValue = val ?? NO_PERMISSION_VALUE;
+    setRequiredPermissionId(nextValue);
+    if (nextValue !== NO_PERMISSION_VALUE) {
+      setIsPublic(false);
+    }
+  };
+
+  const handleIsPublicChange = (checked: boolean | "indeterminate") => {
+    const nextPublic = Boolean(checked);
+    setIsPublic(nextPublic);
+    if (nextPublic) {
+      setRequiredPermissionId(NO_PERMISSION_VALUE);
+    }
   };
 
   const openCreatePageDialog = () => {
@@ -201,6 +214,9 @@ export function PagesTab({
     setDialogOpen(true);
   };
 
+  const isEditingProtectedSystemPage = editingPage
+    ? SYSTEM_PROTECTED_PATHS.has(editingPage.pathPattern)
+    : false;
   const isDynamicRoute = pathPattern.includes("[");
 
   const handleShowInNavChange = (checked: boolean | "indeterminate") => {
@@ -218,8 +234,9 @@ export function PagesTab({
         isPublic,
         showInNav: isDynamicRoute ? false : showInNav,
         icon: icon && icon !== NO_ICON_VALUE ? icon : null,
-        requiredPermissionId:
-          requiredPermissionId && requiredPermissionId !== NO_PERMISSION_VALUE
+        requiredPermissionId: isPublic
+          ? null
+          : requiredPermissionId && requiredPermissionId !== NO_PERMISSION_VALUE
             ? Number(requiredPermissionId)
             : null,
         parentIds,
@@ -375,6 +392,9 @@ export function PagesTab({
               <TableBody>
                 {pages.map((p) => {
                   const PageIcon = resolvePageIcon(p.icon, p.pathPattern);
+                  const isSystemProtected = SYSTEM_PROTECTED_PATHS.has(
+                    p.pathPattern,
+                  );
                   return (
                     <TableRow key={p.id}>
                       <TableCell className="font-medium">
@@ -383,6 +403,11 @@ export function PagesTab({
                             <PageIcon className="h-3.5 w-3.5" aria-hidden="true" />
                           </span>
                           <span>{p.displayName}</span>
+                          {isSystemProtected && (
+                            <Badge variant="secondary" className="text-xs">
+                              System
+                            </Badge>
+                          )}
                         </div>
                       </TableCell>
                     <TableCell className="font-mono text-xs">
@@ -514,18 +539,49 @@ export function PagesTab({
                             Edit
                           </Button>
                         )}
-                        {canDelete && (
-                          <Button
-                            variant="destructive"
-                            size="sm"
-                            onClick={() => setDeletingPage(p)}
-                            disabled={isPending}
-                            aria-label={`Delete page ${p.displayName}`}
-                          >
-                            <LuTrash2 className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
-                            Delete
-                          </Button>
-                        )}
+                        {canDelete &&
+                          (isSystemProtected ? (
+                            <TooltipProvider>
+                              <Tooltip>
+                                <TooltipTrigger
+                                  render={
+                                    <span className="inline-flex cursor-not-allowed" />
+                                  }
+                                >
+                                  <Button
+                                    variant="destructive"
+                                    size="sm"
+                                    disabled
+                                    aria-label={`Delete page ${p.displayName}`}
+                                    title="System pages cannot be deleted."
+                                  >
+                                    <LuTrash2
+                                      className="mr-1 h-3.5 w-3.5"
+                                      aria-hidden="true"
+                                    />
+                                    Delete
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  System pages cannot be deleted.
+                                </TooltipContent>
+                              </Tooltip>
+                            </TooltipProvider>
+                          ) : (
+                            <Button
+                              variant="destructive"
+                              size="sm"
+                              onClick={() => setDeletingPage(p)}
+                              disabled={isPending}
+                              aria-label={`Delete page ${p.displayName}`}
+                            >
+                              <LuTrash2
+                                className="mr-1 h-3.5 w-3.5"
+                                aria-hidden="true"
+                              />
+                              Delete
+                            </Button>
+                          ))}
                       </div>
                     </TableCell>
                   </TableRow>
@@ -594,10 +650,12 @@ export function PagesTab({
                   onChange={(e) => setPathPattern(e.target.value)}
                   placeholder="/about or /promos"
                   required
+                  disabled={isEditingProtectedSystemPage}
                 />
                 <p className="text-xs text-muted-foreground">
-                  Built-in prefixes like /admin, /api, /menu, /orders, and /staff
-                  are reserved.
+                  {isEditingProtectedSystemPage
+                    ? "Protected system pages cannot be renamed or deactivated."
+                    : "Built-in prefixes like /admin, /api, /menu, /orders, and /staff are reserved."}
                 </p>
               </div>
               <div className="space-y-1.5">
@@ -636,6 +694,10 @@ export function PagesTab({
                     ))}
                   </SelectContent>
                 </Select>
+                <p className="text-xs text-muted-foreground">
+                  Choosing a permission automatically makes this page private.
+                  Marking it public clears the permission.
+                </p>
               </div>
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
@@ -720,17 +782,29 @@ export function PagesTab({
               />
 
               <div className="grid gap-3 sm:grid-cols-3">
-                <label className="flex cursor-pointer items-center gap-2.5 rounded-md border bg-background px-3 py-2.5 text-sm">
+                <label
+                  className={`flex items-center gap-2.5 rounded-md border bg-background px-3 py-2.5 text-sm ${
+                    isEditingProtectedSystemPage
+                      ? "cursor-not-allowed text-muted-foreground"
+                      : "cursor-pointer"
+                  }`}
+                  title={
+                    isEditingProtectedSystemPage
+                      ? "Protected system pages cannot be renamed or deactivated."
+                      : undefined
+                  }
+                >
                   <Checkbox
                     checked={isActive}
                     onCheckedChange={(checked) => setIsActive(Boolean(checked))}
+                    disabled={isEditingProtectedSystemPage}
                   />
                   <span>Active</span>
                 </label>
                 <label className="flex cursor-pointer items-center gap-2.5 rounded-md border bg-background px-3 py-2.5 text-sm">
                   <Checkbox
                     checked={isPublic}
-                    onCheckedChange={(checked) => setIsPublic(Boolean(checked))}
+                    onCheckedChange={handleIsPublicChange}
                   />
                   <span>Public</span>
                 </label>

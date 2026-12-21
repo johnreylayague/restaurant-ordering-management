@@ -84,7 +84,21 @@ async function getActivePageOrNotFound(
 }
 
 export async function requireActivePage(pathPattern: string): Promise<void> {
-  await getActivePageOrNotFound(pathPattern);
+  const page = await getActivePageOrNotFound(pathPattern);
+  if (page.isPublic) {
+    return;
+  }
+
+  const userAccess = await requireAuthenticatedUserAccess(
+    ROUTES.AUTH.SIGN_IN,
+    pathPattern,
+  );
+  if (
+    page.requiredPermissionCode &&
+    !userAccess.permissions.has(page.requiredPermissionCode)
+  ) {
+    redirect("/forbidden");
+  }
 }
 
 export async function requireAuthenticatedUserAccess(

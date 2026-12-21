@@ -648,7 +648,7 @@ async function main() {
   });
 
 
-  // Remove stale non-existent /admin/* operational routes if present
+  // Remove stale non-existent /admin/* operational routes and hardcoded system fallback pages
   await prisma.page.deleteMany({
     where: {
       pathPattern: {
@@ -664,6 +664,9 @@ async function main() {
           "/admin/customers",
           "/admin/reports",
           "/admin/settings",
+          "/choose-portal",
+          "/forbidden",
+          "/no-pages",
         ],
       },
     },

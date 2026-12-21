@@ -6,10 +6,13 @@ vi.mock("@/lib/prisma", () => ({ prisma: {} }));
 import {
   PERMISSIONS,
   RBAC_ERROR_CODES,
+  SYSTEM_PROTECTED_PATHS,
 } from "@/features/rbac/constants/rbac.constants";
 import {
   RbacPolicyError,
   ensureAdminCorePermissions,
+  ensurePageCanBeDeleted,
+  ensurePageCanBeUpdated,
   ensurePermissionCanBeDeleted,
   ensurePermissionCanBeUpdated,
   ensureRoleCanBeDeleted,
@@ -107,5 +110,72 @@ describe("RBAC Policy Guards", () => {
         otherActiveRbacManagerExists: true,
       }),
     ).not.toThrow();
+  });
+
+  describe("page guards", () => {
+    const protectedPath = Array.from(SYSTEM_PROTECTED_PATHS)[0];
+    const nonProtectedPath = "/custom/promos";
+
+    it("throws SYSTEM_PAGE_PROTECTED when deleting a protected path", () => {
+      try {
+        ensurePageCanBeDeleted(protectedPath);
+        expect.fail("Expected SYSTEM_PAGE_PROTECTED error");
+      } catch (err) {
+        expect(err).toBeInstanceOf(RbacPolicyError);
+        expect((err as RbacPolicyError).code).toBe(
+          RBAC_ERROR_CODES.SYSTEM_PAGE_PROTECTED,
+        );
+      }
+    });
+
+    it("allows deleting a non-protected path", () => {
+      expect(() => ensurePageCanBeDeleted(nonProtectedPath)).not.toThrow();
+    });
+
+    it("throws SYSTEM_PAGE_PROTECTED when deactivating a protected path", () => {
+      try {
+        ensurePageCanBeUpdated(protectedPath, { isActive: false });
+        expect.fail("Expected SYSTEM_PAGE_PROTECTED error");
+      } catch (err) {
+        expect(err).toBeInstanceOf(RbacPolicyError);
+        expect((err as RbacPolicyError).code).toBe(
+          RBAC_ERROR_CODES.SYSTEM_PAGE_PROTECTED,
+        );
+      }
+    });
+
+    it("throws SYSTEM_PAGE_PROTECTED when renaming a protected path", () => {
+      try {
+        ensurePageCanBeUpdated(protectedPath, {
+          pathPattern: "/renamed-protected-path",
+        });
+        expect.fail("Expected SYSTEM_PAGE_PROTECTED error");
+      } catch (err) {
+        expect(err).toBeInstanceOf(RbacPolicyError);
+        expect((err as RbacPolicyError).code).toBe(
+          RBAC_ERROR_CODES.SYSTEM_PAGE_PROTECTED,
+        );
+      }
+    });
+
+    it("allows updating a protected path when active and pathPattern is unchanged", () => {
+      expect(() =>
+        ensurePageCanBeUpdated(protectedPath, {
+          isActive: true,
+          pathPattern: protectedPath,
+        }),
+      ).not.toThrow();
+    });
+
+    it("allows deactivating or renaming a non-protected path", () => {
+      expect(() =>
+        ensurePageCanBeUpdated(nonProtectedPath, { isActive: false }),
+      ).not.toThrow();
+      expect(() =>
+        ensurePageCanBeUpdated(nonProtectedPath, {
+          pathPattern: "/custom/seasonal-promos",
+        }),
+      ).not.toThrow();
+    });
   });
 });

@@ -11,6 +11,7 @@ import {
 import {
   createPageSchema,
   isReservedPagePath,
+  updatePageSchema,
 } from "@/features/rbac/schemas/rbac.schema";
 
 describe("RBAC permission helpers", () => {
@@ -94,5 +95,60 @@ describe("RBAC page reserved path validation", () => {
       isPublic: false,
     });
     expect(missingPerm.success).toBe(false);
+  });
+
+  it("enforces isPublic and requiredPermissionId mutual rules in createPageSchema", () => {
+    const publicWithPerm = createPageSchema.safeParse({
+      pathPattern: "/about",
+      displayName: "About Us",
+      isPublic: true,
+      requiredPermissionId: 1,
+    });
+    expect(publicWithPerm.success).toBe(false);
+
+    const publicWithoutPerm = createPageSchema.safeParse({
+      pathPattern: "/about",
+      displayName: "About Us",
+      isPublic: true,
+      requiredPermissionId: null,
+    });
+    expect(publicWithoutPerm.success).toBe(true);
+
+    const privateWithoutPerm = createPageSchema.safeParse({
+      pathPattern: "/private-page",
+      displayName: "Private Page",
+      isPublic: false,
+      requiredPermissionId: null,
+    });
+    expect(privateWithoutPerm.success).toBe(false);
+  });
+
+  it("enforces isPublic and requiredPermissionId mutual rules in updatePageSchema", () => {
+    const publicWithPerm = updatePageSchema.safeParse({
+      id: 1,
+      pathPattern: "/about",
+      displayName: "About Us",
+      isPublic: true,
+      requiredPermissionId: 2,
+    });
+    expect(publicWithPerm.success).toBe(false);
+
+    const publicWithoutPerm = updatePageSchema.safeParse({
+      id: 1,
+      pathPattern: "/about",
+      displayName: "About Us",
+      isPublic: true,
+      requiredPermissionId: null,
+    });
+    expect(publicWithoutPerm.success).toBe(true);
+
+    const privateWithoutPerm = updatePageSchema.safeParse({
+      id: 1,
+      pathPattern: "/private-page",
+      displayName: "Private Page",
+      isPublic: false,
+      requiredPermissionId: null,
+    });
+    expect(privateWithoutPerm.success).toBe(false);
   });
 });

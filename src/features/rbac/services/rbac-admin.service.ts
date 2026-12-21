@@ -21,6 +21,8 @@ import {
 } from "@/features/rbac/constants/rbac.constants";
 import {
   RbacPolicyError,
+  ensurePageCanBeDeleted,
+  ensurePageCanBeUpdated,
   ensurePermissionCanBeDeleted,
   ensurePermissionCanBeUpdated,
   ensureRbacManagersRemainInTransaction,
@@ -1244,6 +1246,12 @@ export async function updatePage(actorId: string, input: UpdatePageInput) {
       where: { id: input.id },
       select: { pathPattern: true },
     });
+    if (existing) {
+      ensurePageCanBeUpdated(existing.pathPattern, {
+        pathPattern: input.pathPattern,
+        isActive: input.isActive,
+      });
+    }
     if (
       existing &&
       existing.pathPattern !== input.pathPattern &&
@@ -1304,6 +1312,7 @@ export async function updatePage(actorId: string, input: UpdatePageInput) {
 export async function deletePage(actorId: string, id: number) {
   return prisma.$transaction(async (tx) => {
     const existing = await tx.page.findUniqueOrThrow({ where: { id } });
+    ensurePageCanBeDeleted(existing.pathPattern);
     await ensurePageHasNoChildren(tx, id);
     await tx.page.delete({ where: { id } });
     await tx.auditLog.create({

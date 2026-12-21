@@ -6,6 +6,7 @@ import {
   PERMISSIONS,
   RBAC_ERROR_CODES,
   ROLE_SLUGS,
+  SYSTEM_PROTECTED_PATHS,
   SYSTEM_ROLE_SLUGS,
   type RbacErrorCode,
 } from "@/features/rbac/constants/rbac.constants";
@@ -37,6 +38,36 @@ export function ensureRoleCanBeUpdated(
     throw new RbacPolicyError(
       RBAC_ERROR_CODES.SYSTEM_ROLE_PROTECTED,
       `System role slug "${currentSlug}" cannot be renamed.`,
+    );
+  }
+}
+
+export function ensurePageCanBeDeleted(pathPattern: string): void {
+  if (SYSTEM_PROTECTED_PATHS.has(pathPattern)) {
+    throw new RbacPolicyError(
+      RBAC_ERROR_CODES.SYSTEM_PAGE_PROTECTED,
+      `System page "${pathPattern}" cannot be deleted.`,
+    );
+  }
+}
+
+export function ensurePageCanBeUpdated(
+  currentPathPattern: string,
+  updates: { pathPattern?: string; isActive?: boolean },
+): void {
+  if (!SYSTEM_PROTECTED_PATHS.has(currentPathPattern)) return;
+
+  if (updates.isActive === false) {
+    throw new RbacPolicyError(
+      RBAC_ERROR_CODES.SYSTEM_PAGE_PROTECTED,
+      `System page "${currentPathPattern}" cannot be deactivated.`,
+    );
+  }
+
+  if (updates.pathPattern && updates.pathPattern !== currentPathPattern) {
+    throw new RbacPolicyError(
+      RBAC_ERROR_CODES.SYSTEM_PAGE_PROTECTED,
+      `System page path "${currentPathPattern}" cannot be renamed.`,
     );
   }
 }

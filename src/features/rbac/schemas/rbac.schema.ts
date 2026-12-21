@@ -270,7 +270,7 @@ const basePageSchema = z.object({
     .default([]),
 });
 
-function requirePermissionForPrivatePage(
+function validatePagePermissionConstraint(
   data: { isPublic: boolean; requiredPermissionId?: number | null },
   ctx: z.RefinementCtx,
 ) {
@@ -279,6 +279,14 @@ function requirePermissionForPrivatePage(
       code: "custom",
       path: ["requiredPermissionId"],
       message: "Required permission is mandatory for non-public pages.",
+    });
+  }
+  if (data.isPublic && data.requiredPermissionId) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["requiredPermissionId"],
+      message:
+        "Public pages cannot have a required permission. Uncheck Public to restrict access.",
     });
   }
 }
@@ -294,13 +302,13 @@ export const createPageSchema = basePageSchema
       }
     }),
   })
-  .superRefine(requirePermissionForPrivatePage);
+  .superRefine(validatePagePermissionConstraint);
 
 export const updatePageSchema = basePageSchema
   .extend({
     id: z.number().int().positive(),
   })
-  .superRefine(requirePermissionForPrivatePage);
+  .superRefine(validatePagePermissionConstraint);
 
 export type CreateGroupInput = z.infer<typeof createGroupSchema>;
 export type UpdateGroupInput = z.infer<typeof updateGroupSchema>;

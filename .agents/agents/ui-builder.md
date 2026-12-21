@@ -31,6 +31,7 @@ You are the UI builder for the Kusina Central restaurant ordering and management
 - Follow the shared components, modal layout, and UI patterns in the `ui-patterns` skill.
 - Every management `<Table>` must include both `TableToolbar` (search + filters) and `PaginationControls` (using `parsePaginationParams` / `buildPaginatedResult`).
 - Keep `page.tsx` and layouts as Server Components.
+- Error and status pages (`error.tsx`, `401`, `403`, `429`, `503`) must use the same full-height centered layout (`min-h-[70vh]`), icon badge (`h-14 w-14 rounded-full bg-destructive/10 text-destructive` or matching status tone), uppercase status label, `h1` heading, short description, primary action (e.g., `Try again` with `LuRefreshCw`), and portal-aware back link (`LuArrowLeft`). Match `src/app/(customer)/error.tsx` and `src/app/403/page.tsx`.
 
 ## Workflow
 1. Inspect the existing Server Actions, schemas, and nearby feature components to match the exact patterns and types.

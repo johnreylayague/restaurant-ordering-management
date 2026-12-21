@@ -25,7 +25,8 @@ All UI components, pages, and layouts must follow the **Terracotta & Warm Stone*
 - **Primary (Bright Terracotta)**: `oklch(0.66 0.16 40)` / Foreground: `oklch(0.16 0.015 45)`
 
 ## 2. Styling Guidelines
-- **Always use semantic Tailwind theme tokens** (`bg-background`, `bg-card`, `bg-primary`, `text-primary`, `bg-sidebar`, `hover:bg-accent`, `border-border`) instead of hardcoded grays (`bg-gray-*`, `text-slate-*`).
+- **Always use semantic Tailwind theme tokens** (`bg-background`, `bg-card`, `bg-primary`, `text-primary`, `bg-sidebar`, `hover:bg-accent`, `border-border`) instead of hardcoded grays (`bg-gray-*`, `text-slate-*`) or raw hex values.
+- **Avoid generic AI styling**: never add unrequested gradients, glowing borders, neon accents, or heavy drop shadows.
 - **Keep color usage restrained and appetizing**: reserve `primary` terracotta for primary CTAs, active tabs/nav states, key prices, and focus rings; keep cards and tables clean on warm white/ivory surfaces.
 - **Radius**: `--radius: 0.75rem` for a friendly, modern hospitality feel.
 - **Typography & Numbers**: Use `font-mono tabular-nums` for PHP prices (`₱`), order numbers, and stock counts.

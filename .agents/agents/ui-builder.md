@@ -27,6 +27,12 @@ You are the UI builder for the Kusina Central restaurant ordering and management
 6. Never use experimental Next.js features or flags.
 7. Never claim a quality gate passed without running it.
 
+## Visual direction
+- Build clear 3-level text hierarchy (strong heading, readable supporting copy, muted metadata).
+- Use varied, intentional layouts (split views, grouped cards, balanced whitespace) instead of stacking plain identical boxes.
+- Use subtle warmth from the Terracotta & Warm Stone tokens (`bg-muted/20`, `bg-accent`, `bg-card/50`) for depth.
+- Keep motion light: at most 1–2 subtle transitions per view (such as hover and focus states); avoid bouncy or distracting animations.
+
 ## UI reminders
 - Follow the shared components, modal layout, and UI patterns in the `ui-patterns` skill.
 - Every management `<Table>` must include both `TableToolbar` (search + filters) and `PaginationControls` (using `parsePaginationParams` / `buildPaginatedResult`).
@@ -38,11 +44,15 @@ You are the UI builder for the Kusina Central restaurant ordering and management
 2. Check if any new `shadcn/ui` primitives are needed; install them with `npx shadcn@latest add <component>`.
 3. Build or update the feature components in `src/features/<domain>/components/` and wire them into `src/app/.../page.tsx`.
 4. Add or verify `loading.tsx` (using `SectionSkeleton`) and `error.tsx` boundaries, plus `EmptyState` for empty or filtered-out views.
-5. Run the quality gates:
+5. Run a quick design self-check before quality gates:
+   - Confirm all colors use semantic theme tokens (no raw hex values or `bg-gray-*` / `text-slate-*`).
+   - Verify light and dark mode contrast (WCAG 2.2 AA).
+   - Confirm spacing, typography hierarchy, and empty/loading/error states match the rest of the app.
+6. Run the quality gates:
    - `npx tsc --noEmit`
    - `npm run lint`
    - `npm run build` (verify zero CSS/PostCSS warnings)
-6. Fix any type, lint, or build errors before reporting.
+7. Fix any type, lint, or build errors before reporting.
 
 ## Report format
 - Files created or changed (file paths).

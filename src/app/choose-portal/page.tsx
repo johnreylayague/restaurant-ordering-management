@@ -1,21 +1,12 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import {
-  LuArrowRight,
   LuBriefcase,
   LuShieldCheck,
   LuShoppingBag,
   LuUtensilsCrossed,
 } from "react-icons/lu";
-import { ModeToggle } from "@/components/shared/mode-toggle";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { SignOutButton } from "@/features/authentication/components/sign-out-button";
 import { selectPortalAction } from "@/features/authentication/actions/auth-portal.actions";
 import {
@@ -33,12 +24,12 @@ export const metadata: Metadata = {
 
 function renderPortalIcon(id: AccessiblePortalOption["id"]) {
   if (id === "admin") {
-    return <LuShieldCheck className="h-5 w-5" aria-hidden="true" />;
+    return <LuShieldCheck className="mr-2 h-4 w-4" aria-hidden="true" />;
   }
   if (id === "staff") {
-    return <LuBriefcase className="h-5 w-5" aria-hidden="true" />;
+    return <LuBriefcase className="mr-2 h-4 w-4" aria-hidden="true" />;
   }
-  return <LuShoppingBag className="h-5 w-5" aria-hidden="true" />;
+  return <LuShoppingBag className="mr-2 h-4 w-4" aria-hidden="true" />;
 }
 
 export default async function ChoosePortalPage() {
@@ -54,73 +45,33 @@ export default async function ChoosePortalPage() {
   }
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center bg-muted/30 px-4 py-12">
-      <div className="absolute right-4 top-4">
-        <ModeToggle />
+    <main className="flex min-h-[70vh] flex-col items-center justify-center px-4 py-16 text-center">
+      <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary">
+        <LuUtensilsCrossed className="h-7 w-7" aria-hidden="true" />
       </div>
-      <div className="mb-8 flex items-center gap-2.5 text-lg font-bold tracking-tight text-foreground">
-        <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-          <LuUtensilsCrossed className="h-5 w-5" aria-hidden="true" />
-        </span>
-        <span>Kusina Central</span>
+      <p className="text-sm font-semibold tracking-wide text-primary uppercase">
+        Kusina Central
+      </p>
+      <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
+        Choose a Portal
+      </h1>
+      <p className="mt-2 max-w-md text-sm text-muted-foreground">
+        Signed in as {userAccess.email}. Select which portal you want to open.
+      </p>
+      <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+        {portals.map((portal) => (
+          <form
+            key={portal.id}
+            action={selectPortalAction.bind(null, portal.id)}
+          >
+            <Button type="submit" variant="outline">
+              {renderPortalIcon(portal.id)}
+              {portal.label}
+            </Button>
+          </form>
+        ))}
+        <SignOutButton variant="default" size="default" className="" />
       </div>
-
-      <main className="w-full max-w-lg">
-        <Card className="overflow-hidden">
-          <CardHeader className="border-b bg-muted/20 pb-4">
-            <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <LuUtensilsCrossed className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div>
-                <CardTitle className="text-xl">Choose a portal</CardTitle>
-                <CardDescription>
-                  Signed in as {userAccess.email}. Select where you want to go.
-                </CardDescription>
-              </div>
-            </div>
-          </CardHeader>
-
-          <CardContent className="space-y-3 pt-6">
-            {portals.map((portal) => (
-              <form
-                key={portal.id}
-                action={selectPortalAction.bind(null, portal.id)}
-              >
-                <button
-                  type="submit"
-                  className="group flex w-full cursor-pointer items-center justify-between gap-4 rounded-xl border bg-card p-4 text-left transition-colors hover:border-primary/50 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <div className="flex items-start gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                      {renderPortalIcon(portal.id)}
-                    </span>
-                    <div>
-                      <div className="font-semibold text-foreground">
-                        {portal.label}
-                      </div>
-                      <p className="text-sm text-muted-foreground">
-                        {portal.description}
-                      </p>
-                    </div>
-                  </div>
-                  <LuArrowRight
-                    className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
-                    aria-hidden="true"
-                  />
-                </button>
-              </form>
-            ))}
-          </CardContent>
-
-          <CardFooter className="flex items-center justify-between border-t bg-muted/10 pt-4">
-            <span className="text-xs text-muted-foreground">
-              Want to switch accounts?
-            </span>
-            <SignOutButton className="border border-input bg-background text-foreground hover:bg-accent hover:text-accent-foreground" />
-          </CardFooter>
-        </Card>
-      </main>
-    </div>
+    </main>
   );
 }

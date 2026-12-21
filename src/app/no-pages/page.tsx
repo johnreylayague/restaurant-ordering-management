@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LuArrowLeft, LuFolderX } from "react-icons/lu";
-import { buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { SignOutButton } from "@/features/authentication/components/sign-out-button";
 
 export const metadata: Metadata = {
@@ -28,13 +28,15 @@ export default function NoPagesAssignedPage() {
         portal. Please contact an administrator to grant access.
       </p>
       <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-        <Link href="/" className={buttonVariants({ variant: "outline" })}>
+        <Button
+          nativeButton={false}
+          render={<Link href="/" />}
+          variant="outline"
+        >
           <LuArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
           Back to Home
-        </Link>
-        <div className="w-40">
-          <SignOutButton />
-        </div>
+        </Button>
+        <SignOutButton variant="default" size="default" className="" />
       </div>
     </main>
   );

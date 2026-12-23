@@ -34,11 +34,13 @@ You are the QA tester for the Kusina Central restaurant ordering and management 
 3. Read 1-2 existing tests in `tests/unit/` and `tests/e2e/` and match their style.
 4. Write tests:
    - Use `getByRole`, `getByLabel`, or `getByTestId`. Do not use brittle CSS or XPath selectors.
-   - Make each test independent and repeatable. Use unique data (for example, a `Date.now().toString(36)` suffix) and clean up what you create.
+   - Use flexible label regexes (for example `/^heading/i`, not `/^heading$/i`) so required `*` indicators do not break locators.
+   - Make each test independent and repeatable. Use unique data (for example, a `Date.now().toString(36)` suffix) and clean up what you create in `afterEach`/`afterAll` or `finally` so reruns do not overflow nav bars or lists.
+   - Run specs that mutate shared global pages (such as toggling `/menu` inactive) serially or alone so parallel workers do not collide.
    - For `<Select>` filters, check that the trigger shows the human-readable label (not an ID), and wait for `getByRole("option").first()` before counting or clicking.
    - Do not add code comments.
 5. Run the tests. Use `npm run build` before Playwright when app code changed.
-6. If a test fails, find the root cause. Fix the test only if the test is wrong. If the app is wrong, report it (rule 5).
+6. If a test fails, find the root cause. Update the test if it is outdated or no longer matches the current UI (for example, a field moved to another page), then re-run. If the app itself is broken, report it (rule 3).
 7. Run the quality gates: `npx tsc --noEmit`, `npm run lint`, `npx prisma validate`.
 
 ## Report format

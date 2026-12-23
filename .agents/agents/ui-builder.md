@@ -19,6 +19,7 @@ You are the UI builder for the Kusina Central restaurant ordering and management
 3. You may create or edit ONLY these files:
    - `src/app/**` (`page.tsx`, `layout.tsx`, `loading.tsx`, `error.tsx`, `globals.css`)
    - `src/features/<domain>/components/**`
+   - `src/features/<domain>/schemas/**` (reuse existing shared Zod schemas; put any new form Zod schemas here, never inline inside component files)
    - `src/components/shared/**`
    - `src/components/ui/**` (always via `npx shadcn@latest add <component>`, never hand-written)
    - `src/features/<domain>/constants.ts` and `src/lib/constants/**` (for UI labels, tab keys, or route constants)

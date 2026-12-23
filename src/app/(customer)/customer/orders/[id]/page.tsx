@@ -16,6 +16,12 @@ import { getRouteMetadata } from "@/features/seo/services/seo.service";
 import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
 import { requirePermissionOrRedirect } from "@/features/authentication/services/access-control.service";
 import { getCustomerOrderById } from "@/features/orders/services/customer-orders.service";
+import {
+  getOrderStatusLabel,
+  getOrderStatusTone,
+  getPaymentStatusLabel,
+  getPaymentStatusTone,
+} from "@/features/orders/utils/order-status.utils";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -30,28 +36,21 @@ import { formatPHP } from "@/lib/currency";
 import { cn } from "@/lib/utils";
 
 const DELIVERY_STEPS: { status: OrderStatus; label: string }[] = [
-  { status: "PENDING", label: "Pending" },
-  { status: "ACCEPTED", label: "Accepted" },
-  { status: "PREPARING", label: "Preparing" },
-  { status: "READY", label: "Ready" },
-  { status: "OUT_FOR_DELIVERY", label: "Out for Delivery" },
-  { status: "COMPLETED", label: "Completed" },
+  { status: "PENDING", label: getOrderStatusLabel("PENDING") },
+  { status: "ACCEPTED", label: getOrderStatusLabel("ACCEPTED") },
+  { status: "PREPARING", label: getOrderStatusLabel("PREPARING") },
+  { status: "READY", label: getOrderStatusLabel("READY") },
+  { status: "OUT_FOR_DELIVERY", label: getOrderStatusLabel("OUT_FOR_DELIVERY") },
+  { status: "COMPLETED", label: getOrderStatusLabel("COMPLETED") },
 ];
 
 const STANDARD_STEPS: { status: OrderStatus; label: string }[] = [
-  { status: "PENDING", label: "Pending" },
-  { status: "ACCEPTED", label: "Accepted" },
-  { status: "PREPARING", label: "Preparing" },
-  { status: "READY", label: "Ready" },
-  { status: "COMPLETED", label: "Completed" },
+  { status: "PENDING", label: getOrderStatusLabel("PENDING") },
+  { status: "ACCEPTED", label: getOrderStatusLabel("ACCEPTED") },
+  { status: "PREPARING", label: getOrderStatusLabel("PREPARING") },
+  { status: "READY", label: getOrderStatusLabel("READY") },
+  { status: "COMPLETED", label: getOrderStatusLabel("COMPLETED") },
 ];
-
-function getOrderStatusTone(status: OrderStatus) {
-  if (status === "COMPLETED") return "success";
-  if (status === "CANCELLED" || status === "REJECTED") return "danger";
-  if (status === "READY" || status === "OUT_FOR_DELIVERY") return "active";
-  return "pending";
-}
 
 function FulfillmentIcon({
   type,
@@ -69,8 +68,18 @@ function FulfillmentIcon({
   return <LuUtensils className={className} aria-hidden="true" />;
 }
 
-function formatUtcTimestamp(date: Date) {
-  return `${date.toISOString().slice(0, 16).replace("T", " ")} UTC`;
+const manilaDateTimeFormatter = new Intl.DateTimeFormat("en-PH", {
+  timeZone: "Asia/Manila",
+  year: "numeric",
+  month: "short",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+});
+
+function formatPhTimestamp(date: Date) {
+  return `${manilaDateTimeFormatter.format(date)} PHT`;
 }
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -126,7 +135,7 @@ export default async function CustomerOrderDetailPage({
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               <span className="inline-flex items-center gap-1">
                 <LuClock className="h-3.5 w-3.5" aria-hidden="true" />
-                {formatUtcTimestamp(order.createdAt)}
+                {formatPhTimestamp(order.createdAt)}
               </span>
               <span aria-hidden="true">•</span>
               <Badge variant="secondary" className="gap-1 font-medium">
@@ -142,11 +151,11 @@ export default async function CustomerOrderDetailPage({
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge
               status={getOrderStatusTone(order.status)}
-              label={order.status.replaceAll("_", " ")}
+              label={`Order: ${getOrderStatusLabel(order.status)}`}
             />
             <StatusBadge
-              status={order.paymentStatus === "PAID" ? "success" : "warning"}
-              label={order.paymentStatus}
+              status={getPaymentStatusTone(order.paymentStatus)}
+              label={`Payment: ${getPaymentStatusLabel(order.paymentStatus)}`}
             />
           </div>
         </div>
@@ -300,7 +309,8 @@ export default async function CustomerOrderDetailPage({
                     Payment Summary
                   </CardTitle>
                   <CardDescription className="text-xs">
-                    {fulfillmentLabel} • Payment: {order.paymentStatus}
+                    {fulfillmentLabel} • Payment:{" "}
+                    {getPaymentStatusLabel(order.paymentStatus)}
                   </CardDescription>
                 </div>
               </div>
@@ -352,7 +362,7 @@ export default async function CustomerOrderDetailPage({
                   <div>
                     <StatusBadge
                       status={getOrderStatusTone(h.toStatus)}
-                      label={h.toStatus.replaceAll("_", " ")}
+                      label={getOrderStatusLabel(h.toStatus)}
                     />
                     {h.reason && (
                       <p className="mt-1 text-xs text-muted-foreground">
@@ -361,7 +371,7 @@ export default async function CustomerOrderDetailPage({
                     )}
                   </div>
                   <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
-                    {formatUtcTimestamp(h.createdAt)}
+                    {formatPhTimestamp(h.createdAt)}
                   </span>
                 </div>
               ))}

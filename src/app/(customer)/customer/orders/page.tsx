@@ -13,6 +13,12 @@ import {
 import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
 import { requirePermissionOrRedirect } from "@/features/authentication/services/access-control.service";
 import { listCustomerOrders } from "@/features/orders/services/customer-orders.service";
+import {
+  getOrderStatusLabel,
+  getOrderStatusTone,
+  getPaymentStatusLabel,
+  getPaymentStatusTone,
+} from "@/features/orders/utils/order-status.utils";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -52,13 +58,6 @@ const FULFILLMENT_VALUES: FulfillmentType[] = [
 
 interface CustomerOrdersPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
-}
-
-function getOrderStatusTone(status: OrderStatus) {
-  if (status === "COMPLETED") return "success";
-  if (status === "CANCELLED" || status === "REJECTED") return "danger";
-  if (status === "READY" || status === "OUT_FOR_DELIVERY") return "active";
-  return "pending";
 }
 
 function FulfillmentIcon({
@@ -141,7 +140,7 @@ export default async function CustomerOrdersPage({
             allLabel: "All Statuses",
             options: ORDER_STATUS_VALUES.map((s) => ({
               value: s,
-              label: s.replaceAll("_", " "),
+              label: getOrderStatusLabel(s),
             })),
           },
           {
@@ -212,13 +211,11 @@ export default async function CustomerOrdersPage({
                   <div className="flex flex-wrap items-center gap-2">
                     <StatusBadge
                       status={getOrderStatusTone(order.status)}
-                      label={order.status.replaceAll("_", " ")}
+                      label={`Order: ${getOrderStatusLabel(order.status)}`}
                     />
                     <StatusBadge
-                      status={
-                        order.paymentStatus === "PAID" ? "success" : "warning"
-                      }
-                      label={order.paymentStatus}
+                      status={getPaymentStatusTone(order.paymentStatus)}
+                      label={`Payment: ${getPaymentStatusLabel(order.paymentStatus)}`}
                     />
                   </div>
                 </CardHeader>

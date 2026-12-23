@@ -3,6 +3,8 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Controller, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { LuPackage, LuPencil, LuPlus, LuSearchX, LuTrash2 } from "react-icons/lu";
 import { toast } from "sonner";
 import {
@@ -11,6 +13,15 @@ import {
   deleteInventoryItemAction,
   updateInventoryItemAction,
 } from "@/features/inventory/actions/inventory.actions";
+import {
+  createInventoryFormSchema,
+  editInventoryFormSchema,
+  type CreateInventoryFormValues,
+  type CreateInventoryParsedValues,
+  type EditInventoryFormValues,
+  type EditInventoryParsedValues,
+  type InventoryUnit,
+} from "@/features/inventory/schemas/inventory.schema";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
@@ -46,8 +57,6 @@ import {
 } from "@/components/ui/table";
 import { StatusBadge } from "@/components/shared/status-badge";
 
-type InventoryUnit = "G" | "KG" | "ML" | "L" | "PCS";
-
 interface InventoryRow {
   id: number;
   name: string;
@@ -68,42 +77,62 @@ export function InventoryManager({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
-  const [name, setName] = useState("");
-  const [sku, setSku] = useState("");
-  const [unit, setUnit] = useState<InventoryUnit>("KG");
-  const [currentStock, setCurrentStock] = useState("0");
-  const [reorderThreshold, setReorderThreshold] = useState("10");
+  // Create form
+  const createForm = useForm<
+    CreateInventoryFormValues,
+    unknown,
+    CreateInventoryParsedValues
+  >({
+    resolver: zodResolver(createInventoryFormSchema),
+    defaultValues: {
+      name: "",
+      sku: "",
+      unit: "KG",
+      currentStock: 0,
+      reorderThreshold: 10,
+    },
+  });
 
   // Edit dialog state
   const [editingItem, setEditingItem] = useState<InventoryRow | null>(null);
-  const [editName, setEditName] = useState("");
-  const [editSku, setEditSku] = useState("");
-  const [editUnit, setEditUnit] = useState<InventoryUnit>("KG");
-  const [editReorderThreshold, setEditReorderThreshold] = useState("10");
+  const editForm = useForm<
+    EditInventoryFormValues,
+    unknown,
+    EditInventoryParsedValues
+  >({
+    resolver: zodResolver(editInventoryFormSchema),
+    defaultValues: {
+      name: "",
+      sku: "",
+      unit: "KG",
+      reorderThreshold: 10,
+    },
+  });
 
   // Delete dialog state
   const [deletingItem, setDeletingItem] = useState<InventoryRow | null>(null);
 
   function openEditDialog(item: InventoryRow) {
     setEditingItem(item);
-    setEditName(item.name);
-    setEditSku(item.sku);
-    setEditUnit(item.unit as InventoryUnit);
-    setEditReorderThreshold(String(item.reorderThreshold));
+    editForm.reset({
+      name: item.name,
+      sku: item.sku,
+      unit: item.unit as InventoryUnit,
+      reorderThreshold: item.reorderThreshold,
+    });
   }
 
-  function handleUpdateInventoryItem(e: React.FormEvent) {
-    e.preventDefault();
+  function handleUpdateInventoryItem(values: EditInventoryParsedValues) {
     if (!editingItem) return;
     const itemId = editingItem.id;
     startTransition(async () => {
       try {
         await updateInventoryItemAction({
           id: itemId,
-          name: editName,
-          sku: editSku,
-          unit: editUnit,
-          reorderThreshold: Number(editReorderThreshold),
+          name: values.name,
+          sku: values.sku,
+          unit: values.unit,
+          reorderThreshold: values.reorderThreshold,
         });
         toast.success("Ingredient updated");
         setEditingItem(null);
@@ -129,21 +158,24 @@ export function InventoryManager({
     });
   }
 
-  function handleCreateInventoryItem(e: React.FormEvent) {
-    e.preventDefault();
+  function handleCreateInventoryItem(values: CreateInventoryParsedValues) {
     startTransition(async () => {
       try {
         await createInventoryItemAction({
-          name,
-          sku,
-          unit,
-          currentStock: Number(currentStock),
-          reorderThreshold: Number(reorderThreshold),
+          name: values.name,
+          sku: values.sku,
+          unit: values.unit,
+          currentStock: values.currentStock,
+          reorderThreshold: values.reorderThreshold,
         });
         toast.success("Ingredient added");
-        setName("");
-        setSku("");
-        setCurrentStock("0");
+        createForm.reset({
+          name: "",
+          sku: "",
+          unit: values.unit,
+          currentStock: 0,
+          reorderThreshold: values.reorderThreshold,
+        });
         router.refresh();
       } catch (err) {
         toast.error(err instanceof Error ? err.message : "Failed to add ingredient");
@@ -174,18 +206,29 @@ export function InventoryManager({
           <CardTitle className="text-base">Add Ingredient</CardTitle>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleCreateInventoryItem} className="grid gap-3 sm:grid-cols-6">
+          <form
+            onSubmit={createForm.handleSubmit(handleCreateInventoryItem)}
+            className="grid gap-3 sm:grid-cols-6"
+            noValidate
+          >
             <div className="space-y-1 sm:col-span-2">
               <Label htmlFor="inv-name">
                 Name <span className="text-destructive" aria-hidden="true">*</span>
               </Label>
               <Input
                 id="inv-name"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
                 placeholder="Pork Belly"
+                aria-invalid={Boolean(createForm.formState.errors.name)}
+                aria-describedby={
+                  createForm.formState.errors.name ? "inv-name-error" : undefined
+                }
+                {...createForm.register("name")}
               />
+              {createForm.formState.errors.name && (
+                <p id="inv-name-error" className="text-xs text-destructive">
+                  {createForm.formState.errors.name.message}
+                </p>
+              )}
             </div>
             <div className="space-y-1">
               <Label htmlFor="inv-sku">
@@ -193,33 +236,56 @@ export function InventoryManager({
               </Label>
               <Input
                 id="inv-sku"
-                required
-                value={sku}
-                onChange={(e) => setSku(e.target.value)}
                 placeholder="ING-001"
+                aria-invalid={Boolean(createForm.formState.errors.sku)}
+                aria-describedby={
+                  createForm.formState.errors.sku ? "inv-sku-error" : undefined
+                }
+                {...createForm.register("sku")}
               />
+              {createForm.formState.errors.sku && (
+                <p id="inv-sku-error" className="text-xs text-destructive">
+                  {createForm.formState.errors.sku.message}
+                </p>
+              )}
             </div>
             <div className="space-y-1">
               <Label htmlFor="inv-unit">
                 Unit <span className="text-destructive" aria-hidden="true">*</span>
               </Label>
-              <Select
-                value={unit}
-                onValueChange={(val) =>
-                  val && setUnit(val as "G" | "KG" | "ML" | "L" | "PCS")
-                }
-              >
-                <SelectTrigger id="inv-unit" className="w-full">
-                  <SelectValue placeholder="Unit" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="G">G</SelectItem>
-                  <SelectItem value="KG">KG</SelectItem>
-                  <SelectItem value="ML">ML</SelectItem>
-                  <SelectItem value="L">L</SelectItem>
-                  <SelectItem value="PCS">PCS</SelectItem>
-                </SelectContent>
-              </Select>
+              <Controller
+                control={createForm.control}
+                name="unit"
+                render={({ field }) => (
+                  <Select
+                    value={field.value}
+                    onValueChange={(val) => val && field.onChange(val as InventoryUnit)}
+                  >
+                    <SelectTrigger
+                      id="inv-unit"
+                      className="w-full"
+                      aria-invalid={Boolean(createForm.formState.errors.unit)}
+                      aria-describedby={
+                        createForm.formState.errors.unit ? "inv-unit-error" : undefined
+                      }
+                    >
+                      <SelectValue placeholder="Unit" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="G">G</SelectItem>
+                      <SelectItem value="KG">KG</SelectItem>
+                      <SelectItem value="ML">ML</SelectItem>
+                      <SelectItem value="L">L</SelectItem>
+                      <SelectItem value="PCS">PCS</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+              {createForm.formState.errors.unit && (
+                <p id="inv-unit-error" className="text-xs text-destructive">
+                  {createForm.formState.errors.unit.message}
+                </p>
+              )}
             </div>
             <div className="space-y-1">
               <Label htmlFor="inv-stock">Opening Stock</Label>
@@ -228,9 +294,19 @@ export function InventoryManager({
                 type="number"
                 step="0.01"
                 min="0"
-                value={currentStock}
-                onChange={(e) => setCurrentStock(e.target.value)}
+                aria-invalid={Boolean(createForm.formState.errors.currentStock)}
+                aria-describedby={
+                  createForm.formState.errors.currentStock
+                    ? "inv-stock-error"
+                    : undefined
+                }
+                {...createForm.register("currentStock")}
               />
+              {createForm.formState.errors.currentStock && (
+                <p id="inv-stock-error" className="text-xs text-destructive">
+                  {createForm.formState.errors.currentStock.message}
+                </p>
+              )}
             </div>
             <div className="space-y-1">
               <Label htmlFor="inv-reorder">Reorder At</Label>
@@ -239,9 +315,19 @@ export function InventoryManager({
                 type="number"
                 step="0.01"
                 min="0"
-                value={reorderThreshold}
-                onChange={(e) => setReorderThreshold(e.target.value)}
+                aria-invalid={Boolean(createForm.formState.errors.reorderThreshold)}
+                aria-describedby={
+                  createForm.formState.errors.reorderThreshold
+                    ? "inv-reorder-error"
+                    : undefined
+                }
+                {...createForm.register("reorderThreshold")}
               />
+              {createForm.formState.errors.reorderThreshold && (
+                <p id="inv-reorder-error" className="text-xs text-destructive">
+                  {createForm.formState.errors.reorderThreshold.message}
+                </p>
+              )}
             </div>
             <div className="flex items-end sm:col-span-2">
               <Button type="submit" disabled={isPending}>
@@ -404,7 +490,11 @@ export function InventoryManager({
               </div>
             </div>
           </DialogHeader>
-          <form onSubmit={handleUpdateInventoryItem} className="flex flex-1 flex-col overflow-hidden">
+          <form
+            onSubmit={editForm.handleSubmit(handleUpdateInventoryItem)}
+            className="flex flex-1 flex-col overflow-hidden"
+            noValidate
+          >
             <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
               <div className="space-y-4 rounded-lg border bg-card/50 p-4">
                 <div className="space-y-1">
@@ -413,11 +503,18 @@ export function InventoryManager({
                   </Label>
                   <Input
                     id="edit-inv-name"
-                    required
-                    value={editName}
-                    onChange={(e) => setEditName(e.target.value)}
                     placeholder="Pork Belly"
+                    aria-invalid={Boolean(editForm.formState.errors.name)}
+                    aria-describedby={
+                      editForm.formState.errors.name ? "edit-inv-name-error" : undefined
+                    }
+                    {...editForm.register("name")}
                   />
+                  {editForm.formState.errors.name && (
+                    <p id="edit-inv-name-error" className="text-xs text-destructive">
+                      {editForm.formState.errors.name.message}
+                    </p>
+                  )}
                 </div>
                 <div className="space-y-1">
                   <Label htmlFor="edit-inv-sku">
@@ -425,31 +522,58 @@ export function InventoryManager({
                   </Label>
                   <Input
                     id="edit-inv-sku"
-                    required
-                    value={editSku}
-                    onChange={(e) => setEditSku(e.target.value)}
                     placeholder="ING-001"
+                    aria-invalid={Boolean(editForm.formState.errors.sku)}
+                    aria-describedby={
+                      editForm.formState.errors.sku ? "edit-inv-sku-error" : undefined
+                    }
+                    {...editForm.register("sku")}
                   />
+                  {editForm.formState.errors.sku && (
+                    <p id="edit-inv-sku-error" className="text-xs text-destructive">
+                      {editForm.formState.errors.sku.message}
+                    </p>
+                  )}
                 </div>
                 <div className="space-y-1">
                   <Label htmlFor="edit-inv-unit">
                     Unit <span className="text-destructive" aria-hidden="true">*</span>
                   </Label>
-                  <Select
-                    value={editUnit}
-                    onValueChange={(val) => val && setEditUnit(val as InventoryUnit)}
-                  >
-                    <SelectTrigger id="edit-inv-unit" className="w-full">
-                      <SelectValue placeholder="Unit" />
-                    </SelectTrigger>
-                    <SelectContent className="max-h-72">
-                      <SelectItem value="G">G</SelectItem>
-                      <SelectItem value="KG">KG</SelectItem>
-                      <SelectItem value="ML">ML</SelectItem>
-                      <SelectItem value="L">L</SelectItem>
-                      <SelectItem value="PCS">PCS</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <Controller
+                    control={editForm.control}
+                    name="unit"
+                    render={({ field }) => (
+                      <Select
+                        value={field.value}
+                        onValueChange={(val) => val && field.onChange(val as InventoryUnit)}
+                      >
+                        <SelectTrigger
+                          id="edit-inv-unit"
+                          className="w-full"
+                          aria-invalid={Boolean(editForm.formState.errors.unit)}
+                          aria-describedby={
+                            editForm.formState.errors.unit
+                              ? "edit-inv-unit-error"
+                              : undefined
+                          }
+                        >
+                          <SelectValue placeholder="Unit" />
+                        </SelectTrigger>
+                        <SelectContent className="max-h-72">
+                          <SelectItem value="G">G</SelectItem>
+                          <SelectItem value="KG">KG</SelectItem>
+                          <SelectItem value="ML">ML</SelectItem>
+                          <SelectItem value="L">L</SelectItem>
+                          <SelectItem value="PCS">PCS</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                  {editForm.formState.errors.unit && (
+                    <p id="edit-inv-unit-error" className="text-xs text-destructive">
+                      {editForm.formState.errors.unit.message}
+                    </p>
+                  )}
                 </div>
                 <div className="space-y-1">
                   <Label htmlFor="edit-inv-reorder">Reorder At</Label>
@@ -458,9 +582,19 @@ export function InventoryManager({
                     type="number"
                     step="0.01"
                     min="0"
-                    value={editReorderThreshold}
-                    onChange={(e) => setEditReorderThreshold(e.target.value)}
+                    aria-invalid={Boolean(editForm.formState.errors.reorderThreshold)}
+                    aria-describedby={
+                      editForm.formState.errors.reorderThreshold
+                        ? "edit-inv-reorder-error"
+                        : undefined
+                    }
+                    {...editForm.register("reorderThreshold")}
                   />
+                  {editForm.formState.errors.reorderThreshold && (
+                    <p id="edit-inv-reorder-error" className="text-xs text-destructive">
+                      {editForm.formState.errors.reorderThreshold.message}
+                    </p>
+                  )}
                 </div>
               </div>
             </div>

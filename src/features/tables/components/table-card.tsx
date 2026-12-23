@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import {
   LuDoorClosed,
   LuDoorOpen,
@@ -14,6 +16,10 @@ import {
   openDiningSessionAction,
   updateDiningTableAction,
 } from "@/features/tables/actions/table.actions";
+import {
+  editTableSchema,
+  type EditTableFormValues,
+} from "@/features/tables/schemas/table.schema";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -55,30 +61,42 @@ export function TableCard({
   const [isPending, startTransition] = useTransition();
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
-  const [tableNumber, setTableNumber] = useState(table.tableNumber);
-  const [capacity, setCapacity] = useState(String(table.capacity));
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<EditTableFormValues>({
+    resolver: zodResolver(editTableSchema),
+    defaultValues: {
+      tableNumber: table.tableNumber,
+      capacity: table.capacity,
+    },
+  });
+
+  const isBusy = isPending || isSubmitting;
 
   function handleOpenEdit() {
-    setTableNumber(table.tableNumber);
-    setCapacity(String(table.capacity));
+    reset({
+      tableNumber: table.tableNumber,
+      capacity: table.capacity,
+    });
     setIsEditOpen(true);
   }
 
-  function handleUpdateTable(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    startTransition(async () => {
-      try {
-        await updateDiningTableAction({
-          id: table.id,
-          tableNumber,
-          capacity: Number(capacity),
-        });
-        toast.success("Dining table updated");
-        setIsEditOpen(false);
-      } catch (err) {
-        toast.error(err instanceof Error ? err.message : "Failed to update table");
-      }
-    });
+  async function onUpdateTable(values: EditTableFormValues) {
+    try {
+      await updateDiningTableAction({
+        id: table.id,
+        tableNumber: values.tableNumber,
+        capacity: values.capacity,
+      });
+      toast.success("Dining table updated");
+      setIsEditOpen(false);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to update table");
+    }
   }
 
   function handleDeleteTable() {
@@ -204,19 +222,35 @@ export function TableCard({
               </div>
             </div>
           </DialogHeader>
-          <form onSubmit={handleUpdateTable} className="flex flex-1 flex-col overflow-hidden">
+          <form
+            onSubmit={handleSubmit(onUpdateTable)}
+            className="flex flex-1 flex-col overflow-hidden"
+            noValidate
+          >
             <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
               <div className="space-y-4 rounded-lg border bg-card/50 p-4">
                 <div className="space-y-2">
                   <Label htmlFor={`edit-table-number-${table.id}`}>Table Number</Label>
                   <Input
                     id={`edit-table-number-${table.id}`}
-                    value={tableNumber}
-                    onChange={(event) => setTableNumber(event.target.value)}
                     maxLength={30}
-                    required
-                    disabled={isPending}
+                    disabled={isBusy}
+                    aria-invalid={Boolean(errors.tableNumber)}
+                    aria-describedby={
+                      errors.tableNumber
+                        ? `edit-table-number-error-${table.id}`
+                        : undefined
+                    }
+                    {...register("tableNumber")}
                   />
+                  {errors.tableNumber && (
+                    <p
+                      id={`edit-table-number-error-${table.id}`}
+                      className="text-xs text-destructive"
+                    >
+                      {errors.tableNumber.message}
+                    </p>
+                  )}
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor={`edit-table-capacity-${table.id}`}>Capacity</Label>
@@ -225,11 +259,23 @@ export function TableCard({
                     type="number"
                     min={1}
                     max={50}
-                    value={capacity}
-                    onChange={(event) => setCapacity(event.target.value)}
-                    required
-                    disabled={isPending}
+                    disabled={isBusy}
+                    aria-invalid={Boolean(errors.capacity)}
+                    aria-describedby={
+                      errors.capacity
+                        ? `edit-table-capacity-error-${table.id}`
+                        : undefined
+                    }
+                    {...register("capacity", { valueAsNumber: true })}
                   />
+                  {errors.capacity && (
+                    <p
+                      id={`edit-table-capacity-error-${table.id}`}
+                      className="text-xs text-destructive"
+                    >
+                      {errors.capacity.message}
+                    </p>
+                  )}
                 </div>
               </div>
             </div>
@@ -237,13 +283,13 @@ export function TableCard({
               <Button
                 type="button"
                 variant="outline"
-                disabled={isPending}
+                disabled={isBusy}
                 onClick={() => setIsEditOpen(false)}
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={isPending}>
-                {isPending ? "Saving..." : "Save Changes"}
+              <Button type="submit" disabled={isBusy}>
+                {isSubmitting ? "Saving..." : "Save Changes"}
               </Button>
             </DialogFooter>
           </form>

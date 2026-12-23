@@ -1,6 +1,12 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  checkoutFormSchema,
+  type CheckoutFormValues,
+} from "@/features/menu/schemas/menu.schema";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -143,21 +149,27 @@ export function CustomerMenuClient({
   const [customQty, setCustomQty] = useState<number>(1);
   const [customNotes, setCustomNotes] = useState<string>("");
 
-  // Checkout state
-  const [fulfillmentType, setFulfillmentType] = useState<
-    "PICKUP" | "DELIVERY" | "DINE_IN"
-  >("PICKUP");
-  const [diningSessionId, setDiningSessionId] = useState<string>(
-    openSessions[0]?.id ? String(openSessions[0].id) : "",
-  );
-  const [paymentMethod, setPaymentMethod] = useState<
-    "CASH" | "ONLINE_PLACEHOLDER"
-  >("CASH");
-  const [addressId, setAddressId] = useState<string>(
-    savedAddresses[0]?.id ? String(savedAddresses[0].id) : "",
-  );
-  const [deliveryAddressText, setDeliveryAddressText] = useState<string>("");
-  const [orderNotes, setOrderNotes] = useState<string>("");
+  // Checkout form
+  const {
+    register,
+    control,
+    handleSubmit,
+    watch,
+    formState: { errors },
+  } = useForm<CheckoutFormValues>({
+    resolver: zodResolver(checkoutFormSchema),
+    defaultValues: {
+      fulfillmentType: "PICKUP",
+      paymentMethod: "CASH",
+      addressId: savedAddresses[0]?.id ? String(savedAddresses[0].id) : "",
+      deliveryAddressText: "",
+      diningSessionId: openSessions[0]?.id ? String(openSessions[0].id) : "",
+      notes: "",
+    },
+  });
+
+  const fulfillmentType = watch("fulfillmentType");
+  const addressId = watch("addressId");
 
   const cartSubtotal = useMemo(
     () => cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0),
@@ -246,8 +258,7 @@ export function CustomerMenuClient({
     setCart((prev) => prev.filter((item) => item.key !== key));
   }
 
-  function handleCheckout(e: React.FormEvent) {
-    e.preventDefault();
+  function onCheckoutSubmit(values: CheckoutFormValues) {
     if (!isSignedIn) {
       router.push(ROUTES.AUTH.SIGN_IN);
       return;
@@ -260,19 +271,21 @@ export function CustomerMenuClient({
     startTransition(async () => {
       try {
         const result = await placeCustomerOrderAction({
-          fulfillmentType,
-          paymentMethod,
+          fulfillmentType: values.fulfillmentType,
+          paymentMethod: values.paymentMethod,
           addressId:
-            fulfillmentType === "DELIVERY" && addressId ? Number(addressId) : null,
+            values.fulfillmentType === "DELIVERY" && values.addressId
+              ? Number(values.addressId)
+              : null,
           deliveryAddressText:
-            fulfillmentType === "DELIVERY" && !addressId
-              ? deliveryAddressText
+            values.fulfillmentType === "DELIVERY" && !values.addressId
+              ? values.deliveryAddressText
               : null,
           diningSessionId:
-            fulfillmentType === "DINE_IN" && diningSessionId
-              ? Number(diningSessionId)
+            values.fulfillmentType === "DINE_IN" && values.diningSessionId
+              ? Number(values.diningSessionId)
               : null,
-          notes: orderNotes || null,
+          notes: values.notes || null,
           items: cart.map((item) => ({
             productId: item.productId,
             variantId: item.variantId,
@@ -475,7 +488,11 @@ export function CustomerMenuClient({
             )}
 
             {cart.length > 0 && (
-              <form onSubmit={handleCheckout} className="space-y-3 pt-2">
+              <form
+                onSubmit={handleSubmit(onCheckoutSubmit)}
+                className="space-y-3 pt-2"
+                noValidate
+              >
                 <div className="flex items-center justify-between text-sm font-semibold">
                   <span>Estimated Subtotal</span>
                   <span className="font-mono tabular-nums">
@@ -487,30 +504,36 @@ export function CustomerMenuClient({
                   <Label htmlFor="checkout-fulfillment">
                     Fulfillment <span className="text-destructive" aria-hidden="true">*</span>
                   </Label>
-                  <Select
-                    value={fulfillmentType}
-                    onValueChange={(val) =>
-                      val &&
-                      setFulfillmentType(
-                        val as "PICKUP" | "DELIVERY" | "DINE_IN",
-                      )
-                    }
-                  >
-                    <SelectTrigger id="checkout-fulfillment" className="w-full">
-                      <SelectValue placeholder="Fulfillment">
-                        {fulfillmentType === "PICKUP"
-                          ? "Pickup"
-                          : fulfillmentType === "DELIVERY"
-                            ? "Delivery"
-                            : "Dine-in"}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="PICKUP">Pickup</SelectItem>
-                      <SelectItem value="DELIVERY">Delivery</SelectItem>
-                      <SelectItem value="DINE_IN">Dine-in</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <Controller
+                    control={control}
+                    name="fulfillmentType"
+                    render={({ field }) => (
+                      <Select
+                        value={field.value}
+                        onValueChange={(val) =>
+                          val &&
+                          field.onChange(
+                            val as "PICKUP" | "DELIVERY" | "DINE_IN",
+                          )
+                        }
+                      >
+                        <SelectTrigger id="checkout-fulfillment" className="w-full">
+                          <SelectValue placeholder="Fulfillment">
+                            {field.value === "PICKUP"
+                              ? "Pickup"
+                              : field.value === "DELIVERY"
+                                ? "Delivery"
+                                : "Dine-in"}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="PICKUP">Pickup</SelectItem>
+                          <SelectItem value="DELIVERY">Delivery</SelectItem>
+                          <SelectItem value="DINE_IN">Dine-in</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
                 </div>
 
                 {fulfillmentType === "DINE_IN" && (
@@ -518,31 +541,56 @@ export function CustomerMenuClient({
                     <Label htmlFor="checkout-table">
                       Table <span className="text-destructive" aria-hidden="true">*</span>
                     </Label>
-                    <Select
-                      value={diningSessionId}
-                      onValueChange={(val) => setDiningSessionId(val ?? "")}
-                    >
-                      <SelectTrigger id="checkout-table" className="w-full">
-                        <SelectValue placeholder="Select your table">
-                          {openSessions.find((s) => String(s.id) === diningSessionId)
-                            ? `Table ${openSessions.find((s) => String(s.id) === diningSessionId)!.tableNumber}`
-                            : "Select your table"}
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        {openSessions.length === 0 ? (
-                          <SelectItem value="" disabled>
-                            No open tables — ask staff to open your table
-                          </SelectItem>
-                        ) : (
-                          openSessions.map((s) => (
-                            <SelectItem key={s.id} value={String(s.id)}>
-                              Table {s.tableNumber}
-                            </SelectItem>
-                          ))
-                        )}
-                      </SelectContent>
-                    </Select>
+                    <Controller
+                      control={control}
+                      name="diningSessionId"
+                      render={({ field }) => (
+                        <Select
+                          value={field.value}
+                          onValueChange={(val) => field.onChange(val ?? "")}
+                        >
+                          <SelectTrigger
+                            id="checkout-table"
+                            className="w-full"
+                            aria-invalid={Boolean(errors.diningSessionId)}
+                            aria-describedby={
+                              errors.diningSessionId
+                                ? "checkout-table-error"
+                                : undefined
+                            }
+                          >
+                            <SelectValue placeholder="Select your table">
+                              {openSessions.find(
+                                (s) => String(s.id) === field.value,
+                              )
+                                ? `Table ${openSessions.find((s) => String(s.id) === field.value)!.tableNumber}`
+                                : "Select your table"}
+                            </SelectValue>
+                          </SelectTrigger>
+                          <SelectContent>
+                            {openSessions.length === 0 ? (
+                              <SelectItem value="" disabled>
+                                No open tables — ask staff to open your table
+                              </SelectItem>
+                            ) : (
+                              openSessions.map((s) => (
+                                <SelectItem key={s.id} value={String(s.id)}>
+                                  Table {s.tableNumber}
+                                </SelectItem>
+                              ))
+                            )}
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
+                    {errors.diningSessionId && (
+                      <p
+                        id="checkout-table-error"
+                        className="text-xs text-destructive"
+                      >
+                        {errors.diningSessionId.message}
+                      </p>
+                    )}
                   </div>
                 )}
 
@@ -551,37 +599,45 @@ export function CustomerMenuClient({
                     {savedAddresses.length > 0 && (
                       <div className="space-y-1">
                         <Label htmlFor="checkout-address">Saved Address</Label>
-                        <Select
-                          value={addressId || "__custom__"}
-                          onValueChange={(val) =>
-                            setAddressId(val === "__custom__" ? "" : (val ?? ""))
-                          }
-                        >
-                          <SelectTrigger id="checkout-address" className="w-full">
-                            <SelectValue placeholder="Select address">
-                              {addressId
-                                ? (() => {
-                                    const found = savedAddresses.find(
-                                      (a) => String(a.id) === addressId,
-                                    );
-                                    return found
-                                      ? `${found.label} — ${found.summary}`
-                                      : "Select address";
-                                  })()
-                                : "Enter another address"}
-                            </SelectValue>
-                          </SelectTrigger>
-                          <SelectContent>
-                            {savedAddresses.map((a) => (
-                              <SelectItem key={a.id} value={String(a.id)}>
-                                {a.label} — {a.summary}
-                              </SelectItem>
-                            ))}
-                            <SelectItem value="__custom__">
-                              Enter another address
-                            </SelectItem>
-                          </SelectContent>
-                        </Select>
+                        <Controller
+                          control={control}
+                          name="addressId"
+                          render={({ field }) => (
+                            <Select
+                              value={field.value || "__custom__"}
+                              onValueChange={(val) =>
+                                field.onChange(
+                                  val === "__custom__" ? "" : (val ?? ""),
+                                )
+                              }
+                            >
+                              <SelectTrigger id="checkout-address" className="w-full">
+                                <SelectValue placeholder="Select address">
+                                  {field.value
+                                    ? (() => {
+                                        const found = savedAddresses.find(
+                                          (a) => String(a.id) === field.value,
+                                        );
+                                        return found
+                                          ? `${found.label} — ${found.summary}`
+                                          : "Select address";
+                                      })()
+                                    : "Enter another address"}
+                                </SelectValue>
+                              </SelectTrigger>
+                              <SelectContent>
+                                {savedAddresses.map((a) => (
+                                  <SelectItem key={a.id} value={String(a.id)}>
+                                    {a.label} — {a.summary}
+                                  </SelectItem>
+                                ))}
+                                <SelectItem value="__custom__">
+                                  Enter another address
+                                </SelectItem>
+                              </SelectContent>
+                            </Select>
+                          )}
+                        />
                       </div>
                     )}
                     {!addressId && (
@@ -591,11 +647,23 @@ export function CustomerMenuClient({
                         </Label>
                         <Input
                           id="checkout-address-text"
-                          required
-                          value={deliveryAddressText}
-                          onChange={(e) => setDeliveryAddressText(e.target.value)}
                           placeholder="Street, Barangay, City"
+                          aria-invalid={Boolean(errors.deliveryAddressText)}
+                          aria-describedby={
+                            errors.deliveryAddressText
+                              ? "checkout-address-text-error"
+                              : undefined
+                          }
+                          {...register("deliveryAddressText")}
                         />
+                        {errors.deliveryAddressText && (
+                          <p
+                            id="checkout-address-text-error"
+                            className="text-xs text-destructive"
+                          >
+                            {errors.deliveryAddressText.message}
+                          </p>
+                        )}
                       </div>
                     )}
                   </div>
@@ -605,39 +673,56 @@ export function CustomerMenuClient({
                   <Label htmlFor="checkout-payment">
                     Payment Method <span className="text-destructive" aria-hidden="true">*</span>
                   </Label>
-                  <Select
-                    value={paymentMethod}
-                    onValueChange={(val) =>
-                      val &&
-                      setPaymentMethod(val as "CASH" | "ONLINE_PLACEHOLDER")
-                    }
-                  >
-                    <SelectTrigger id="checkout-payment" className="w-full">
-                      <SelectValue placeholder="Payment Method">
-                        {paymentMethod === "ONLINE_PLACEHOLDER"
-                          ? "Online Payment (Simulated)"
-                          : "Cash on Pickup / Delivery"}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="CASH">
-                        Cash on Pickup / Delivery
-                      </SelectItem>
-                      <SelectItem value="ONLINE_PLACEHOLDER">
-                        Online Payment (Simulated)
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <Controller
+                    control={control}
+                    name="paymentMethod"
+                    render={({ field }) => (
+                      <Select
+                        value={field.value}
+                        onValueChange={(val) =>
+                          val &&
+                          field.onChange(val as "CASH" | "ONLINE_PLACEHOLDER")
+                        }
+                      >
+                        <SelectTrigger id="checkout-payment" className="w-full">
+                          <SelectValue placeholder="Payment Method">
+                            {field.value === "ONLINE_PLACEHOLDER"
+                              ? "Online Payment (Simulated)"
+                              : "Cash on Pickup / Delivery"}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="CASH">
+                            Cash on Pickup / Delivery
+                          </SelectItem>
+                          <SelectItem value="ONLINE_PLACEHOLDER">
+                            Online Payment (Simulated)
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
                 </div>
 
                 <div className="space-y-1.5">
                   <Label htmlFor="checkout-notes">Order Notes</Label>
                   <Input
                     id="checkout-notes"
-                    value={orderNotes}
-                    onChange={(e) => setOrderNotes(e.target.value)}
                     placeholder="Cutlery, gate code, etc."
+                    aria-invalid={Boolean(errors.notes)}
+                    aria-describedby={
+                      errors.notes ? "checkout-notes-error" : undefined
+                    }
+                    {...register("notes")}
                   />
+                  {errors.notes && (
+                    <p
+                      id="checkout-notes-error"
+                      className="text-xs text-destructive"
+                    >
+                      {errors.notes.message}
+                    </p>
+                  )}
                 </div>
 
                 {isSignedIn ? (

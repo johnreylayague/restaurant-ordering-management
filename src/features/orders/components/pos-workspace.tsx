@@ -1,6 +1,12 @@
 "use client";
 
 import { useMemo, useState, useTransition, type ReactNode } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  posFormSchema,
+  type PosFormValues,
+} from "@/features/orders/schemas/order.schema";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -103,18 +109,29 @@ export function PosWorkspace({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [cart, setCart] = useState<PosCartItem[]>([]);
-  const [fulfillmentType, setFulfillmentType] = useState<
-    "PICKUP" | "DINE_IN" | "DELIVERY"
-  >("PICKUP");
-  const [diningSessionId, setDiningSessionId] = useState<string>(
-    openSessions[0]?.id ? String(openSessions[0].id) : "",
-  );
-  const [deliveryAddressText, setDeliveryAddressText] = useState("");
-  const [discountAmount, setDiscountAmount] = useState("0");
-  const [cashTendered, setCashTendered] = useState("");
-  const [notes, setNotes] = useState("");
   const [completedOrder, setCompletedOrder] =
     useState<CompletedPosOrder | null>(null);
+
+  const {
+    register,
+    control,
+    handleSubmit,
+    watch,
+    reset,
+    formState: { errors },
+  } = useForm<PosFormValues>({
+    resolver: zodResolver(posFormSchema),
+    defaultValues: {
+      fulfillmentType: "PICKUP",
+      diningSessionId: openSessions[0]?.id ? String(openSessions[0].id) : "",
+      deliveryAddressText: "",
+      discountAmount: "0",
+      cashTendered: "",
+      notes: "",
+    },
+  });
+
+  const fulfillmentType = watch("fulfillmentType");
 
   const subtotal = useMemo(
     () => cart.reduce((s, i) => s + i.unitPrice * i.quantity, 0),
@@ -151,8 +168,7 @@ export function PosWorkspace({
     );
   }
 
-  function handleSubmitPosOrder(e: React.FormEvent) {
-    e.preventDefault();
+  function onSubmitPosOrder(values: PosFormValues) {
     if (cart.length === 0) {
       toast.error("Add items to the POS ticket first");
       return;
@@ -161,25 +177,31 @@ export function PosWorkspace({
     startTransition(async () => {
       try {
         const result = await placePosOrderAction({
-          fulfillmentType,
+          fulfillmentType: values.fulfillmentType,
           diningSessionId:
-            fulfillmentType === "DINE_IN" && diningSessionId
-              ? Number(diningSessionId)
+            values.fulfillmentType === "DINE_IN" && values.diningSessionId
+              ? Number(values.diningSessionId)
               : null,
           deliveryAddressText:
-            fulfillmentType === "DELIVERY" ? deliveryAddressText : null,
-          discountAmount: Number(discountAmount) || 0,
-          cashTendered: cashTendered ? Number(cashTendered) : null,
-          notes: notes || null,
+            values.fulfillmentType === "DELIVERY"
+              ? values.deliveryAddressText
+              : null,
+          discountAmount: Number(values.discountAmount) || 0,
+          cashTendered: values.cashTendered
+            ? Number(values.cashTendered)
+            : null,
+          notes: values.notes || null,
           items: cart.map((i) => ({
             productId: i.productId,
             addonIds: [],
             quantity: i.quantity,
           })),
         });
-        const parsedDiscount = Number(discountAmount) || 0;
-        const parsedCash = cashTendered ? Number(cashTendered) : null;
-        const trimmedNotes = notes.trim() || null;
+        const parsedDiscount = Number(values.discountAmount) || 0;
+        const parsedCash = values.cashTendered
+          ? Number(values.cashTendered)
+          : null;
+        const trimmedNotes = values.notes.trim() || null;
         const subtotalAmount = cart.reduce(
           (sum, i) => sum + i.unitPrice * i.quantity,
           0,
@@ -197,7 +219,7 @@ export function PosWorkspace({
         const snapshot: CompletedPosOrder = {
           orderNumber: result.orderNumber,
           createdAt,
-          fulfillmentType,
+          fulfillmentType: values.fulfillmentType,
           items: cart.map((i) => ({
             productId: i.productId,
             name: i.name,
@@ -214,9 +236,12 @@ export function PosWorkspace({
         };
         setCompletedOrder(snapshot);
         setCart([]);
-        setCashTendered("");
-        setDiscountAmount("0");
-        setNotes("");
+        reset({
+          ...values,
+          cashTendered: "",
+          discountAmount: "0",
+          notes: "",
+        });
         router.refresh();
       } catch (err) {
         toast.error(err instanceof Error ? err.message : "POS order failed");
@@ -308,7 +333,11 @@ export function PosWorkspace({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmitPosOrder} className="space-y-4">
+          <form
+            onSubmit={handleSubmit(onSubmitPosOrder)}
+            className="space-y-4"
+            noValidate
+          >
             {cart.length === 0 ? (
               <p className="text-sm text-muted-foreground">
                 Tap products on the left to add them to this ticket.
@@ -378,24 +407,32 @@ export function PosWorkspace({
                 <Label htmlFor="pos-fulfillment">
                   Order Type <span className="text-destructive" aria-hidden="true">*</span>
                 </Label>
-                <Select
-                  value={fulfillmentType}
-                  onValueChange={(val) =>
-                    val &&
-                    setFulfillmentType(val as "PICKUP" | "DINE_IN" | "DELIVERY")
-                  }
-                >
-                  <SelectTrigger id="pos-fulfillment" className="w-full">
-                    <SelectValue placeholder="Order Type">
-                      {FULFILLMENT_LABELS[fulfillmentType]}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="PICKUP">Walk-in / Pickup</SelectItem>
-                    <SelectItem value="DINE_IN">Dine-in</SelectItem>
-                    <SelectItem value="DELIVERY">Delivery</SelectItem>
-                  </SelectContent>
-                </Select>
+                <Controller
+                  control={control}
+                  name="fulfillmentType"
+                  render={({ field }) => (
+                    <Select
+                      value={field.value}
+                      onValueChange={(val) =>
+                        val &&
+                        field.onChange(
+                          val as "PICKUP" | "DINE_IN" | "DELIVERY",
+                        )
+                      }
+                    >
+                      <SelectTrigger id="pos-fulfillment" className="w-full">
+                        <SelectValue placeholder="Order Type">
+                          {FULFILLMENT_LABELS[field.value]}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="PICKUP">Walk-in / Pickup</SelectItem>
+                        <SelectItem value="DINE_IN">Dine-in</SelectItem>
+                        <SelectItem value="DELIVERY">Delivery</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
               </div>
 
               {fulfillmentType === "DINE_IN" && (
@@ -403,36 +440,59 @@ export function PosWorkspace({
                   <Label htmlFor="pos-session">
                     Open Table Session <span className="text-destructive" aria-hidden="true">*</span>
                   </Label>
-                  <Select
-                    value={diningSessionId}
-                    onValueChange={(val) => setDiningSessionId(val ?? "")}
-                  >
-                    <SelectTrigger id="pos-session" className="w-full">
-                      <SelectValue placeholder="Select open table session">
-                        {(() => {
-                          const s = openSessions.find(
-                            (item) => String(item.id) === diningSessionId,
-                          );
-                          return s
-                            ? `Table ${s.tableNumber} (${s.guestCount} guests)`
-                            : "Select open table session";
-                        })()}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      {openSessions.length === 0 ? (
-                        <SelectItem value="" disabled>
-                          No open table sessions
-                        </SelectItem>
-                      ) : (
-                        openSessions.map((s) => (
-                          <SelectItem key={s.id} value={String(s.id)}>
-                            Table {s.tableNumber} ({s.guestCount} guests)
-                          </SelectItem>
-                        ))
-                      )}
-                    </SelectContent>
-                  </Select>
+                  <Controller
+                    control={control}
+                    name="diningSessionId"
+                    render={({ field }) => (
+                      <Select
+                        value={field.value}
+                        onValueChange={(val) => field.onChange(val ?? "")}
+                      >
+                        <SelectTrigger
+                          id="pos-session"
+                          className="w-full"
+                          aria-invalid={Boolean(errors.diningSessionId)}
+                          aria-describedby={
+                            errors.diningSessionId
+                              ? "pos-session-error"
+                              : undefined
+                          }
+                        >
+                          <SelectValue placeholder="Select open table session">
+                            {(() => {
+                              const s = openSessions.find(
+                                (item) => String(item.id) === field.value,
+                              );
+                              return s
+                                ? `Table ${s.tableNumber} (${s.guestCount} guests)`
+                                : "Select open table session";
+                            })()}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          {openSessions.length === 0 ? (
+                            <SelectItem value="" disabled>
+                              No open table sessions
+                            </SelectItem>
+                          ) : (
+                            openSessions.map((s) => (
+                              <SelectItem key={s.id} value={String(s.id)}>
+                                Table {s.tableNumber} ({s.guestCount} guests)
+                              </SelectItem>
+                            ))
+                          )}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                  {errors.diningSessionId && (
+                    <p
+                      id="pos-session-error"
+                      className="text-xs text-destructive"
+                    >
+                      {errors.diningSessionId.message}
+                    </p>
+                  )}
                 </div>
               )}
 
@@ -443,11 +503,23 @@ export function PosWorkspace({
                   </Label>
                   <Input
                     id="pos-address"
-                    required
-                    value={deliveryAddressText}
-                    onChange={(e) => setDeliveryAddressText(e.target.value)}
                     placeholder="Street, Barangay, City"
+                    aria-invalid={Boolean(errors.deliveryAddressText)}
+                    aria-describedby={
+                      errors.deliveryAddressText
+                        ? "pos-address-error"
+                        : undefined
+                    }
+                    {...register("deliveryAddressText")}
                   />
+                  {errors.deliveryAddressText && (
+                    <p
+                      id="pos-address-error"
+                      className="text-xs text-destructive"
+                    >
+                      {errors.deliveryAddressText.message}
+                    </p>
+                  )}
                 </div>
               )}
 
@@ -459,9 +531,20 @@ export function PosWorkspace({
                     type="number"
                     min="0"
                     step="0.01"
-                    value={discountAmount}
-                    onChange={(e) => setDiscountAmount(e.target.value)}
+                    aria-invalid={Boolean(errors.discountAmount)}
+                    aria-describedby={
+                      errors.discountAmount ? "pos-discount-error" : undefined
+                    }
+                    {...register("discountAmount")}
                   />
+                  {errors.discountAmount && (
+                    <p
+                      id="pos-discount-error"
+                      className="text-xs text-destructive"
+                    >
+                      {errors.discountAmount.message}
+                    </p>
+                  )}
                 </div>
                 <div className="space-y-1">
                   <Label htmlFor="pos-cash">Cash Tendered</Label>
@@ -470,10 +553,21 @@ export function PosWorkspace({
                     type="number"
                     min="0"
                     step="0.01"
-                    value={cashTendered}
-                    onChange={(e) => setCashTendered(e.target.value)}
                     placeholder="Optional"
+                    aria-invalid={Boolean(errors.cashTendered)}
+                    aria-describedby={
+                      errors.cashTendered ? "pos-cash-error" : undefined
+                    }
+                    {...register("cashTendered")}
                   />
+                  {errors.cashTendered && (
+                    <p
+                      id="pos-cash-error"
+                      className="text-xs text-destructive"
+                    >
+                      {errors.cashTendered.message}
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -481,10 +575,16 @@ export function PosWorkspace({
                 <Label htmlFor="pos-notes">Notes</Label>
                 <Input
                   id="pos-notes"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
                   placeholder="Optional ticket note"
+                  aria-invalid={Boolean(errors.notes)}
+                  aria-describedby={errors.notes ? "pos-notes-error" : undefined}
+                  {...register("notes")}
                 />
+                {errors.notes && (
+                  <p id="pos-notes-error" className="text-xs text-destructive">
+                    {errors.notes.message}
+                  </p>
+                )}
               </div>
 
               <Button

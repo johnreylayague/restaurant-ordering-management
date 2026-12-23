@@ -1,8 +1,10 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Controller, useForm, type Resolver } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import {
   LuTriangleAlert,
   LuArrowLeft,
@@ -36,7 +38,12 @@ import {
   createCmsPageAction,
   updateCmsPageAction,
 } from "@/features/cms/actions/cms-page.actions";
-import { normalizeSlug } from "@/features/cms/schemas/cms-page.schema";
+import {
+  cmsPageInputSchema,
+  normalizeSlug,
+  type CmsPageFormValues,
+  type CmsPageValidatedInput,
+} from "@/features/cms/schemas/cms-page.schema";
 import type { PageHierarchyItem } from "@/features/rbac/utils/page-hierarchy.utils";
 
 export interface CmsPageInitialData {
@@ -69,77 +76,86 @@ export function CmsPageForm({
   parentOptions,
 }: CmsPageFormProps) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
-
-  const [title, setTitle] = useState(initialData?.title ?? "");
-  const [slug, setSlug] = useState(initialData?.slug ?? "");
   const [slugTouched, setSlugTouched] = useState(mode === "edit");
-  const [heading, setHeading] = useState(initialData?.heading ?? "");
-  const [subtitle, setSubtitle] = useState(initialData?.subtitle ?? "");
-  const [body, setBody] = useState(initialData?.body ?? "");
-  const [isActive, setIsActive] = useState(initialData?.isActive ?? false);
-  const [parentIds, setParentIds] = useState<number[]>(
-    initialData?.parentIds ?? [],
-  );
-  const [sortOrder, setSortOrder] = useState(
-    String(initialData?.sortOrder ?? 0),
-  );
   const [formError, setFormError] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
+
+  const {
+    register,
+    control,
+    handleSubmit,
+    setValue,
+    setError,
+    watch,
+    formState: { errors, isSubmitting },
+  } = useForm<CmsPageFormValues, unknown, CmsPageValidatedInput>({
+    resolver: zodResolver(cmsPageInputSchema) as Resolver<
+      CmsPageFormValues,
+      unknown,
+      CmsPageValidatedInput
+    >,
+    defaultValues: {
+      title: initialData?.title ?? "",
+      slug: initialData?.slug ?? "",
+      heading: initialData?.heading ?? "",
+      subtitle: initialData?.subtitle ?? "",
+      body: initialData?.body ?? "",
+      isActive: initialData?.isActive ?? false,
+      parentIds: initialData?.parentIds ?? [],
+      sortOrder: initialData?.sortOrder ?? 0,
+    },
+  });
+
+  const slugValue = watch("slug") ?? "";
+  const titleRegister = register("title");
+  const slugRegister = register("slug");
 
   const isEditingPublishedSlug =
     mode === "edit" &&
     initialData?.isActive === true &&
-    slug.trim() !== initialData.slug;
+    slugValue.trim() !== initialData.slug;
 
-  function handleTitleChange(nextTitle: string) {
-    setTitle(nextTitle);
-    if (!slugTouched) {
-      setSlug(normalizeSlug(nextTitle));
-    }
-  }
-
-  function handleSubmitCmsPage(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function onSubmit(values: CmsPageValidatedInput) {
     setFormError(null);
-    setFieldErrors({});
 
     const payload = {
-      title,
-      slug,
-      heading,
-      subtitle,
-      body,
-      isActive,
-      parentIds,
-      sortOrder: Number.parseInt(sortOrder, 10) || 0,
+      ...values,
+      subtitle: values.subtitle ?? "",
     };
 
-    startTransition(async () => {
-      const result =
-        mode === "create"
-          ? await createCmsPageAction(payload)
-          : await updateCmsPageAction(initialData!.id, payload);
+    const result =
+      mode === "create"
+        ? await createCmsPageAction(payload)
+        : await updateCmsPageAction(initialData!.id, payload);
 
-      if (!result.success) {
-        setFormError(result.error ?? "Failed to save page.");
-        setFieldErrors(result.fieldErrors ?? {});
-        toast.error(result.error ?? "Failed to save page.");
-        return;
+    if (!result.success) {
+      setFormError(result.error ?? "Failed to save page.");
+      if (result.fieldErrors) {
+        for (const [key, messages] of Object.entries(result.fieldErrors)) {
+          const message = messages?.[0];
+          if (message) {
+            setError(key as keyof CmsPageFormValues, {
+              type: "server",
+              message,
+            });
+          }
+        }
       }
-      
-      toast.success(
-        mode === "create"
-          ? "CMS page created successfully."
-          : "CMS page updated successfully.",
-      );
-      router.push("/admin/pages");
-      router.refresh();
-    });
+      toast.error(result.error ?? "Failed to save page.");
+      return;
+    }
+
+    toast.success(
+      mode === "create"
+        ? "CMS page created successfully."
+        : "CMS page updated successfully.",
+    );
+    router.push("/admin/pages");
+    router.refresh();
   }
 
   return (
-    <form onSubmit={handleSubmitCmsPage} className="space-y-6">
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6" noValidate>
+      {/* Header */}
       <div className="flex flex-col gap-3 border-b pb-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
           <Link
@@ -169,30 +185,38 @@ export function CmsPageForm({
             </Link>
           ) : null}
 
-          <Select
-            value={isActive ? "PUBLISHED" : "DRAFT"}
-            onValueChange={(value) => {
-              if (value === "DRAFT" || value === "PUBLISHED") {
-                setIsActive(value === "PUBLISHED");
-              }
-            }}
-          >
-            <SelectTrigger
-              className="w-44"
-              aria-label="Page publication status"
-            >
-              <SelectValue>
-                {isActive ? STATUS_LABELS.PUBLISHED : STATUS_LABELS.DRAFT}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="DRAFT">{STATUS_LABELS.DRAFT}</SelectItem>
-              <SelectItem value="PUBLISHED">{STATUS_LABELS.PUBLISHED}</SelectItem>
-            </SelectContent>
-          </Select>
+          <Controller
+            control={control}
+            name="isActive"
+            render={({ field }) => (
+              <Select
+                value={field.value ? "PUBLISHED" : "DRAFT"}
+                onValueChange={(value) => {
+                  if (value === "DRAFT" || value === "PUBLISHED") {
+                    field.onChange(value === "PUBLISHED");
+                  }
+                }}
+              >
+                <SelectTrigger
+                  className="w-44"
+                  aria-label="Page publication status"
+                >
+                  <SelectValue>
+                    {field.value ? STATUS_LABELS.PUBLISHED : STATUS_LABELS.DRAFT}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="DRAFT">{STATUS_LABELS.DRAFT}</SelectItem>
+                  <SelectItem value="PUBLISHED">
+                    {STATUS_LABELS.PUBLISHED}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            )}
+          />
 
-          <Button type="submit" disabled={isPending}>
-            {isPending ? (
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? (
               <>
                 <LuLoaderCircle
                   className="mr-2 h-4 w-4 animate-spin"
@@ -219,6 +243,7 @@ export function CmsPageForm({
         </div>
       ) : null}
 
+      {/* URL & Navigation */}
       <Card>
         <CardHeader className="border-b bg-muted/20 pb-4">
           <div className="flex items-center gap-3">
@@ -243,14 +268,24 @@ export function CmsPageForm({
               </Label>
               <Input
                 id="cms-title"
-                value={title}
-                onChange={(event) => handleTitleChange(event.target.value)}
                 placeholder="e.g. About Us"
-                required
                 maxLength={120}
+                aria-invalid={Boolean(errors.title)}
+                aria-describedby={errors.title ? "cms-title-error" : undefined}
+                {...titleRegister}
+                onChange={(event) => {
+                  titleRegister.onChange(event);
+                  if (!slugTouched) {
+                    setValue("slug", normalizeSlug(event.target.value), {
+                      shouldDirty: true,
+                    });
+                  }
+                }}
               />
-              {fieldErrors.title?.[0] ? (
-                <p className="text-xs text-destructive">{fieldErrors.title[0]}</p>
+              {errors.title?.message ? (
+                <p id="cms-title-error" className="text-xs text-destructive">
+                  {errors.title.message}
+                </p>
               ) : null}
             </div>
 
@@ -264,27 +299,38 @@ export function CmsPageForm({
                 </span>
                 <Input
                   id="cms-slug"
-                  value={slug}
+                  placeholder="about-us or research/for_researchers/leo"
+                  maxLength={254}
+                  aria-invalid={Boolean(errors.slug)}
+                  aria-describedby={
+                    errors.slug ? "cms-slug-help cms-slug-error" : "cms-slug-help"
+                  }
+                  {...slugRegister}
                   onChange={(event) => {
                     setSlugTouched(true);
-                    setSlug(event.target.value);
+                    slugRegister.onChange(event);
                   }}
-                  onBlur={() => setSlug((prev) => normalizeSlug(prev))}
-                  placeholder="about-us or research/for_researchers/leo"
-                  required
-                  maxLength={254}
+                  onBlur={(event) => {
+                    slugRegister.onBlur(event);
+                    setValue("slug", normalizeSlug(event.target.value), {
+                      shouldValidate: true,
+                      shouldDirty: true,
+                    });
+                  }}
                 />
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p id="cms-slug-help" className="text-xs text-muted-foreground">
                 Public URL:{" "}
                 <code className="font-mono text-foreground">
-                  /{slug || "your-slug"}
+                  /{slugValue || "your-slug"}
                 </code>
                 {" · "}Built-in prefixes like /admin, /api, /menu, /orders, and
                 /staff are reserved.
               </p>
-              {fieldErrors.slug?.[0] ? (
-                <p className="text-xs text-destructive">{fieldErrors.slug[0]}</p>
+              {errors.slug?.message ? (
+                <p id="cms-slug-error" className="text-xs text-destructive">
+                  {errors.slug.message}
+                </p>
               ) : null}
             </div>
           </div>
@@ -301,22 +347,28 @@ export function CmsPageForm({
               <span>
                 Changing the slug of a published page will change its public URL
                 from <code>/{initialData?.slug}</code> to{" "}
-                <code>/{slug}</code>. Existing bookmarks to the old URL
+                <code>/{slugValue}</code>. Existing bookmarks to the old URL
                 will return 404.
               </span>
             </div>
           ) : null}
 
           <div className="grid gap-4 border-t pt-4 sm:grid-cols-2">
-            <PageParentSelect
-              id="cms-parent-page"
-              label="Parent Pages"
-              pages={parentOptions}
-              excludePageId={initialData?.pageId}
-              value={parentIds}
-              onChange={setParentIds}
-              disabled={isPending}
-              error={fieldErrors.parentIds?.[0]}
+            <Controller
+              control={control}
+              name="parentIds"
+              render={({ field }) => (
+                <PageParentSelect
+                  id="cms-parent-page"
+                  label="Parent Pages"
+                  pages={parentOptions}
+                  excludePageId={initialData?.pageId}
+                  value={field.value ?? []}
+                  onChange={field.onChange}
+                  disabled={isSubmitting}
+                  error={errors.parentIds?.message}
+                />
+              )}
             />
             <div className="space-y-1.5">
               <Label htmlFor="cms-sort-order">Navigation Sort Order</Label>
@@ -325,16 +377,24 @@ export function CmsPageForm({
                 type="number"
                 min={0}
                 max={9999}
-                value={sortOrder}
-                onChange={(event) => setSortOrder(event.target.value)}
+                aria-invalid={Boolean(errors.sortOrder)}
+                aria-describedby={
+                  errors.sortOrder
+                    ? "cms-sort-order-help cms-sort-order-error"
+                    : "cms-sort-order-help"
+                }
+                {...register("sortOrder")}
               />
-              <p className="text-xs text-muted-foreground">
+              <p
+                id="cms-sort-order-help"
+                className="text-xs text-muted-foreground"
+              >
                 Published pages appear automatically in the customer header
                 ordered by this number.
               </p>
-              {fieldErrors.sortOrder?.[0] ? (
-                <p className="text-xs text-destructive">
-                  {fieldErrors.sortOrder[0]}
+              {errors.sortOrder?.message ? (
+                <p id="cms-sort-order-error" className="text-xs text-destructive">
+                  {errors.sortOrder.message}
                 </p>
               ) : null}
             </div>
@@ -342,6 +402,7 @@ export function CmsPageForm({
         </CardContent>
       </Card>
 
+      {/* Page Content */}
       <Card>
         <CardHeader className="border-b bg-muted/20 pb-4">
           <div className="flex items-center gap-3">
@@ -364,15 +425,17 @@ export function CmsPageForm({
             </Label>
             <Input
               id="cms-heading"
-              value={heading}
-              onChange={(event) => setHeading(event.target.value)}
               placeholder="e.g. About Our Kitchen"
-              required
               maxLength={160}
+              aria-invalid={Boolean(errors.heading)}
+              aria-describedby={
+                errors.heading ? "cms-heading-error" : undefined
+              }
+              {...register("heading")}
             />
-            {fieldErrors.heading?.[0] ? (
-              <p className="text-xs text-destructive">
-                {fieldErrors.heading[0]}
+            {errors.heading?.message ? (
+              <p id="cms-heading-error" className="text-xs text-destructive">
+                {errors.heading.message}
               </p>
             ) : null}
           </div>
@@ -381,14 +444,17 @@ export function CmsPageForm({
             <Label htmlFor="cms-subtitle">Subtitle (Optional)</Label>
             <Input
               id="cms-subtitle"
-              value={subtitle}
-              onChange={(event) => setSubtitle(event.target.value)}
               placeholder="e.g. Family recipes cooked fresh daily since 1998."
               maxLength={255}
+              aria-invalid={Boolean(errors.subtitle)}
+              aria-describedby={
+                errors.subtitle ? "cms-subtitle-error" : undefined
+              }
+              {...register("subtitle")}
             />
-            {fieldErrors.subtitle?.[0] ? (
-              <p className="text-xs text-destructive">
-                {fieldErrors.subtitle[0]}
+            {errors.subtitle?.message ? (
+              <p id="cms-subtitle-error" className="text-xs text-destructive">
+                {errors.subtitle.message}
               </p>
             ) : null}
           </div>
@@ -399,15 +465,17 @@ export function CmsPageForm({
             </Label>
             <Textarea
               id="cms-body"
-              value={body}
-              onChange={(event) => setBody(event.target.value)}
               placeholder="Write your page content here..."
               rows={10}
-              required
               maxLength={20000}
+              aria-invalid={Boolean(errors.body)}
+              aria-describedby={errors.body ? "cms-body-error" : undefined}
+              {...register("body")}
             />
-            {fieldErrors.body?.[0] ? (
-              <p className="text-xs text-destructive">{fieldErrors.body[0]}</p>
+            {errors.body?.message ? (
+              <p id="cms-body-error" className="text-xs text-destructive">
+                {errors.body.message}
+              </p>
             ) : null}
           </div>
         </CardContent>

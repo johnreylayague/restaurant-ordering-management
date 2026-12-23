@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { Controller, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import {
   LuLayers,
   LuListPlus,
@@ -14,6 +17,13 @@ import {
 } from "react-icons/lu";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
+import {
+  addonGroupSchema,
+  addonSchema,
+  categorySchema,
+  productSchema,
+  variantSchema,
+} from "@/features/menu/schemas/menu.schema";
 import {
   createAddonAction,
   createAddonGroupAction,
@@ -145,6 +155,17 @@ function formatCategorySlug(value: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
+type CategoryFormValues = z.output<typeof categorySchema>;
+type CategoryParsedValues = z.output<typeof categorySchema>;
+type ProductFormValues = z.output<typeof productSchema>;
+type ProductParsedValues = z.output<typeof productSchema>;
+type VariantFormValues = z.output<typeof variantSchema>;
+type VariantParsedValues = z.output<typeof variantSchema>;
+type AddonGroupFormValues = z.output<typeof addonGroupSchema>;
+type AddonGroupParsedValues = z.output<typeof addonGroupSchema>;
+type AddonFormValues = z.output<typeof addonSchema>;
+type AddonParsedValues = z.output<typeof addonSchema>;
+
 export function AdminMenuManager({
   categories,
   products,
@@ -153,33 +174,54 @@ export function AdminMenuManager({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
+  // Category forms
   const [catOpen, setCatOpen] = useState(false);
-  const [catName, setCatName] = useState("");
-  const [catSlug, setCatSlug] = useState("");
-  const [catDesc, setCatDesc] = useState("");
+  const createCategoryForm = useForm<CategoryFormValues, unknown, CategoryParsedValues>({
+    resolver: zodResolver(categorySchema),
+    defaultValues: {
+      name: "",
+      slug: "",
+      description: "",
+      sortOrder: categories.length,
+      isActive: true,
+    },
+  });
 
+  // Product forms
   const [prodOpen, setProdOpen] = useState(false);
-  const [prodCategoryId, setProdCategoryId] = useState(
-    categories[0]?.id ? String(categories[0].id) : "",
-  );
-  const [prodName, setProdName] = useState("");
-  const [prodSlug, setProdSlug] = useState("");
-  const [prodDesc, setProdDesc] = useState("");
-  const [prodPrice, setProdPrice] = useState("0");
-  const [prodPrep, setProdPrep] = useState("15");
+  const createProductForm = useForm<ProductFormValues, unknown, ProductParsedValues>({
+    resolver: zodResolver(productSchema),
+    defaultValues: {
+      categoryId: categories[0]?.id ?? 0,
+      name: "",
+      slug: "",
+      description: "",
+      basePrice: 0,
+      prepTimeMinutes: 15,
+      isAvailable: true,
+      isFeatured: false,
+      uploadedImages: [],
+    },
+  });
   const [prodPendingImages, setProdPendingImages] = useState<PendingMenuImage[]>([]);
   const [prodPrimary, setProdPrimary] = useState<PrimaryImageSelection>(null);
   const [prodUploadStatus, setProdUploadStatus] = useState<string | null>(null);
 
   const [editingProduct, setEditingProduct] = useState<AdminProduct | null>(null);
-  const [editCategoryId, setEditCategoryId] = useState("");
-  const [editName, setEditName] = useState("");
-  const [editSlug, setEditSlug] = useState("");
-  const [editDesc, setEditDesc] = useState("");
-  const [editPrice, setEditPrice] = useState("0");
-  const [editPrep, setEditPrep] = useState("15");
-  const [editIsAvailable, setEditIsAvailable] = useState(true);
-  const [editIsFeatured, setEditIsFeatured] = useState(false);
+  const editProductForm = useForm<ProductFormValues, unknown, ProductParsedValues>({
+    resolver: zodResolver(productSchema),
+    defaultValues: {
+      categoryId: categories[0]?.id ?? 0,
+      name: "",
+      slug: "",
+      description: "",
+      basePrice: 0,
+      prepTimeMinutes: 15,
+      isAvailable: true,
+      isFeatured: false,
+      uploadedImages: [],
+    },
+  });
   const [editSavedImages, setEditSavedImages] = useState<SavedMenuImage[]>([]);
   const [editRemovedImageIds, setEditRemovedImageIds] = useState<number[]>([]);
   const [editPendingImages, setEditPendingImages] = useState<PendingMenuImage[]>([]);
@@ -245,14 +287,17 @@ export function AdminMenuManager({
   function openEditProductDialog(product: AdminProduct) {
     revokePendingImageUrls(editPendingImages);
     setEditingProduct(product);
-    setEditCategoryId(String(product.category.id));
-    setEditName(product.name);
-    setEditSlug(product.slug);
-    setEditDesc(product.description ?? "");
-    setEditPrice(String(product.basePrice));
-    setEditPrep(String(product.prepTimeMinutes));
-    setEditIsAvailable(product.isAvailable);
-    setEditIsFeatured(product.isFeatured);
+    editProductForm.reset({
+      categoryId: product.category.id,
+      name: product.name,
+      slug: product.slug,
+      description: product.description ?? "",
+      basePrice: product.basePrice,
+      prepTimeMinutes: product.prepTimeMinutes,
+      isAvailable: product.isAvailable,
+      isFeatured: product.isFeatured,
+      uploadedImages: [],
+    });
     setEditSavedImages(product.images);
     setEditRemovedImageIds([]);
     setEditPendingImages([]);
@@ -324,49 +369,92 @@ export function AdminMenuManager({
     });
   }
 
+  // Variant form
   const [varOpen, setVarOpen] = useState(false);
-  const [varProductId, setVarProductId] = useState(
-    products[0]?.id ? String(products[0].id) : "",
-  );
-  const [varName, setVarName] = useState("");
-  const [varPriceDelta, setVarPriceDelta] = useState("0");
+  const createVariantForm = useForm<VariantFormValues, unknown, VariantParsedValues>({
+    resolver: zodResolver(variantSchema),
+    defaultValues: {
+      productId: products[0]?.id ?? 0,
+      name: "",
+      priceDelta: 0,
+      isAvailable: true,
+      sortOrder: 0,
+    },
+  });
 
+  // Add-on group form
   const [groupOpen, setGroupOpen] = useState(false);
-  const [groupName, setGroupName] = useState("");
-  const [groupMin, setGroupMin] = useState("0");
-  const [groupMax, setGroupMax] = useState("3");
+  const createAddonGroupForm = useForm<
+    AddonGroupFormValues,
+    unknown,
+    AddonGroupParsedValues
+  >({
+    resolver: zodResolver(addonGroupSchema),
+    defaultValues: {
+      name: "",
+      minSelect: 0,
+      maxSelect: 3,
+      isRequired: false,
+    },
+  });
 
+  // Add-on form
   const [addonOpen, setAddonOpen] = useState(false);
-  const [addonGroupId, setAddonGroupId] = useState(
-    addonGroups[0]?.id ? String(addonGroups[0].id) : "",
-  );
-  const [addonName, setAddonName] = useState("");
-  const [addonPrice, setAddonPrice] = useState("0");
+  const createAddonForm = useForm<AddonFormValues, unknown, AddonParsedValues>({
+    resolver: zodResolver(addonSchema),
+    defaultValues: {
+      addonGroupId: addonGroups[0]?.id ?? 0,
+      name: "",
+      price: 0,
+      isAvailable: true,
+      sortOrder: 0,
+    },
+  });
 
   // Delete confirmation state
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
 
   // Edit category state
   const [editingCategory, setEditingCategory] = useState<AdminCategory | null>(null);
-  const [editCatName, setEditCatName] = useState("");
-  const [editCatSlug, setEditCatSlug] = useState("");
-  const [editCatDesc, setEditCatDesc] = useState("");
-  const [editCatSortOrder, setEditCatSortOrder] = useState("0");
-  const [editCatIsActive, setEditCatIsActive] = useState(true);
+  const editCategoryForm = useForm<CategoryFormValues, unknown, CategoryParsedValues>({
+    resolver: zodResolver(categorySchema),
+    defaultValues: {
+      name: "",
+      slug: "",
+      description: "",
+      sortOrder: 0,
+      isActive: true,
+    },
+  });
 
   // Edit variant state
   const [editingVariant, setEditingVariant] = useState<AdminVariantRow | null>(null);
-  const [editVarProductId, setEditVarProductId] = useState("");
-  const [editVarName, setEditVarName] = useState("");
-  const [editVarPriceDelta, setEditVarPriceDelta] = useState("0");
-  const [editVarIsAvailable, setEditVarIsAvailable] = useState(true);
+  const editVariantForm = useForm<VariantFormValues, unknown, VariantParsedValues>({
+    resolver: zodResolver(variantSchema),
+    defaultValues: {
+      productId: products[0]?.id ?? 0,
+      name: "",
+      priceDelta: 0,
+      isAvailable: true,
+      sortOrder: 0,
+    },
+  });
 
   // Edit add-on group state
   const [editingAddonGroup, setEditingAddonGroup] = useState<AdminAddonGroup | null>(null);
-  const [editGroupName, setEditGroupName] = useState("");
-  const [editGroupMin, setEditGroupMin] = useState("0");
-  const [editGroupMax, setEditGroupMax] = useState("1");
-  const [editGroupRequired, setEditGroupRequired] = useState(false);
+  const editAddonGroupForm = useForm<
+    AddonGroupFormValues,
+    unknown,
+    AddonGroupParsedValues
+  >({
+    resolver: zodResolver(addonGroupSchema),
+    defaultValues: {
+      name: "",
+      minSelect: 0,
+      maxSelect: 1,
+      isRequired: false,
+    },
+  });
 
   // Edit add-on state
   const [editingAddon, setEditingAddon] = useState<{
@@ -376,10 +464,16 @@ export function AdminMenuManager({
     price: number;
     isAvailable: boolean;
   } | null>(null);
-  const [editAddonGroupId, setEditAddonGroupId] = useState("");
-  const [editAddonName, setEditAddonName] = useState("");
-  const [editAddonPrice, setEditAddonPrice] = useState("0");
-  const [editAddonIsAvailable, setEditAddonIsAvailable] = useState(true);
+  const editAddonForm = useForm<AddonFormValues, unknown, AddonParsedValues>({
+    resolver: zodResolver(addonSchema),
+    defaultValues: {
+      addonGroupId: addonGroups[0]?.id ?? 0,
+      name: "",
+      price: 0,
+      isAvailable: true,
+      sortOrder: 0,
+    },
+  });
 
   const allVariants: AdminVariantRow[] = products.flatMap((p) =>
     p.variants.map((v) => ({
@@ -394,25 +488,26 @@ export function AdminMenuManager({
 
   function openEditCategoryDialog(cat: AdminCategory) {
     setEditingCategory(cat);
-    setEditCatName(cat.name);
-    setEditCatSlug(cat.slug);
-    setEditCatDesc(cat.description ?? "");
-    setEditCatSortOrder(String(cat.sortOrder));
-    setEditCatIsActive(cat.isActive);
+    editCategoryForm.reset({
+      name: cat.name,
+      slug: cat.slug,
+      description: cat.description ?? "",
+      sortOrder: cat.sortOrder,
+      isActive: cat.isActive,
+    });
   }
 
-  function handleUpdateCategory(e: React.FormEvent) {
-    e.preventDefault();
+  function handleUpdateCategory(values: CategoryParsedValues) {
     if (!editingCategory) return;
     startTransition(async () => {
       try {
         await updateCategoryAction({
           id: editingCategory.id,
-          name: editCatName,
-          slug: editCatSlug || formatCategorySlug(editCatName),
-          description: editCatDesc.trim() || null,
-          sortOrder: Number(editCatSortOrder),
-          isActive: editCatIsActive,
+          name: values.name,
+          slug: values.slug || formatCategorySlug(values.name),
+          description: values.description?.trim() || null,
+          sortOrder: values.sortOrder,
+          isActive: values.isActive,
         });
         toast.success("Category updated");
         setEditingCategory(null);
@@ -425,23 +520,25 @@ export function AdminMenuManager({
 
   function openEditVariantDialog(v: AdminVariantRow) {
     setEditingVariant(v);
-    setEditVarProductId(String(v.productId));
-    setEditVarName(v.name);
-    setEditVarPriceDelta(String(v.priceDelta));
-    setEditVarIsAvailable(v.isAvailable);
+    editVariantForm.reset({
+      productId: v.productId,
+      name: v.name,
+      priceDelta: v.priceDelta,
+      isAvailable: v.isAvailable,
+      sortOrder: 0,
+    });
   }
 
-  function handleUpdateVariant(e: React.FormEvent) {
-    e.preventDefault();
+  function handleUpdateVariant(values: VariantParsedValues) {
     if (!editingVariant) return;
     startTransition(async () => {
       try {
         await updateVariantAction({
           id: editingVariant.id,
-          productId: Number(editVarProductId),
-          name: editVarName,
-          priceDelta: Number(editVarPriceDelta),
-          isAvailable: editVarIsAvailable,
+          productId: values.productId,
+          name: values.name,
+          priceDelta: values.priceDelta,
+          isAvailable: values.isAvailable,
           sortOrder: 0,
         });
         toast.success("Variant updated");
@@ -455,23 +552,24 @@ export function AdminMenuManager({
 
   function openEditAddonGroupDialog(group: AdminAddonGroup) {
     setEditingAddonGroup(group);
-    setEditGroupName(group.name);
-    setEditGroupMin(String(group.minSelect));
-    setEditGroupMax(String(group.maxSelect));
-    setEditGroupRequired(group.isRequired);
+    editAddonGroupForm.reset({
+      name: group.name,
+      minSelect: group.minSelect,
+      maxSelect: group.maxSelect,
+      isRequired: group.isRequired,
+    });
   }
 
-  function handleUpdateAddonGroup(e: React.FormEvent) {
-    e.preventDefault();
+  function handleUpdateAddonGroup(values: AddonGroupParsedValues) {
     if (!editingAddonGroup) return;
     startTransition(async () => {
       try {
         await updateAddonGroupAction({
           id: editingAddonGroup.id,
-          name: editGroupName,
-          minSelect: Number(editGroupMin),
-          maxSelect: Number(editGroupMax),
-          isRequired: editGroupRequired,
+          name: values.name,
+          minSelect: values.minSelect,
+          maxSelect: values.maxSelect,
+          isRequired: values.isRequired,
         });
         toast.success("Add-on group updated");
         setEditingAddonGroup(null);
@@ -487,23 +585,25 @@ export function AdminMenuManager({
     addon: { id: number; name: string; price: number; isAvailable: boolean },
   ) {
     setEditingAddon({ ...addon, addonGroupId: groupId });
-    setEditAddonGroupId(String(groupId));
-    setEditAddonName(addon.name);
-    setEditAddonPrice(String(addon.price));
-    setEditAddonIsAvailable(addon.isAvailable);
+    editAddonForm.reset({
+      addonGroupId: groupId,
+      name: addon.name,
+      price: addon.price,
+      isAvailable: addon.isAvailable,
+      sortOrder: 0,
+    });
   }
 
-  function handleUpdateAddon(e: React.FormEvent) {
-    e.preventDefault();
+  function handleUpdateAddon(values: AddonParsedValues) {
     if (!editingAddon) return;
     startTransition(async () => {
       try {
         await updateAddonAction({
           id: editingAddon.id,
-          addonGroupId: Number(editAddonGroupId),
-          name: editAddonName,
-          price: Number(editAddonPrice),
-          isAvailable: editAddonIsAvailable,
+          addonGroupId: values.addonGroupId,
+          name: values.name,
+          price: values.price,
+          isAvailable: values.isAvailable,
           sortOrder: 0,
         });
         toast.success("Add-on updated");
@@ -543,21 +643,24 @@ export function AdminMenuManager({
     });
   }
 
-  function handleCreateCategory(e: React.FormEvent) {
-    e.preventDefault();
+  function handleCreateCategory(values: CategoryParsedValues) {
     startTransition(async () => {
       try {
         await createCategoryAction({
-          name: catName,
-          slug: catSlug || formatCategorySlug(catName),
-          description: catDesc || null,
+          name: values.name,
+          slug: values.slug || formatCategorySlug(values.name),
+          description: values.description?.trim() || null,
           sortOrder: categories.length,
           isActive: true,
         });
         toast.success("Category created");
-        setCatName("");
-        setCatSlug("");
-        setCatDesc("");
+        createCategoryForm.reset({
+          name: "",
+          slug: "",
+          description: "",
+          sortOrder: categories.length + 1,
+          isActive: true,
+        });
         setCatOpen(false);
         router.refresh();
       } catch (err) {
@@ -566,8 +669,7 @@ export function AdminMenuManager({
     });
   }
 
-  function handleCreateProduct(e: React.FormEvent) {
-    e.preventDefault();
+  function handleCreateProduct(values: ProductParsedValues) {
     startTransition(async () => {
       try {
         let uploadedImages: {
@@ -595,22 +697,28 @@ export function AdminMenuManager({
 
         setProdUploadStatus("Saving product...");
         await createProductAction({
-          categoryId: Number(prodCategoryId || categories[0]?.id || 0),
-          name: prodName,
-          slug: prodSlug || formatCategorySlug(prodName),
-          description: prodDesc.trim() || null,
-          basePrice: Number(prodPrice),
-          prepTimeMinutes: Number(prodPrep),
+          categoryId: values.categoryId,
+          name: values.name,
+          slug: values.slug || formatCategorySlug(values.name),
+          description: values.description?.trim() || null,
+          basePrice: values.basePrice,
+          prepTimeMinutes: values.prepTimeMinutes,
           isAvailable: true,
           isFeatured: false,
           uploadedImages,
         });
         toast.success("Product created");
-        setProdName("");
-        setProdSlug("");
-        setProdDesc("");
-        setProdPrice("0");
-        setProdPrep("15");
+        createProductForm.reset({
+          categoryId: categories[0]?.id ?? 0,
+          name: "",
+          slug: "",
+          description: "",
+          basePrice: 0,
+          prepTimeMinutes: 15,
+          isAvailable: true,
+          isFeatured: false,
+          uploadedImages: [],
+        });
         resetCreateProductImages();
         setProdOpen(false);
         router.refresh();
@@ -622,8 +730,7 @@ export function AdminMenuManager({
     });
   }
 
-  function handleUpdateProduct(e: React.FormEvent) {
-    e.preventDefault();
+  function handleUpdateProduct(values: ProductParsedValues) {
     if (!editingProduct) return;
 
     startTransition(async () => {
@@ -655,14 +762,14 @@ export function AdminMenuManager({
         setEditUploadStatus("Saving changes...");
         await updateProductAction({
           productId: editingProduct.id,
-          categoryId: Number(editCategoryId || editingProduct.category.id),
-          name: editName,
-          slug: editSlug || formatCategorySlug(editName),
-          description: editDesc.trim() || null,
-          basePrice: Number(editPrice),
-          prepTimeMinutes: Number(editPrep),
-          isAvailable: editIsAvailable,
-          isFeatured: editIsFeatured,
+          categoryId: values.categoryId,
+          name: values.name,
+          slug: values.slug || formatCategorySlug(values.name),
+          description: values.description?.trim() || null,
+          basePrice: values.basePrice,
+          prepTimeMinutes: values.prepTimeMinutes,
+          isAvailable: values.isAvailable,
+          isFeatured: values.isFeatured,
           uploadedImages,
           removedImageIds: editRemovedImageIds,
           primaryImageId,
@@ -678,20 +785,24 @@ export function AdminMenuManager({
     });
   }
 
-  function handleCreateVariant(e: React.FormEvent) {
-    e.preventDefault();
+  function handleCreateVariant(values: VariantParsedValues) {
     startTransition(async () => {
       try {
         await createVariantAction({
-          productId: Number(varProductId || products[0]?.id || 0),
-          name: varName,
-          priceDelta: Number(varPriceDelta),
+          productId: values.productId,
+          name: values.name,
+          priceDelta: values.priceDelta,
           isAvailable: true,
           sortOrder: 0,
         });
         toast.success("Variant created");
-        setVarName("");
-        setVarPriceDelta("0");
+        createVariantForm.reset({
+          productId: products[0]?.id ?? 0,
+          name: "",
+          priceDelta: 0,
+          isAvailable: true,
+          sortOrder: 0,
+        });
         setVarOpen(false);
         router.refresh();
       } catch (err) {
@@ -700,18 +811,22 @@ export function AdminMenuManager({
     });
   }
 
-  function handleCreateAddonGroup(e: React.FormEvent) {
-    e.preventDefault();
+  function handleCreateAddonGroup(values: AddonGroupParsedValues) {
     startTransition(async () => {
       try {
         await createAddonGroupAction({
-          name: groupName,
-          minSelect: Number(groupMin),
-          maxSelect: Number(groupMax),
-          isRequired: Number(groupMin) > 0,
+          name: values.name,
+          minSelect: values.minSelect,
+          maxSelect: values.maxSelect,
+          isRequired: values.minSelect > 0,
         });
         toast.success("Add-on group created");
-        setGroupName("");
+        createAddonGroupForm.reset({
+          name: "",
+          minSelect: 0,
+          maxSelect: 3,
+          isRequired: false,
+        });
         setGroupOpen(false);
         router.refresh();
       } catch (err) {
@@ -720,20 +835,24 @@ export function AdminMenuManager({
     });
   }
 
-  function handleCreateAddon(e: React.FormEvent) {
-    e.preventDefault();
+  function handleCreateAddon(values: AddonParsedValues) {
     startTransition(async () => {
       try {
         await createAddonAction({
-          addonGroupId: Number(addonGroupId || addonGroups[0]?.id || 0),
-          name: addonName,
-          price: Number(addonPrice),
+          addonGroupId: values.addonGroupId,
+          name: values.name,
+          price: values.price,
           isAvailable: true,
           sortOrder: 0,
         });
         toast.success("Add-on created");
-        setAddonName("");
-        setAddonPrice("0");
+        createAddonForm.reset({
+          addonGroupId: addonGroups[0]?.id ?? 0,
+          name: "",
+          price: 0,
+          isAvailable: true,
+          sortOrder: 0,
+        });
         setAddonOpen(false);
         router.refresh();
       } catch (err) {
@@ -777,21 +896,39 @@ export function AdminMenuManager({
               <DialogTitle>Create Category</DialogTitle>
               <DialogDescription>Add a menu category for organizing dishes.</DialogDescription>
             </DialogHeader>
-            <form onSubmit={handleCreateCategory} className="space-y-4">
+            <form
+              onSubmit={createCategoryForm.handleSubmit(handleCreateCategory)}
+              className="space-y-4"
+              noValidate
+            >
               <div className="space-y-1.5">
                 <Label htmlFor="cat-name">
                   Name <span className="text-destructive" aria-hidden="true">*</span>
                 </Label>
                 <Input
                   id="cat-name"
-                  required
-                  value={catName}
-                  onChange={(e) => {
-                    setCatName(e.target.value);
-                    setCatSlug(formatCategorySlug(e.target.value));
-                  }}
                   placeholder="e.g., Silog Meals"
+                  aria-invalid={Boolean(createCategoryForm.formState.errors.name)}
+                  aria-describedby={
+                    createCategoryForm.formState.errors.name
+                      ? "cat-name-error"
+                      : undefined
+                  }
+                  {...createCategoryForm.register("name", {
+                    onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+                      createCategoryForm.setValue(
+                        "slug",
+                        formatCategorySlug(e.target.value),
+                        { shouldValidate: false },
+                      );
+                    },
+                  })}
                 />
+                {createCategoryForm.formState.errors.name && (
+                  <p id="cat-name-error" className="text-xs text-destructive">
+                    {createCategoryForm.formState.errors.name.message}
+                  </p>
+                )}
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="cat-slug">
@@ -799,20 +936,41 @@ export function AdminMenuManager({
                 </Label>
                 <Input
                   id="cat-slug"
-                  required
-                  value={catSlug}
-                  onChange={(e) => setCatSlug(e.target.value)}
                   placeholder="silog-meals"
+                  aria-invalid={Boolean(createCategoryForm.formState.errors.slug)}
+                  aria-describedby={
+                    createCategoryForm.formState.errors.slug
+                      ? "cat-slug-error"
+                      : undefined
+                  }
+                  {...createCategoryForm.register("slug")}
                 />
+                {createCategoryForm.formState.errors.slug && (
+                  <p id="cat-slug-error" className="text-xs text-destructive">
+                    {createCategoryForm.formState.errors.slug.message}
+                  </p>
+                )}
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="cat-desc">Description</Label>
                 <Input
                   id="cat-desc"
-                  value={catDesc}
-                  onChange={(e) => setCatDesc(e.target.value)}
                   placeholder="Optional short description"
+                  aria-invalid={Boolean(
+                    createCategoryForm.formState.errors.description,
+                  )}
+                  aria-describedby={
+                    createCategoryForm.formState.errors.description
+                      ? "cat-desc-error"
+                      : undefined
+                  }
+                  {...createCategoryForm.register("description")}
                 />
+                {createCategoryForm.formState.errors.description && (
+                  <p id="cat-desc-error" className="text-xs text-destructive">
+                    {createCategoryForm.formState.errors.description.message}
+                  </p>
+                )}
               </div>
               <DialogFooter>
                 <Button type="submit" disabled={isPending}>
@@ -843,8 +1001,9 @@ export function AdminMenuManager({
               </div>
             </DialogHeader>
             <form
-              onSubmit={handleCreateProduct}
+              onSubmit={createProductForm.handleSubmit(handleCreateProduct)}
               className="flex min-h-0 flex-1 flex-col"
+              noValidate
             >
               <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
                 <div className="space-y-4 rounded-lg border bg-card/50 p-4">
@@ -852,31 +1011,54 @@ export function AdminMenuManager({
                     <Label htmlFor="prod-cat">
                       Category <span className="text-destructive" aria-hidden="true">*</span>
                     </Label>
-                    <Select
-                      value={
-                        prodCategoryId ||
-                        (categories[0]?.id ? String(categories[0].id) : "")
-                      }
-                      onValueChange={(val) => val && setProdCategoryId(val)}
-                    >
-                      <SelectTrigger id="prod-cat" className="w-full">
-                        <SelectValue placeholder="Select category">
-                          {categories.find(
-                            (c) =>
-                              String(c.id) ===
-                              (prodCategoryId ||
-                                (categories[0]?.id ? String(categories[0].id) : "")),
-                          )?.name ?? "Select category"}
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent className="max-h-72">
-                        {categories.map((c) => (
-                          <SelectItem key={c.id} value={String(c.id)}>
-                            {c.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <Controller
+                      control={createProductForm.control}
+                      name="categoryId"
+                      render={({ field }) => (
+                        <Select
+                          value={
+                            field.value
+                              ? String(field.value)
+                              : categories[0]?.id
+                                ? String(categories[0].id)
+                                : ""
+                          }
+                          onValueChange={(val) => val && field.onChange(Number(val))}
+                        >
+                          <SelectTrigger
+                            id="prod-cat"
+                            className="w-full"
+                            aria-invalid={Boolean(
+                              createProductForm.formState.errors.categoryId,
+                            )}
+                            aria-describedby={
+                              createProductForm.formState.errors.categoryId
+                                ? "prod-cat-error"
+                                : undefined
+                            }
+                          >
+                            <SelectValue placeholder="Select category">
+                              {categories.find(
+                                (c) =>
+                                  c.id === (field.value || categories[0]?.id || 0),
+                              )?.name ?? "Select category"}
+                            </SelectValue>
+                          </SelectTrigger>
+                          <SelectContent className="max-h-72">
+                            {categories.map((c) => (
+                              <SelectItem key={c.id} value={String(c.id)}>
+                                {c.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
+                    {createProductForm.formState.errors.categoryId && (
+                      <p id="prod-cat-error" className="text-xs text-destructive">
+                        {createProductForm.formState.errors.categoryId.message}
+                      </p>
+                    )}
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="prod-name">
@@ -884,14 +1066,28 @@ export function AdminMenuManager({
                     </Label>
                     <Input
                       id="prod-name"
-                      required
-                      value={prodName}
-                      onChange={(e) => {
-                        setProdName(e.target.value);
-                        setProdSlug(formatCategorySlug(e.target.value));
-                      }}
                       placeholder="Pork Sisig"
+                      aria-invalid={Boolean(createProductForm.formState.errors.name)}
+                      aria-describedby={
+                        createProductForm.formState.errors.name
+                          ? "prod-name-error"
+                          : undefined
+                      }
+                      {...createProductForm.register("name", {
+                        onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+                          createProductForm.setValue(
+                            "slug",
+                            formatCategorySlug(e.target.value),
+                            { shouldValidate: false },
+                          );
+                        },
+                      })}
                     />
+                    {createProductForm.formState.errors.name && (
+                      <p id="prod-name-error" className="text-xs text-destructive">
+                        {createProductForm.formState.errors.name.message}
+                      </p>
+                    )}
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="prod-slug">
@@ -899,20 +1095,41 @@ export function AdminMenuManager({
                     </Label>
                     <Input
                       id="prod-slug"
-                      required
-                      value={prodSlug}
-                      onChange={(e) => setProdSlug(e.target.value)}
+                      aria-invalid={Boolean(createProductForm.formState.errors.slug)}
+                      aria-describedby={
+                        createProductForm.formState.errors.slug
+                          ? "prod-slug-error"
+                          : undefined
+                      }
+                      {...createProductForm.register("slug")}
                     />
+                    {createProductForm.formState.errors.slug && (
+                      <p id="prod-slug-error" className="text-xs text-destructive">
+                        {createProductForm.formState.errors.slug.message}
+                      </p>
+                    )}
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="prod-desc">Description</Label>
                     <Textarea
                       id="prod-desc"
                       rows={3}
-                      value={prodDesc}
-                      onChange={(e) => setProdDesc(e.target.value)}
                       placeholder="Short description of ingredients or serving style"
+                      aria-invalid={Boolean(
+                        createProductForm.formState.errors.description,
+                      )}
+                      aria-describedby={
+                        createProductForm.formState.errors.description
+                          ? "prod-desc-error"
+                          : undefined
+                      }
+                      {...createProductForm.register("description")}
                     />
+                    {createProductForm.formState.errors.description && (
+                      <p id="prod-desc-error" className="text-xs text-destructive">
+                        {createProductForm.formState.errors.description.message}
+                      </p>
+                    )}
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1.5">
@@ -924,10 +1141,21 @@ export function AdminMenuManager({
                         type="number"
                         step="0.01"
                         min="0"
-                        required
-                        value={prodPrice}
-                        onChange={(e) => setProdPrice(e.target.value)}
+                        aria-invalid={Boolean(
+                          createProductForm.formState.errors.basePrice,
+                        )}
+                        aria-describedby={
+                          createProductForm.formState.errors.basePrice
+                            ? "prod-price-error"
+                            : undefined
+                        }
+                        {...createProductForm.register("basePrice")}
                       />
+                      {createProductForm.formState.errors.basePrice && (
+                        <p id="prod-price-error" className="text-xs text-destructive">
+                          {createProductForm.formState.errors.basePrice.message}
+                        </p>
+                      )}
                     </div>
                     <div className="space-y-1.5">
                       <Label htmlFor="prod-prep">
@@ -938,10 +1166,21 @@ export function AdminMenuManager({
                         type="number"
                         min="1"
                         max="240"
-                        required
-                        value={prodPrep}
-                        onChange={(e) => setProdPrep(e.target.value)}
+                        aria-invalid={Boolean(
+                          createProductForm.formState.errors.prepTimeMinutes,
+                        )}
+                        aria-describedby={
+                          createProductForm.formState.errors.prepTimeMinutes
+                            ? "prod-prep-error"
+                            : undefined
+                        }
+                        {...createProductForm.register("prepTimeMinutes")}
                       />
+                      {createProductForm.formState.errors.prepTimeMinutes && (
+                        <p id="prod-prep-error" className="text-xs text-destructive">
+                          {createProductForm.formState.errors.prepTimeMinutes.message}
+                        </p>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -988,36 +1227,63 @@ export function AdminMenuManager({
               <DialogTitle>Create Product Variant</DialogTitle>
               <DialogDescription>Add a size or style option to an existing product.</DialogDescription>
             </DialogHeader>
-            <form onSubmit={handleCreateVariant} className="space-y-4">
+            <form
+              onSubmit={createVariantForm.handleSubmit(handleCreateVariant)}
+              className="space-y-4"
+              noValidate
+            >
               <div className="space-y-1.5">
                 <Label htmlFor="var-prod">
                   Product <span className="text-destructive" aria-hidden="true">*</span>
                 </Label>
-                <Select
-                  value={
-                    varProductId ||
-                    (products[0]?.id ? String(products[0].id) : "")
-                  }
-                  onValueChange={(val) => val && setVarProductId(val)}
-                >
-                  <SelectTrigger id="var-prod" className="w-full">
-                    <SelectValue placeholder="Select product">
-                      {products.find(
-                        (p) =>
-                          String(p.id) ===
-                          (varProductId ||
-                            (products[0]?.id ? String(products[0].id) : "")),
-                      )?.name ?? "Select product"}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {products.map((p) => (
-                      <SelectItem key={p.id} value={String(p.id)}>
-                        {p.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Controller
+                  control={createVariantForm.control}
+                  name="productId"
+                  render={({ field }) => (
+                    <Select
+                      value={
+                        field.value
+                          ? String(field.value)
+                          : products[0]?.id
+                            ? String(products[0].id)
+                            : ""
+                      }
+                      onValueChange={(val) => val && field.onChange(Number(val))}
+                    >
+                      <SelectTrigger
+                        id="var-prod"
+                        className="w-full"
+                        aria-invalid={Boolean(
+                          createVariantForm.formState.errors.productId,
+                        )}
+                        aria-describedby={
+                          createVariantForm.formState.errors.productId
+                            ? "var-prod-error"
+                            : undefined
+                        }
+                      >
+                        <SelectValue placeholder="Select product">
+                          {products.find(
+                            (p) =>
+                              p.id === (field.value || products[0]?.id || 0),
+                          )?.name ?? "Select product"}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        {products.map((p) => (
+                          <SelectItem key={p.id} value={String(p.id)}>
+                            {p.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+                {createVariantForm.formState.errors.productId && (
+                  <p id="var-prod-error" className="text-xs text-destructive">
+                    {createVariantForm.formState.errors.productId.message}
+                  </p>
+                )}
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="var-name">
@@ -1025,11 +1291,20 @@ export function AdminMenuManager({
                 </Label>
                 <Input
                   id="var-name"
-                  required
-                  value={varName}
-                  onChange={(e) => setVarName(e.target.value)}
                   placeholder="e.g., Large"
+                  aria-invalid={Boolean(createVariantForm.formState.errors.name)}
+                  aria-describedby={
+                    createVariantForm.formState.errors.name
+                      ? "var-name-error"
+                      : undefined
+                  }
+                  {...createVariantForm.register("name")}
                 />
+                {createVariantForm.formState.errors.name && (
+                  <p id="var-name-error" className="text-xs text-destructive">
+                    {createVariantForm.formState.errors.name.message}
+                  </p>
+                )}
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="var-delta">
@@ -1039,10 +1314,21 @@ export function AdminMenuManager({
                   id="var-delta"
                   type="number"
                   step="0.01"
-                  required
-                  value={varPriceDelta}
-                  onChange={(e) => setVarPriceDelta(e.target.value)}
+                  aria-invalid={Boolean(
+                    createVariantForm.formState.errors.priceDelta,
+                  )}
+                  aria-describedby={
+                    createVariantForm.formState.errors.priceDelta
+                      ? "var-delta-error"
+                      : undefined
+                  }
+                  {...createVariantForm.register("priceDelta")}
                 />
+                {createVariantForm.formState.errors.priceDelta && (
+                  <p id="var-delta-error" className="text-xs text-destructive">
+                    {createVariantForm.formState.errors.priceDelta.message}
+                  </p>
+                )}
               </div>
               <DialogFooter>
                 <Button type="submit" disabled={isPending}>
@@ -1063,18 +1349,33 @@ export function AdminMenuManager({
               <DialogTitle>Create Add-on Group</DialogTitle>
               <DialogDescription>Group optional or required extras.</DialogDescription>
             </DialogHeader>
-            <form onSubmit={handleCreateAddonGroup} className="space-y-4">
+            <form
+              onSubmit={createAddonGroupForm.handleSubmit(handleCreateAddonGroup)}
+              className="space-y-4"
+              noValidate
+            >
               <div className="space-y-1.5">
                 <Label htmlFor="grp-name">
                   Group Name <span className="text-destructive" aria-hidden="true">*</span>
                 </Label>
                 <Input
                   id="grp-name"
-                  required
-                  value={groupName}
-                  onChange={(e) => setGroupName(e.target.value)}
                   placeholder="e.g., Extra Toppings"
+                  aria-invalid={Boolean(
+                    createAddonGroupForm.formState.errors.name,
+                  )}
+                  aria-describedby={
+                    createAddonGroupForm.formState.errors.name
+                      ? "grp-name-error"
+                      : undefined
+                  }
+                  {...createAddonGroupForm.register("name")}
                 />
+                {createAddonGroupForm.formState.errors.name && (
+                  <p id="grp-name-error" className="text-xs text-destructive">
+                    {createAddonGroupForm.formState.errors.name.message}
+                  </p>
+                )}
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
@@ -1083,9 +1384,21 @@ export function AdminMenuManager({
                     id="grp-min"
                     type="number"
                     min="0"
-                    value={groupMin}
-                    onChange={(e) => setGroupMin(e.target.value)}
+                    aria-invalid={Boolean(
+                      createAddonGroupForm.formState.errors.minSelect,
+                    )}
+                    aria-describedby={
+                      createAddonGroupForm.formState.errors.minSelect
+                        ? "grp-min-error"
+                        : undefined
+                    }
+                    {...createAddonGroupForm.register("minSelect")}
                   />
+                  {createAddonGroupForm.formState.errors.minSelect && (
+                    <p id="grp-min-error" className="text-xs text-destructive">
+                      {createAddonGroupForm.formState.errors.minSelect.message}
+                    </p>
+                  )}
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="grp-max">Max Select</Label>
@@ -1093,9 +1406,21 @@ export function AdminMenuManager({
                     id="grp-max"
                     type="number"
                     min="1"
-                    value={groupMax}
-                    onChange={(e) => setGroupMax(e.target.value)}
+                    aria-invalid={Boolean(
+                      createAddonGroupForm.formState.errors.maxSelect,
+                    )}
+                    aria-describedby={
+                      createAddonGroupForm.formState.errors.maxSelect
+                        ? "grp-max-error"
+                        : undefined
+                    }
+                    {...createAddonGroupForm.register("maxSelect")}
                   />
+                  {createAddonGroupForm.formState.errors.maxSelect && (
+                    <p id="grp-max-error" className="text-xs text-destructive">
+                      {createAddonGroupForm.formState.errors.maxSelect.message}
+                    </p>
+                  )}
                 </div>
               </div>
               <DialogFooter>
@@ -1117,38 +1442,63 @@ export function AdminMenuManager({
               <DialogTitle>Create Add-on</DialogTitle>
               <DialogDescription>Add an item inside an add-on group.</DialogDescription>
             </DialogHeader>
-            <form onSubmit={handleCreateAddon} className="space-y-4">
+            <form
+              onSubmit={createAddonForm.handleSubmit(handleCreateAddon)}
+              className="space-y-4"
+              noValidate
+            >
               <div className="space-y-1.5">
                 <Label htmlFor="addon-grp">
                   Add-on Group <span className="text-destructive" aria-hidden="true">*</span>
                 </Label>
-                <Select
-                  value={
-                    addonGroupId ||
-                    (addonGroups[0]?.id ? String(addonGroups[0].id) : "")
-                  }
-                  onValueChange={(val) => val && setAddonGroupId(val)}
-                >
-                  <SelectTrigger id="addon-grp" className="w-full">
-                    <SelectValue placeholder="Select add-on group">
-                      {addonGroups.find(
-                        (g) =>
-                          String(g.id) ===
-                          (addonGroupId ||
-                            (addonGroups[0]?.id
-                              ? String(addonGroups[0].id)
-                              : "")),
-                      )?.name ?? "Select add-on group"}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {addonGroups.map((g) => (
-                      <SelectItem key={g.id} value={String(g.id)}>
-                        {g.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Controller
+                  control={createAddonForm.control}
+                  name="addonGroupId"
+                  render={({ field }) => (
+                    <Select
+                      value={
+                        field.value
+                          ? String(field.value)
+                          : addonGroups[0]?.id
+                            ? String(addonGroups[0].id)
+                            : ""
+                      }
+                      onValueChange={(val) => val && field.onChange(Number(val))}
+                    >
+                      <SelectTrigger
+                        id="addon-grp"
+                        className="w-full"
+                        aria-invalid={Boolean(
+                          createAddonForm.formState.errors.addonGroupId,
+                        )}
+                        aria-describedby={
+                          createAddonForm.formState.errors.addonGroupId
+                            ? "addon-grp-error"
+                            : undefined
+                        }
+                      >
+                        <SelectValue placeholder="Select add-on group">
+                          {addonGroups.find(
+                            (g) =>
+                              g.id === (field.value || addonGroups[0]?.id || 0),
+                          )?.name ?? "Select add-on group"}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        {addonGroups.map((g) => (
+                          <SelectItem key={g.id} value={String(g.id)}>
+                            {g.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+                {createAddonForm.formState.errors.addonGroupId && (
+                  <p id="addon-grp-error" className="text-xs text-destructive">
+                    {createAddonForm.formState.errors.addonGroupId.message}
+                  </p>
+                )}
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="addon-name">
@@ -1156,11 +1506,20 @@ export function AdminMenuManager({
                 </Label>
                 <Input
                   id="addon-name"
-                  required
-                  value={addonName}
-                  onChange={(e) => setAddonName(e.target.value)}
                   placeholder="e.g., Extra Egg"
+                  aria-invalid={Boolean(createAddonForm.formState.errors.name)}
+                  aria-describedby={
+                    createAddonForm.formState.errors.name
+                      ? "addon-name-error"
+                      : undefined
+                  }
+                  {...createAddonForm.register("name")}
                 />
+                {createAddonForm.formState.errors.name && (
+                  <p id="addon-name-error" className="text-xs text-destructive">
+                    {createAddonForm.formState.errors.name.message}
+                  </p>
+                )}
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="addon-price">
@@ -1171,10 +1530,19 @@ export function AdminMenuManager({
                   type="number"
                   step="0.01"
                   min="0"
-                  required
-                  value={addonPrice}
-                  onChange={(e) => setAddonPrice(e.target.value)}
+                  aria-invalid={Boolean(createAddonForm.formState.errors.price)}
+                  aria-describedby={
+                    createAddonForm.formState.errors.price
+                      ? "addon-price-error"
+                      : undefined
+                  }
+                  {...createAddonForm.register("price")}
                 />
+                {createAddonForm.formState.errors.price && (
+                  <p id="addon-price-error" className="text-xs text-destructive">
+                    {createAddonForm.formState.errors.price.message}
+                  </p>
+                )}
               </div>
               <DialogFooter>
                 <Button type="submit" disabled={isPending}>
@@ -1619,8 +1987,9 @@ export function AdminMenuManager({
             </div>
           </DialogHeader>
           <form
-            onSubmit={handleUpdateProduct}
+            onSubmit={editProductForm.handleSubmit(handleUpdateProduct)}
             className="flex min-h-0 flex-1 flex-col"
+            noValidate
           >
             <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
               <div className="space-y-4 rounded-lg border bg-card/50 p-4">
@@ -1628,24 +1997,46 @@ export function AdminMenuManager({
                   <Label htmlFor="edit-prod-cat">
                     Category <span className="text-destructive" aria-hidden="true">*</span>
                   </Label>
-                  <Select
-                    value={editCategoryId}
-                    onValueChange={(val) => val && setEditCategoryId(val)}
-                  >
-                    <SelectTrigger id="edit-prod-cat" className="w-full">
-                      <SelectValue placeholder="Select category">
-                        {categories.find((c) => String(c.id) === editCategoryId)
-                          ?.name ?? "Select category"}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent className="max-h-72">
-                      {categories.map((c) => (
-                        <SelectItem key={c.id} value={String(c.id)}>
-                          {c.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Controller
+                    control={editProductForm.control}
+                    name="categoryId"
+                    render={({ field }) => (
+                      <Select
+                        value={field.value ? String(field.value) : ""}
+                        onValueChange={(val) => val && field.onChange(Number(val))}
+                      >
+                        <SelectTrigger
+                          id="edit-prod-cat"
+                          className="w-full"
+                          aria-invalid={Boolean(
+                            editProductForm.formState.errors.categoryId,
+                          )}
+                          aria-describedby={
+                            editProductForm.formState.errors.categoryId
+                              ? "edit-prod-cat-error"
+                              : undefined
+                          }
+                        >
+                          <SelectValue placeholder="Select category">
+                            {categories.find((c) => c.id === field.value)?.name ??
+                              "Select category"}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent className="max-h-72">
+                          {categories.map((c) => (
+                            <SelectItem key={c.id} value={String(c.id)}>
+                              {c.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                  {editProductForm.formState.errors.categoryId && (
+                    <p id="edit-prod-cat-error" className="text-xs text-destructive">
+                      {editProductForm.formState.errors.categoryId.message}
+                    </p>
+                  )}
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="edit-prod-name">
@@ -1653,10 +2044,19 @@ export function AdminMenuManager({
                   </Label>
                   <Input
                     id="edit-prod-name"
-                    required
-                    value={editName}
-                    onChange={(e) => setEditName(e.target.value)}
+                    aria-invalid={Boolean(editProductForm.formState.errors.name)}
+                    aria-describedby={
+                      editProductForm.formState.errors.name
+                        ? "edit-prod-name-error"
+                        : undefined
+                    }
+                    {...editProductForm.register("name")}
                   />
+                  {editProductForm.formState.errors.name && (
+                    <p id="edit-prod-name-error" className="text-xs text-destructive">
+                      {editProductForm.formState.errors.name.message}
+                    </p>
+                  )}
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="edit-prod-slug">
@@ -1664,20 +2064,41 @@ export function AdminMenuManager({
                   </Label>
                   <Input
                     id="edit-prod-slug"
-                    required
-                    value={editSlug}
-                    onChange={(e) => setEditSlug(e.target.value)}
+                    aria-invalid={Boolean(editProductForm.formState.errors.slug)}
+                    aria-describedby={
+                      editProductForm.formState.errors.slug
+                        ? "edit-prod-slug-error"
+                        : undefined
+                    }
+                    {...editProductForm.register("slug")}
                   />
+                  {editProductForm.formState.errors.slug && (
+                    <p id="edit-prod-slug-error" className="text-xs text-destructive">
+                      {editProductForm.formState.errors.slug.message}
+                    </p>
+                  )}
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="edit-prod-desc">Description</Label>
                   <Textarea
                     id="edit-prod-desc"
                     rows={3}
-                    value={editDesc}
-                    onChange={(e) => setEditDesc(e.target.value)}
                     placeholder="Short description of ingredients or serving style"
+                    aria-invalid={Boolean(
+                      editProductForm.formState.errors.description,
+                    )}
+                    aria-describedby={
+                      editProductForm.formState.errors.description
+                        ? "edit-prod-desc-error"
+                        : undefined
+                    }
+                    {...editProductForm.register("description")}
                   />
+                  {editProductForm.formState.errors.description && (
+                    <p id="edit-prod-desc-error" className="text-xs text-destructive">
+                      {editProductForm.formState.errors.description.message}
+                    </p>
+                  )}
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1.5">
@@ -1689,10 +2110,24 @@ export function AdminMenuManager({
                       type="number"
                       step="0.01"
                       min="0"
-                      required
-                      value={editPrice}
-                      onChange={(e) => setEditPrice(e.target.value)}
+                      aria-invalid={Boolean(
+                        editProductForm.formState.errors.basePrice,
+                      )}
+                      aria-describedby={
+                        editProductForm.formState.errors.basePrice
+                          ? "edit-prod-price-error"
+                          : undefined
+                      }
+                      {...editProductForm.register("basePrice")}
                     />
+                    {editProductForm.formState.errors.basePrice && (
+                      <p
+                        id="edit-prod-price-error"
+                        className="text-xs text-destructive"
+                      >
+                        {editProductForm.formState.errors.basePrice.message}
+                      </p>
+                    )}
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="edit-prod-prep">
@@ -1703,32 +2138,58 @@ export function AdminMenuManager({
                       type="number"
                       min="1"
                       max="240"
-                      required
-                      value={editPrep}
-                      onChange={(e) => setEditPrep(e.target.value)}
+                      aria-invalid={Boolean(
+                        editProductForm.formState.errors.prepTimeMinutes,
+                      )}
+                      aria-describedby={
+                        editProductForm.formState.errors.prepTimeMinutes
+                          ? "edit-prod-prep-error"
+                          : undefined
+                      }
+                      {...editProductForm.register("prepTimeMinutes")}
                     />
+                    {editProductForm.formState.errors.prepTimeMinutes && (
+                      <p
+                        id="edit-prod-prep-error"
+                        className="text-xs text-destructive"
+                      >
+                        {editProductForm.formState.errors.prepTimeMinutes.message}
+                      </p>
+                    )}
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-6 pt-1">
                   <div className="flex items-center gap-2">
-                    <Checkbox
-                      id="edit-prod-available"
-                      checked={editIsAvailable}
-                      onCheckedChange={(checked) =>
-                        setEditIsAvailable(checked === true)
-                      }
+                    <Controller
+                      control={editProductForm.control}
+                      name="isAvailable"
+                      render={({ field }) => (
+                        <Checkbox
+                          id="edit-prod-available"
+                          checked={field.value}
+                          onCheckedChange={(checked) =>
+                            field.onChange(checked === true)
+                          }
+                        />
+                      )}
                     />
                     <Label htmlFor="edit-prod-available" className="font-normal">
                       Available for ordering
                     </Label>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Checkbox
-                      id="edit-prod-featured"
-                      checked={editIsFeatured}
-                      onCheckedChange={(checked) =>
-                        setEditIsFeatured(checked === true)
-                      }
+                    <Controller
+                      control={editProductForm.control}
+                      name="isFeatured"
+                      render={({ field }) => (
+                        <Checkbox
+                          id="edit-prod-featured"
+                          checked={field.value}
+                          onCheckedChange={(checked) =>
+                            field.onChange(checked === true)
+                          }
+                        />
+                      )}
                     />
                     <Label htmlFor="edit-prod-featured" className="font-normal">
                       Featured dish
@@ -1781,17 +2242,30 @@ export function AdminMenuManager({
             <DialogTitle>Edit Category</DialogTitle>
             <DialogDescription>Update category details and visibility.</DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleUpdateCategory} className="space-y-4">
+          <form
+            onSubmit={editCategoryForm.handleSubmit(handleUpdateCategory)}
+            className="space-y-4"
+            noValidate
+          >
             <div className="space-y-1.5">
               <Label htmlFor="edit-cat-name">
                 Name <span className="text-destructive" aria-hidden="true">*</span>
               </Label>
               <Input
                 id="edit-cat-name"
-                required
-                value={editCatName}
-                onChange={(e) => setEditCatName(e.target.value)}
+                aria-invalid={Boolean(editCategoryForm.formState.errors.name)}
+                aria-describedby={
+                  editCategoryForm.formState.errors.name
+                    ? "edit-cat-name-error"
+                    : undefined
+                }
+                {...editCategoryForm.register("name")}
               />
+              {editCategoryForm.formState.errors.name && (
+                <p id="edit-cat-name-error" className="text-xs text-destructive">
+                  {editCategoryForm.formState.errors.name.message}
+                </p>
+              )}
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="edit-cat-slug">
@@ -1799,19 +2273,40 @@ export function AdminMenuManager({
               </Label>
               <Input
                 id="edit-cat-slug"
-                required
-                value={editCatSlug}
-                onChange={(e) => setEditCatSlug(e.target.value)}
+                aria-invalid={Boolean(editCategoryForm.formState.errors.slug)}
+                aria-describedby={
+                  editCategoryForm.formState.errors.slug
+                    ? "edit-cat-slug-error"
+                    : undefined
+                }
+                {...editCategoryForm.register("slug")}
               />
+              {editCategoryForm.formState.errors.slug && (
+                <p id="edit-cat-slug-error" className="text-xs text-destructive">
+                  {editCategoryForm.formState.errors.slug.message}
+                </p>
+              )}
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="edit-cat-desc">Description</Label>
               <Input
                 id="edit-cat-desc"
-                value={editCatDesc}
-                onChange={(e) => setEditCatDesc(e.target.value)}
                 placeholder="Optional short description"
+                aria-invalid={Boolean(
+                  editCategoryForm.formState.errors.description,
+                )}
+                aria-describedby={
+                  editCategoryForm.formState.errors.description
+                    ? "edit-cat-desc-error"
+                    : undefined
+                }
+                {...editCategoryForm.register("description")}
               />
+              {editCategoryForm.formState.errors.description && (
+                <p id="edit-cat-desc-error" className="text-xs text-destructive">
+                  {editCategoryForm.formState.errors.description.message}
+                </p>
+              )}
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="edit-cat-sort">Sort Order</Label>
@@ -1819,15 +2314,33 @@ export function AdminMenuManager({
                 id="edit-cat-sort"
                 type="number"
                 min="0"
-                value={editCatSortOrder}
-                onChange={(e) => setEditCatSortOrder(e.target.value)}
+                aria-invalid={Boolean(
+                  editCategoryForm.formState.errors.sortOrder,
+                )}
+                aria-describedby={
+                  editCategoryForm.formState.errors.sortOrder
+                    ? "edit-cat-sort-error"
+                    : undefined
+                }
+                {...editCategoryForm.register("sortOrder")}
               />
+              {editCategoryForm.formState.errors.sortOrder && (
+                <p id="edit-cat-sort-error" className="text-xs text-destructive">
+                  {editCategoryForm.formState.errors.sortOrder.message}
+                </p>
+              )}
             </div>
             <div className="flex items-center gap-2">
-              <Checkbox
-                id="edit-cat-active"
-                checked={editCatIsActive}
-                onCheckedChange={(checked) => setEditCatIsActive(checked === true)}
+              <Controller
+                control={editCategoryForm.control}
+                name="isActive"
+                render={({ field }) => (
+                  <Checkbox
+                    id="edit-cat-active"
+                    checked={field.value}
+                    onCheckedChange={(checked) => field.onChange(checked === true)}
+                  />
+                )}
               />
               <Label htmlFor="edit-cat-active" className="font-normal">
                 Active category
@@ -1862,29 +2375,55 @@ export function AdminMenuManager({
             <DialogTitle>Edit Variant</DialogTitle>
             <DialogDescription>Update product variant details and pricing.</DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleUpdateVariant} className="space-y-4">
+          <form
+            onSubmit={editVariantForm.handleSubmit(handleUpdateVariant)}
+            className="space-y-4"
+            noValidate
+          >
             <div className="space-y-1.5">
               <Label htmlFor="edit-var-prod">
                 Product <span className="text-destructive" aria-hidden="true">*</span>
               </Label>
-              <Select
-                value={editVarProductId}
-                onValueChange={(val) => val && setEditVarProductId(val)}
-              >
-                <SelectTrigger id="edit-var-prod" className="w-full">
-                  <SelectValue placeholder="Select product">
-                    {products.find((p) => String(p.id) === editVarProductId)?.name ??
-                      "Select product"}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {products.map((p) => (
-                    <SelectItem key={p.id} value={String(p.id)}>
-                      {p.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Controller
+                control={editVariantForm.control}
+                name="productId"
+                render={({ field }) => (
+                  <Select
+                    value={field.value ? String(field.value) : ""}
+                    onValueChange={(val) => val && field.onChange(Number(val))}
+                  >
+                    <SelectTrigger
+                      id="edit-var-prod"
+                      className="w-full"
+                      aria-invalid={Boolean(
+                        editVariantForm.formState.errors.productId,
+                      )}
+                      aria-describedby={
+                        editVariantForm.formState.errors.productId
+                          ? "edit-var-prod-error"
+                          : undefined
+                      }
+                    >
+                      <SelectValue placeholder="Select product">
+                        {products.find((p) => p.id === field.value)?.name ??
+                          "Select product"}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {products.map((p) => (
+                        <SelectItem key={p.id} value={String(p.id)}>
+                          {p.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+              {editVariantForm.formState.errors.productId && (
+                <p id="edit-var-prod-error" className="text-xs text-destructive">
+                  {editVariantForm.formState.errors.productId.message}
+                </p>
+              )}
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="edit-var-name">
@@ -1892,10 +2431,19 @@ export function AdminMenuManager({
               </Label>
               <Input
                 id="edit-var-name"
-                required
-                value={editVarName}
-                onChange={(e) => setEditVarName(e.target.value)}
+                aria-invalid={Boolean(editVariantForm.formState.errors.name)}
+                aria-describedby={
+                  editVariantForm.formState.errors.name
+                    ? "edit-var-name-error"
+                    : undefined
+                }
+                {...editVariantForm.register("name")}
               />
+              {editVariantForm.formState.errors.name && (
+                <p id="edit-var-name-error" className="text-xs text-destructive">
+                  {editVariantForm.formState.errors.name.message}
+                </p>
+              )}
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="edit-var-delta">
@@ -1905,16 +2453,33 @@ export function AdminMenuManager({
                 id="edit-var-delta"
                 type="number"
                 step="0.01"
-                required
-                value={editVarPriceDelta}
-                onChange={(e) => setEditVarPriceDelta(e.target.value)}
+                aria-invalid={Boolean(
+                  editVariantForm.formState.errors.priceDelta,
+                )}
+                aria-describedby={
+                  editVariantForm.formState.errors.priceDelta
+                    ? "edit-var-delta-error"
+                    : undefined
+                }
+                {...editVariantForm.register("priceDelta")}
               />
+              {editVariantForm.formState.errors.priceDelta && (
+                <p id="edit-var-delta-error" className="text-xs text-destructive">
+                  {editVariantForm.formState.errors.priceDelta.message}
+                </p>
+              )}
             </div>
             <div className="flex items-center gap-2">
-              <Checkbox
-                id="edit-var-available"
-                checked={editVarIsAvailable}
-                onCheckedChange={(checked) => setEditVarIsAvailable(checked === true)}
+              <Controller
+                control={editVariantForm.control}
+                name="isAvailable"
+                render={({ field }) => (
+                  <Checkbox
+                    id="edit-var-available"
+                    checked={field.value}
+                    onCheckedChange={(checked) => field.onChange(checked === true)}
+                  />
+                )}
               />
               <Label htmlFor="edit-var-available" className="font-normal">
                 Available for ordering
@@ -1949,17 +2514,32 @@ export function AdminMenuManager({
             <DialogTitle>Edit Add-on Group</DialogTitle>
             <DialogDescription>Update selection limits and group name.</DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleUpdateAddonGroup} className="space-y-4">
+          <form
+            onSubmit={editAddonGroupForm.handleSubmit(handleUpdateAddonGroup)}
+            className="space-y-4"
+            noValidate
+          >
             <div className="space-y-1.5">
               <Label htmlFor="edit-grp-name">
                 Group Name <span className="text-destructive" aria-hidden="true">*</span>
               </Label>
               <Input
                 id="edit-grp-name"
-                required
-                value={editGroupName}
-                onChange={(e) => setEditGroupName(e.target.value)}
+                aria-invalid={Boolean(
+                  editAddonGroupForm.formState.errors.name,
+                )}
+                aria-describedby={
+                  editAddonGroupForm.formState.errors.name
+                    ? "edit-grp-name-error"
+                    : undefined
+                }
+                {...editAddonGroupForm.register("name")}
               />
+              {editAddonGroupForm.formState.errors.name && (
+                <p id="edit-grp-name-error" className="text-xs text-destructive">
+                  {editAddonGroupForm.formState.errors.name.message}
+                </p>
+              )}
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
@@ -1968,9 +2548,21 @@ export function AdminMenuManager({
                   id="edit-grp-min"
                   type="number"
                   min="0"
-                  value={editGroupMin}
-                  onChange={(e) => setEditGroupMin(e.target.value)}
+                  aria-invalid={Boolean(
+                    editAddonGroupForm.formState.errors.minSelect,
+                  )}
+                  aria-describedby={
+                    editAddonGroupForm.formState.errors.minSelect
+                      ? "edit-grp-min-error"
+                      : undefined
+                  }
+                  {...editAddonGroupForm.register("minSelect")}
                 />
+                {editAddonGroupForm.formState.errors.minSelect && (
+                  <p id="edit-grp-min-error" className="text-xs text-destructive">
+                    {editAddonGroupForm.formState.errors.minSelect.message}
+                  </p>
+                )}
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="edit-grp-max">Max Select</Label>
@@ -1978,16 +2570,34 @@ export function AdminMenuManager({
                   id="edit-grp-max"
                   type="number"
                   min="1"
-                  value={editGroupMax}
-                  onChange={(e) => setEditGroupMax(e.target.value)}
+                  aria-invalid={Boolean(
+                    editAddonGroupForm.formState.errors.maxSelect,
+                  )}
+                  aria-describedby={
+                    editAddonGroupForm.formState.errors.maxSelect
+                      ? "edit-grp-max-error"
+                      : undefined
+                  }
+                  {...editAddonGroupForm.register("maxSelect")}
                 />
+                {editAddonGroupForm.formState.errors.maxSelect && (
+                  <p id="edit-grp-max-error" className="text-xs text-destructive">
+                    {editAddonGroupForm.formState.errors.maxSelect.message}
+                  </p>
+                )}
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <Checkbox
-                id="edit-grp-required"
-                checked={editGroupRequired}
-                onCheckedChange={(checked) => setEditGroupRequired(checked === true)}
+              <Controller
+                control={editAddonGroupForm.control}
+                name="isRequired"
+                render={({ field }) => (
+                  <Checkbox
+                    id="edit-grp-required"
+                    checked={field.value}
+                    onCheckedChange={(checked) => field.onChange(checked === true)}
+                  />
+                )}
               />
               <Label htmlFor="edit-grp-required" className="font-normal">
                 Required selection
@@ -2022,29 +2632,55 @@ export function AdminMenuManager({
             <DialogTitle>Edit Add-on</DialogTitle>
             <DialogDescription>Update add-on group, name, price, or availability.</DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleUpdateAddon} className="space-y-4">
+          <form
+            onSubmit={editAddonForm.handleSubmit(handleUpdateAddon)}
+            className="space-y-4"
+            noValidate
+          >
             <div className="space-y-1.5">
               <Label htmlFor="edit-addon-grp">
                 Add-on Group <span className="text-destructive" aria-hidden="true">*</span>
               </Label>
-              <Select
-                value={editAddonGroupId}
-                onValueChange={(val) => val && setEditAddonGroupId(val)}
-              >
-                <SelectTrigger id="edit-addon-grp" className="w-full">
-                  <SelectValue placeholder="Select add-on group">
-                    {addonGroups.find((g) => String(g.id) === editAddonGroupId)?.name ??
-                      "Select add-on group"}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {addonGroups.map((g) => (
-                    <SelectItem key={g.id} value={String(g.id)}>
-                      {g.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Controller
+                control={editAddonForm.control}
+                name="addonGroupId"
+                render={({ field }) => (
+                  <Select
+                    value={field.value ? String(field.value) : ""}
+                    onValueChange={(val) => val && field.onChange(Number(val))}
+                  >
+                    <SelectTrigger
+                      id="edit-addon-grp"
+                      className="w-full"
+                      aria-invalid={Boolean(
+                        editAddonForm.formState.errors.addonGroupId,
+                      )}
+                      aria-describedby={
+                        editAddonForm.formState.errors.addonGroupId
+                          ? "edit-addon-grp-error"
+                          : undefined
+                      }
+                    >
+                      <SelectValue placeholder="Select add-on group">
+                        {addonGroups.find((g) => g.id === field.value)?.name ??
+                          "Select add-on group"}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {addonGroups.map((g) => (
+                        <SelectItem key={g.id} value={String(g.id)}>
+                          {g.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+              {editAddonForm.formState.errors.addonGroupId && (
+                <p id="edit-addon-grp-error" className="text-xs text-destructive">
+                  {editAddonForm.formState.errors.addonGroupId.message}
+                </p>
+              )}
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="edit-addon-name">
@@ -2052,10 +2688,19 @@ export function AdminMenuManager({
               </Label>
               <Input
                 id="edit-addon-name"
-                required
-                value={editAddonName}
-                onChange={(e) => setEditAddonName(e.target.value)}
+                aria-invalid={Boolean(editAddonForm.formState.errors.name)}
+                aria-describedby={
+                  editAddonForm.formState.errors.name
+                    ? "edit-addon-name-error"
+                    : undefined
+                }
+                {...editAddonForm.register("name")}
               />
+              {editAddonForm.formState.errors.name && (
+                <p id="edit-addon-name-error" className="text-xs text-destructive">
+                  {editAddonForm.formState.errors.name.message}
+                </p>
+              )}
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="edit-addon-price">
@@ -2066,16 +2711,31 @@ export function AdminMenuManager({
                 type="number"
                 step="0.01"
                 min="0"
-                required
-                value={editAddonPrice}
-                onChange={(e) => setEditAddonPrice(e.target.value)}
+                aria-invalid={Boolean(editAddonForm.formState.errors.price)}
+                aria-describedby={
+                  editAddonForm.formState.errors.price
+                    ? "edit-addon-price-error"
+                    : undefined
+                }
+                {...editAddonForm.register("price")}
               />
+              {editAddonForm.formState.errors.price && (
+                <p id="edit-addon-price-error" className="text-xs text-destructive">
+                  {editAddonForm.formState.errors.price.message}
+                </p>
+              )}
             </div>
             <div className="flex items-center gap-2">
-              <Checkbox
-                id="edit-addon-available"
-                checked={editAddonIsAvailable}
-                onCheckedChange={(checked) => setEditAddonIsAvailable(checked === true)}
+              <Controller
+                control={editAddonForm.control}
+                name="isAvailable"
+                render={({ field }) => (
+                  <Checkbox
+                    id="edit-addon-available"
+                    checked={field.value}
+                    onCheckedChange={(checked) => field.onChange(checked === true)}
+                  />
+                )}
               />
               <Label htmlFor="edit-addon-available" className="font-normal">
                 Available for ordering

@@ -150,6 +150,36 @@ export const toggleProductAvailabilitySchema = z.object({
   isAvailable: z.boolean(),
 });
 
+export const checkoutFormSchema = z
+  .object({
+    fulfillmentType: z.enum(["PICKUP", "DELIVERY", "DINE_IN"]),
+    paymentMethod: z.enum(["CASH", "ONLINE_PLACEHOLDER"]),
+    addressId: z.string(),
+    deliveryAddressText: z.string().trim().max(400),
+    diningSessionId: z.string(),
+    notes: z.string().trim().max(500),
+  })
+  .superRefine((data, ctx) => {
+    if (
+      data.fulfillmentType === "DELIVERY" &&
+      !data.addressId &&
+      !data.deliveryAddressText.trim()
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Delivery address is required",
+        path: ["deliveryAddressText"],
+      });
+    }
+    if (data.fulfillmentType === "DINE_IN" && !data.diningSessionId) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Please select an open table",
+        path: ["diningSessionId"],
+      });
+    }
+  });
+
 export type CategoryInput = z.input<typeof categorySchema>;
 export type UpdateCategoryInput = z.input<typeof updateCategorySchema>;
 export type ProductInput = z.input<typeof productSchema>;
@@ -166,3 +196,4 @@ export type UpdateAddonInput = z.infer<typeof updateAddonSchema>;
 export type ToggleProductAvailabilityInput = z.infer<
   typeof toggleProductAvailabilitySchema
 >;
+export type CheckoutFormValues = z.infer<typeof checkoutFormSchema>;

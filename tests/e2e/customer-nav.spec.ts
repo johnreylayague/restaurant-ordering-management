@@ -26,8 +26,8 @@ test.describe("Nested Customer Header Navigation", () => {
     await page.getByLabel(/url slug/i).fill(parentSlug);
     await page.getByRole("combobox", { name: /status/i }).click();
     await page.getByRole("option", { name: /published/i }).first().click();
-    await page.getByLabel(/^heading$/i).fill(parentTitle);
-    await page.getByLabel(/^body$/i).fill("Parent page body content.");
+    await page.getByLabel(/^heading/i).fill(parentTitle);
+    await page.getByLabel(/^body/i).fill("Parent page body content.");
     await page.getByRole("button", { name: /save page/i }).click();
     await expect(page).toHaveURL(/\/admin\/pages$/);
 
@@ -40,8 +40,8 @@ test.describe("Nested Customer Header Navigation", () => {
       .getByRole("group", { name: /parent pages/i })
       .getByText(parentTitle)
       .click();
-    await page.getByLabel(/^heading$/i).fill(childTitle);
-    await page.getByLabel(/^body$/i).fill("Child page body content.");
+    await page.getByLabel(/^heading/i).fill(childTitle);
+    await page.getByLabel(/^body/i).fill("Child page body content.");
     await page.getByRole("button", { name: /save page/i }).click();
     await expect(page).toHaveURL(/\/admin\/pages$/);
 

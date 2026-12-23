@@ -1006,20 +1006,11 @@ export async function updateUserStatus(
   actorId: string,
   input: UpdateUserStatusInput,
 ) {
-  if (!input.isActive) {
-    if (actorId === input.userId) {
-      throw new RbacPolicyError(
-        RBAC_ERROR_CODES.SELF_LOCKOUT_PREVENTED,
-        "You cannot deactivate your own account.",
-      );
-    }
-    const stillHasManager = await hasActiveRbacManager(input.userId);
-    if (!stillHasManager) {
-      throw new RbacPolicyError(
-        RBAC_ERROR_CODES.LAST_RBAC_MANAGER_PREVENTED,
-        "Cannot deactivate the last active RBAC manager.",
-      );
-    }
+  if (!input.isActive && actorId === input.userId) {
+    throw new RbacPolicyError(
+      RBAC_ERROR_CODES.SELF_LOCKOUT_PREVENTED,
+      "You cannot deactivate your own account.",
+    );
   }
 
   return prisma.$transaction(async (tx) => {
@@ -1028,6 +1019,7 @@ export async function updateUserStatus(
       data: { isActive: input.isActive },
     });
     if (!input.isActive) {
+      await ensureRbacManagersRemainInTransaction(tx, actorId);
       await tx.session.deleteMany({
         where: { userId: input.userId },
       });
@@ -1306,53 +1298,6 @@ export async function updatePage(actorId: string, input: UpdatePageInput) {
       },
     });
     return page;
-  });
-}
-
-export async function deleteUser(actorId: string, userId: string) {
-  if (actorId === userId) {
-    throw new RbacPolicyError(
-      RBAC_ERROR_CODES.SELF_LOCKOUT_PREVENTED,
-      "You cannot delete your own account.",
-    );
-  }
-
-  return prisma.$transaction(async (tx) => {
-    const existing = await tx.user.findUnique({
-      where: { id: userId },
-      select: { id: true, email: true, name: true },
-    });
-    if (!existing) {
-      throw new Error("User not found.");
-    }
-
-    const orderCount = await tx.order.count({
-      where: {
-        OR: [
-          { createdByUserId: userId },
-          { customerProfile: { userId } },
-        ],
-      },
-    });
-    if (orderCount > 0) {
-      throw new RbacPolicyError(
-        RBAC_ERROR_CODES.PERMISSION_IN_USE,
-        "Cannot delete a user who has orders. Deactivate the account instead.",
-      );
-    }
-
-    await tx.auditLog.create({
-      data: {
-        actorId,
-        action: "rbac.user.delete",
-        entityType: "User",
-        entityId: existing.id,
-        metadata: { email: existing.email, name: existing.name },
-      },
-    });
-
-    await tx.user.delete({ where: { id: userId } });
-    await ensureRbacManagersRemainInTransaction(tx, actorId);
   });
 }
 

@@ -57,6 +57,9 @@ export default async function AdminRbacPage({
         canCreate={userAccess.permissions.has(PERMISSIONS.RBAC_CREATE)}
         canUpdate={userAccess.permissions.has(PERMISSIONS.RBAC_UPDATE)}
         canDelete={userAccess.permissions.has(PERMISSIONS.RBAC_DELETE)}
+        canDeactivateUser={userAccess.permissions.has(
+          PERMISSIONS.RBAC_USER_DEACTIVATE,
+        )}
       />
     </div>
   );

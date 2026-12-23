@@ -44,7 +44,6 @@ import {
   deletePage,
   deletePermission,
   deleteRole,
-  deleteUser,
   updateGroup,
   updatePage,
   updatePermission,
@@ -230,7 +229,7 @@ export async function updateUserStatusAction(
   input: UpdateUserStatusInput,
 ): Promise<RbacActionResult> {
   try {
-    const userAccess = await requirePermission(PERMISSIONS.RBAC_UPDATE);
+    const userAccess = await requirePermission(PERMISSIONS.RBAC_USER_DEACTIVATE);
     const parsed = updateUserStatusSchema.parse(input);
     await updateUserStatus(userAccess.userId, parsed);
     revalidatePath("/admin/rbac");
@@ -282,20 +281,6 @@ export async function updatePageAction(
     revalidatePath("/admin/rbac");
     revalidatePath("/admin/pages");
     revalidatePath("/", "layout");
-    return { ok: true };
-  } catch (err) {
-    return formatRbacActionError(err);
-  }
-}
-
-export async function deleteUserAction(
-  userId: string,
-): Promise<RbacActionResult> {
-  try {
-    const userAccess = await requirePermission(PERMISSIONS.RBAC_DELETE);
-    await deleteUser(userAccess.userId, userId);
-    revalidatePath("/admin/rbac");
-    revalidatePath("/admin/staff");
     return { ok: true };
   } catch (err) {
     return formatRbacActionError(err);

@@ -9,6 +9,7 @@ export const PERMISSIONS = {
   RBAC_CREATE: "admin.rbac.create",
   RBAC_UPDATE: "admin.rbac.update",
   RBAC_DELETE: "admin.rbac.delete",
+  RBAC_USER_DEACTIVATE: "admin.rbac.user.deactivate",
   STAFF_VIEW: "admin.staff.view",
   STAFF_MANAGE: "admin.staff.manage",
   SETTINGS_VIEW: "admin.settings.view",

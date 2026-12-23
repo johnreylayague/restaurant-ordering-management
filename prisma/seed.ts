@@ -31,6 +31,8 @@ const PERMISSION_DESCRIPTIONS: Record<PermissionCode, string> = {
     "Edit roles, assign permissions, and update page access rules.",
   [PERMISSIONS.RBAC_DELETE]:
     "Delete non-system roles, permissions, groups, and page rules.",
+  [PERMISSIONS.RBAC_USER_DEACTIVATE]:
+    "Deactivate or reactivate user accounts without permanently deleting them.",
   [PERMISSIONS.STAFF_VIEW]:
     "View staff directory, user accounts, and assigned roles.",
   [PERMISSIONS.STAFF_MANAGE]:

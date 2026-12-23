@@ -28,6 +28,7 @@ interface RbacDashboardProps {
   canCreate: boolean;
   canUpdate: boolean;
   canDelete: boolean;
+  canDeactivateUser: boolean;
 }
 
 const TABS: { id: RbacTabKey; label: string; icon: typeof LuLayers }[] = [
@@ -45,6 +46,7 @@ export function RbacDashboard({
   canCreate,
   canUpdate,
   canDelete,
+  canDeactivateUser,
 }: RbacDashboardProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -153,7 +155,7 @@ export function RbacDashboard({
           searchParams={searchParams}
           canCreate={canCreate}
           canUpdate={canUpdate}
-          canDelete={canDelete}
+          canDeactivateUser={canDeactivateUser}
         />
       </TabsContent>
 

@@ -98,10 +98,7 @@ function NavParentDropdown({
   const active = isNodeOrDescendantActive(item, pathname);
 
   return (
-    <div
-      className="inline-flex items-center gap-0.5"
-      onMouseEnter={() => setOpen(true)}
-    >
+    <div className="inline-flex items-center gap-0.5">
       <Link
         href={item.pathPattern}
         className={cn(

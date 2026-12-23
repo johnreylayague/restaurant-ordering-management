@@ -5,6 +5,7 @@ import { z } from "zod";
 import { serverEnv } from "@/lib/env";
 import {
   buildDeliveryStatusEmail,
+  buildOrderConfirmationEmail,
   type DeliveryEmailStatus,
 } from "@/lib/email-templates";
 
@@ -104,6 +105,40 @@ export async function sendDeliveryStatusEmail(params: {
       status: params.status,
       trackingUrl: params.trackingUrl,
       estimatedTime: params.estimatedTime,
+      deliveryAddress: params.deliveryAddress,
+      notes: params.notes,
+    });
+
+    const result = await sendEmail({
+      to: params.to,
+      subject: template.subject,
+      html: template.html,
+      text: template.text,
+    });
+
+    return { ok: true, messageId: result.messageId };
+  } catch {
+    return { ok: false };
+  }
+}
+
+export async function sendOrderConfirmationEmail(params: {
+  to: string;
+  customerName?: string | null;
+  orderNumber: string;
+  fulfillmentType: "DELIVERY" | "PICKUP" | "DINE_IN";
+  totalAmount: number;
+  trackingUrl?: string;
+  deliveryAddress?: string;
+  notes?: string;
+}): Promise<{ ok: true; messageId: string } | { ok: false }> {
+  try {
+    const template = buildOrderConfirmationEmail({
+      customerName: params.customerName,
+      orderNumber: params.orderNumber,
+      fulfillmentType: params.fulfillmentType,
+      totalAmount: params.totalAmount,
+      trackingUrl: params.trackingUrl,
       deliveryAddress: params.deliveryAddress,
       notes: params.notes,
     });

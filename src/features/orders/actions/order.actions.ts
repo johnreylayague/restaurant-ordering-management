@@ -5,6 +5,7 @@ import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
+import { sendOrderConfirmationEmail } from "@/lib/email";
 import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
 import { requirePermission } from "@/features/authentication/services/access-control.service";
 import { recordAuditLog } from "@/features/authentication/services/audit-log.service";
@@ -79,6 +80,32 @@ export async function placeCustomerOrderAction(input: CustomerCheckoutInput) {
         actorUserId: userAccess.userId,
       });
     }
+
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "";
+    const trackingUrl = appUrl ? `${appUrl}/customer/orders/${order.id}` : undefined;
+    const deliveryAddressText =
+      deliveryAddressSnapshot
+        ? [
+            deliveryAddressSnapshot.streetAddress,
+            deliveryAddressSnapshot.street,
+            deliveryAddressSnapshot.barangay,
+            deliveryAddressSnapshot.city,
+            deliveryAddressSnapshot.province,
+          ]
+            .filter((part): part is string => typeof part === "string" && part.length > 0)
+            .join(", ") || undefined
+        : undefined;
+
+    await sendOrderConfirmationEmail({
+      to: userAccess.email,
+      customerName: userAccess.name,
+      orderNumber: order.orderNumber,
+      fulfillmentType: parsed.fulfillmentType,
+      totalAmount: Number(order.totalAmount),
+      trackingUrl,
+      deliveryAddress: deliveryAddressText,
+      notes: parsed.notes ?? undefined,
+    });
 
     revalidatePath("/customer/orders");
     revalidatePath("/staff/orders");

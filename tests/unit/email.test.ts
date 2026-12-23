@@ -29,6 +29,7 @@ import {
   resetEmailTransporterForTests,
   sendDeliveryStatusEmail,
   sendEmail,
+  sendOrderConfirmationEmail,
 } from "@/lib/email";
 
 describe("email service", () => {
@@ -89,6 +90,41 @@ describe("email service", () => {
       customerName: "Ana",
       orderNumber: "KC-2001",
       status: "OUT_FOR_DELIVERY",
+    });
+
+    expect(result).toEqual({ ok: false });
+  });
+
+  it("sends order confirmation email and returns { ok: true, messageId }", async () => {
+    sendMailMock.mockResolvedValueOnce({ messageId: "msg-order-001" });
+
+    const result = await sendOrderConfirmationEmail({
+      to: "customer@example.com",
+      customerName: "Ana",
+      orderNumber: "KC-3001",
+      fulfillmentType: "PICKUP",
+      totalAmount: 450,
+    });
+
+    expect(result).toEqual({ ok: true, messageId: "msg-order-001" });
+    expect(sendMailMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        from: "Kusina Central <sender@gmail.com>",
+        to: "customer@example.com",
+        subject: "Order confirmed — #KC-3001",
+      }),
+    );
+  });
+
+  it("returns { ok: false } instead of throwing when sendOrderConfirmationEmail fails", async () => {
+    sendMailMock.mockRejectedValueOnce(new Error("SMTP timeout"));
+
+    const result = await sendOrderConfirmationEmail({
+      to: "customer@example.com",
+      customerName: "Ana",
+      orderNumber: "KC-3002",
+      fulfillmentType: "DELIVERY",
+      totalAmount: 780.5,
     });
 
     expect(result).toEqual({ ok: false });

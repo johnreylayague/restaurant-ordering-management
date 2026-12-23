@@ -280,3 +280,90 @@ export function buildDeliveryStatusEmail(params: {
 
   return { subject, html, text };
 }
+
+export function buildOrderConfirmationEmail(params: {
+  customerName?: string | null;
+  orderNumber: string;
+  fulfillmentType: "DELIVERY" | "PICKUP" | "DINE_IN";
+  totalAmount: number;
+  trackingUrl?: string;
+  deliveryAddress?: string;
+  notes?: string;
+}): EmailTemplateResult {
+  const greetingName = params.customerName?.trim() || "Valued Customer";
+  const safeName = escapeHtml(greetingName);
+  const safeOrderNumber = escapeHtml(params.orderNumber);
+  const fulfillmentLabel =
+    params.fulfillmentType === "DELIVERY"
+      ? "Delivery"
+      : params.fulfillmentType === "PICKUP"
+        ? "Pickup"
+        : "Dine-in";
+  const formattedTotal = `₱${params.totalAmount.toFixed(2)}`;
+  const subject = `Order confirmed — #${params.orderNumber}`;
+
+  const detailRows: string[] = [
+    `<tr><td style="padding:6px 0;font-size:14px;color:#6E6560;">Order Number</td><td style="padding:6px 0;font-size:14px;font-weight:600;color:#231F20;text-align:right;">#${safeOrderNumber}</td></tr>`,
+    `<tr><td style="padding:6px 0;font-size:14px;color:#6E6560;">Fulfillment</td><td style="padding:6px 0;font-size:14px;color:#231F20;text-align:right;">${escapeHtml(fulfillmentLabel)}</td></tr>`,
+    `<tr><td style="padding:6px 0;font-size:14px;color:#6E6560;">Total</td><td style="padding:6px 0;font-size:14px;font-weight:600;color:#231F20;text-align:right;">${escapeHtml(formattedTotal)}</td></tr>`,
+  ];
+  const textDetails: string[] = [
+    `Order Number: #${params.orderNumber}`,
+    `Fulfillment: ${fulfillmentLabel}`,
+    `Total: ${formattedTotal}`,
+  ];
+
+  if (params.deliveryAddress) {
+    detailRows.push(
+      `<tr><td style="padding:6px 0;font-size:14px;color:#6E6560;vertical-align:top;">Delivery Address</td><td style="padding:6px 0;font-size:14px;color:#231F20;text-align:right;">${escapeHtml(params.deliveryAddress)}</td></tr>`,
+    );
+    textDetails.push(`Delivery Address: ${params.deliveryAddress}`);
+  }
+
+  if (params.notes) {
+    detailRows.push(
+      `<tr><td style="padding:6px 0;font-size:14px;color:#6E6560;vertical-align:top;">Notes</td><td style="padding:6px 0;font-size:14px;color:#231F20;text-align:right;">${escapeHtml(params.notes)}</td></tr>`,
+    );
+    textDetails.push(`Notes: ${params.notes}`);
+  }
+
+  const safeTrackingUrl = params.trackingUrl
+    ? sanitizeHttpUrl(params.trackingUrl)
+    : null;
+  const trackingCtaHtml =
+    safeTrackingUrl && safeTrackingUrl !== "#"
+      ? `<p style="margin:24px 0 0;">
+        <a href="${escapeHtml(safeTrackingUrl)}" style="display:inline-block;background-color:#C84B31;color:#FFFFFF;text-decoration:none;font-weight:600;font-size:15px;padding:12px 24px;border-radius:10px;">
+          View Order Status
+        </a>
+      </p>`
+      : "";
+
+  const bodyHtml = `
+    <h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;color:#231F20;">Thank you for your order!</h1>
+    <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#3D3633;">
+      Hi ${safeName}, we have received your order and will start preparing it soon.
+    </p>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:20px 0;padding:14px 16px;background-color:#FAF6F2;border-radius:10px;border:1px solid #EFE8E1;">
+      ${detailRows.join("")}
+    </table>
+    ${trackingCtaHtml}
+  `;
+
+  const html = renderBaseLayout({
+    title: subject,
+    previewText: `We received your order #${params.orderNumber} (${formattedTotal}).`,
+    bodyHtml,
+  });
+
+  const text = [
+    `Hi ${greetingName},`,
+    "",
+    "Thank you for your order! We have received it and will start preparing it soon.",
+    "",
+    ...textDetails,
+    ...(params.trackingUrl ? ["", `View order status: ${params.trackingUrl}`] : []),
+  ].join("\n");
+
+  return { subject, html, text };
+}

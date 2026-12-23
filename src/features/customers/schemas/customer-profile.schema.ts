@@ -23,3 +23,16 @@ export const updateCustomerProfileSchema = z.object({
 export type UpdateCustomerProfileInput = z.infer<
   typeof updateCustomerProfileSchema
 >;
+
+export const addressSchema = z.object({
+  label: z.string().trim().min(1, "Label is required").max(50),
+  street: z.string().trim().min(5, "Street address is required").max(250),
+  barangay: z.string().trim().min(1, "Barangay is required").max(120),
+  city: z.string().trim().min(2, "City is required").max(120),
+  province: z.string().trim().min(2, "Province is required").max(120),
+  postalCode: z.string().trim().max(20).optional().nullable(),
+  deliveryNotes: z.string().trim().max(300).optional().nullable(),
+  isDefault: z.boolean().default(false),
+});
+
+export type CustomerAddressInput = z.input<typeof addressSchema>;

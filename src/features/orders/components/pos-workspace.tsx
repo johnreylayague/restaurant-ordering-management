@@ -82,6 +82,7 @@ interface CompletedPosOrder {
   }[];
   discountAmount: number;
   subtotalAmount: number;
+  taxAmount: number;
   totalAmount: number;
   cashTendered: number | null;
   changeDue: number;
@@ -229,6 +230,7 @@ export function PosWorkspace({
           })),
           discountAmount: parsedDiscount,
           subtotalAmount,
+          taxAmount: result.taxAmount,
           totalAmount: result.totalAmount,
           cashTendered: parsedCash,
           changeDue: result.changeDue,
@@ -636,6 +638,7 @@ export function PosWorkspace({
                   })),
                   subtotalAmount: completedOrder.subtotalAmount,
                   discountAmount: completedOrder.discountAmount,
+                  taxAmount: completedOrder.taxAmount,
                   totalAmount: completedOrder.totalAmount,
                   cashTendered: completedOrder.cashTendered,
                   changeDue: completedOrder.changeDue,

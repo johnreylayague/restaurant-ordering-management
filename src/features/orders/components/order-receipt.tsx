@@ -15,6 +15,7 @@ export interface OrderReceiptData {
   }[];
   subtotalAmount: number;
   discountAmount: number;
+  taxAmount?: number;
   deliveryFee?: number;
   totalAmount: number;
   cashTendered?: number | null;
@@ -82,6 +83,13 @@ export function OrderReceipt({ data }: { data: OrderReceiptData }) {
           <span>Subtotal:</span>
           <span>{formatPHP(data.subtotalAmount)}</span>
         </div>
+
+        {data.taxAmount !== undefined && (
+          <div className="flex justify-between">
+            <span>Tax (VAT):</span>
+            <span>{formatPHP(data.taxAmount)}</span>
+          </div>
+        )}
 
         <div className="flex justify-between pt-1 text-sm font-bold">
           <span>TOTAL:</span>

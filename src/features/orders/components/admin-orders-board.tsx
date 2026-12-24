@@ -51,6 +51,7 @@ export interface AdminOrderRow {
   paymentStatus: string;
   subtotal: number;
   discountAmount: number;
+  taxAmount: number;
   deliveryFee: number;
   totalAmount: number;
   itemCount: number;
@@ -557,6 +558,7 @@ export function AdminOrdersBoard({
                   })),
                   subtotalAmount: receiptOrder.subtotal,
                   discountAmount: receiptOrder.discountAmount,
+                  taxAmount: receiptOrder.taxAmount,
                   deliveryFee: receiptOrder.deliveryFee,
                   totalAmount: receiptOrder.totalAmount,
                   notes: receiptOrder.notes,

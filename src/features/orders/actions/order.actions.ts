@@ -183,6 +183,7 @@ export async function placePosOrderAction(input: PosOrderInput) {
     return {
       orderId: order.id,
       orderNumber: order.orderNumber,
+      taxAmount: Number(order.taxAmount),
       totalAmount: Number(order.totalAmount),
       changeDue,
     };

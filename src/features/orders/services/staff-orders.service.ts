@@ -148,6 +148,7 @@ export async function listAdminOrderRows({
     paymentStatus: order.paymentStatus,
     subtotal: Number(order.subtotal),
     discountAmount: Number(order.discountAmount),
+    taxAmount: Number(order.taxAmount),
     deliveryFee: Number(order.deliveryFee),
     totalAmount: Number(order.totalAmount),
     itemCount: order.items.length,

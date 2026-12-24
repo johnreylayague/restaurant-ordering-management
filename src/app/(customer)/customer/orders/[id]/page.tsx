@@ -323,6 +323,12 @@ export default async function CustomerOrderDetailPage({
                 </span>
               </div>
               <div className="flex justify-between text-muted-foreground">
+                <span>Tax (VAT)</span>
+                <span className="font-mono tabular-nums">
+                  {formatPHP(Number(order.taxAmount))}
+                </span>
+              </div>
+              <div className="flex justify-between text-muted-foreground">
                 <span>Delivery Fee</span>
                 <span className="font-mono tabular-nums">
                   {formatPHP(Number(order.deliveryFee))}

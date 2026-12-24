@@ -4,6 +4,7 @@ import {
   getCurrentUserAccess,
   requireActivePage,
 } from "@/features/authentication/services/access-control.service";
+import { getCustomerCart } from "@/features/cart/services/cart.service";
 import { getCustomerMenuContext } from "@/features/menu/services/customer-menu.service";
 import { listActiveCategoriesWithProducts } from "@/features/menu/services/menu.service";
 import { CustomerMenuClient } from "@/features/menu/components/customer-menu-client";
@@ -40,8 +41,13 @@ export default async function CustomerMenuPage({
     getCurrentUserAccess(),
   ]);
 
-  const { openSessions, savedAddresses, taxRate, taxInclusive } =
-    await getCustomerMenuContext(userAccess?.userId);
+  const [{ openSessions, savedAddresses, taxRate, taxInclusive }, initialCart] =
+    await Promise.all([
+      getCustomerMenuContext(userAccess?.userId),
+      userAccess?.userId
+        ? getCustomerCart(userAccess.userId)
+        : Promise.resolve([]),
+    ]);
   // Filter categories and products by search query and category filter
   const flatProducts = categories
     .filter((cat) => !categoryParam || String(cat.id) === categoryParam)
@@ -168,6 +174,8 @@ export default async function CustomerMenuPage({
         categories={serializedCategories}
         hasActiveFilters={Boolean(q || categoryParam)}
         isSignedIn={Boolean(userAccess)}
+        isAuthenticated={Boolean(userAccess?.userId)}
+        initialCart={initialCart}
         savedAddresses={savedAddresses}
         openSessions={openSessions}
         taxRate={taxRate}

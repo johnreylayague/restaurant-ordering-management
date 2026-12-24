@@ -9,6 +9,7 @@ import { sendOrderConfirmationEmail } from "@/lib/email";
 import { PERMISSIONS } from "@/features/authentication/constants/permissions.constants";
 import { requirePermission } from "@/features/authentication/services/access-control.service";
 import { recordAuditLog } from "@/features/authentication/services/audit-log.service";
+import { clearCustomerCart } from "@/features/cart/services/cart.service";
 import { createOrder } from "@/features/orders/services/order.service";
 import {
   initiateAndVerifyPlaceholderOnlinePayment,
@@ -107,6 +108,16 @@ export async function placeCustomerOrderAction(input: CustomerCheckoutInput) {
       notes: parsed.notes ?? undefined,
     });
 
+    try {
+      await clearCustomerCart(userAccess.userId);
+    } catch (cartError) {
+      logger.error(
+        { err: cartError, userId: userAccess.userId, orderId: order.id },
+        "Failed to clear customer cart after order placement",
+      );
+    }
+
+    revalidatePath("/menu");
     revalidatePath("/customer/orders");
     revalidatePath("/staff/orders");
     revalidatePath("/staff/kds");

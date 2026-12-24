@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -20,6 +20,13 @@ import {
   LuUtensils,
 } from "react-icons/lu";
 import { toast } from "sonner";
+import {
+  addCartItemAction,
+  clearCartAction,
+  removeCartItemAction,
+  updateCartItemQuantityAction,
+} from "@/features/cart/actions/cart.actions";
+import type { HydratedCartItem } from "@/features/cart/services/cart.service";
 import { placeCustomerOrderAction } from "@/features/orders/actions/order.actions";
 import { ROUTES } from "@/lib/constants/routes";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -111,8 +118,11 @@ export interface OpenTableSessionOption {
   tableNumber: string;
 }
 
+const GUEST_CART_STORAGE_KEY = "kusina_guest_cart";
+
 interface CartItem {
   key: string;
+  cartItemId?: number;
   productId: number;
   productName: string;
   variantId: number | null;
@@ -124,10 +134,33 @@ interface CartItem {
   specialInstructions: string;
 }
 
+function toCartItems(items: HydratedCartItem[]): CartItem[] {
+  return items.map((item) => ({
+    key: [
+      item.productId,
+      item.variantId ?? "none",
+      [...item.addonIds].sort((a, b) => a - b).join(","),
+      (item.specialInstructions ?? "").trim(),
+    ].join("|"),
+    cartItemId: item.id,
+    productId: item.productId,
+    productName: item.productName,
+    variantId: item.variantId ?? null,
+    variantName: item.variantName ?? null,
+    addonIds: item.addonIds,
+    addonNames: item.addonNames,
+    unitPrice: item.unitPrice,
+    quantity: item.quantity,
+    specialInstructions: item.specialInstructions ?? "",
+  }));
+}
+
 interface CustomerMenuClientProps {
   categories: CustomerMenuCategory[];
   hasActiveFilters?: boolean;
   isSignedIn: boolean;
+  isAuthenticated?: boolean;
+  initialCart?: HydratedCartItem[];
   savedAddresses: SavedAddressOption[];
   openSessions: OpenTableSessionOption[];
   taxRate: number;
@@ -142,6 +175,8 @@ export function CustomerMenuClient({
   categories,
   hasActiveFilters = false,
   isSignedIn,
+  isAuthenticated = false,
+  initialCart = [],
   savedAddresses,
   openSessions,
   taxRate,
@@ -149,7 +184,38 @@ export function CustomerMenuClient({
 }: CustomerMenuClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [cart, setCart] = useState<CartItem[]>([]);
+  const [isCartMutating, startCartTransition] = useTransition();
+  const [cart, setCart] = useState<CartItem[]>(() =>
+    isAuthenticated ? toCartItems(initialCart) : [],
+  );
+  const [hasLoadedGuestCart, setHasLoadedGuestCart] = useState(false);
+
+  // Sync guest cart with localStorage
+  useEffect(() => {
+    if (isAuthenticated) return;
+    try {
+      const raw = window.localStorage.getItem(GUEST_CART_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          setCart(parsed);
+        }
+      }
+    } catch {
+      // Ignore invalid stored cart
+    } finally {
+      setHasLoadedGuestCart(true);
+    }
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    if (isAuthenticated || !hasLoadedGuestCart) return;
+    try {
+      window.localStorage.setItem(GUEST_CART_STORAGE_KEY, JSON.stringify(cart));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [cart, isAuthenticated, hasLoadedGuestCart]);
 
   // Customization modal state
   const [selectedProduct, setSelectedProduct] =
@@ -218,23 +284,48 @@ export function CustomerMenuClient({
 
   function addProductToCart() {
     if (!selectedProduct) return;
-    const variant = selectedProduct.variants.find(
+    const product = selectedProduct;
+    const variant = product.variants.find(
       (v) => String(v.id) === selectedVariantId,
     );
-    const allAddons = selectedProduct.addonGroups.flatMap((g) => g.addons);
+    const allAddons = product.addonGroups.flatMap((g) => g.addons);
     const chosenAddons = allAddons.filter((a) =>
       selectedAddonIds.includes(a.id),
     );
+    const notesTrimmed = customNotes.trim();
+
+    if (isAuthenticated) {
+      startCartTransition(async () => {
+        try {
+          const updated = await addCartItemAction({
+            productId: product.id,
+            variantId: variant?.id ?? null,
+            addonIds: chosenAddons.map((a) => a.id),
+            quantity: customQty,
+            specialInstructions: notesTrimmed || null,
+          });
+          setCart(toCartItems(updated));
+          toast.success(`Added ${product.name} to cart`);
+          setSelectedProduct(null);
+        } catch (err) {
+          toast.error(
+            err instanceof Error ? err.message : "Failed to add item to cart",
+          );
+        }
+      });
+      return;
+    }
+
     const unitPrice =
-      selectedProduct.basePrice +
+      product.basePrice +
       (variant?.priceDelta ?? 0) +
       chosenAddons.reduce((s, a) => s + a.price, 0);
 
     const key = [
-      selectedProduct.id,
+      product.id,
       variant?.id ?? "none",
       [...selectedAddonIds].sort().join(","),
-      customNotes.trim(),
+      notesTrimmed,
     ].join("|");
 
     setCart((prev) => {
@@ -248,37 +339,95 @@ export function CustomerMenuClient({
         ...prev,
         {
           key,
-          productId: selectedProduct.id,
-          productName: selectedProduct.name,
+          productId: product.id,
+          productName: product.name,
           variantId: variant?.id ?? null,
           variantName: variant?.name ?? null,
           addonIds: chosenAddons.map((a) => a.id),
           addonNames: chosenAddons.map((a) => a.name),
           unitPrice,
           quantity: customQty,
-          specialInstructions: customNotes.trim(),
+          specialInstructions: notesTrimmed,
         },
       ];
     });
 
-    toast.success(`Added ${selectedProduct.name} to cart`);
+    toast.success(`Added ${product.name} to cart`);
     setSelectedProduct(null);
   }
 
   function updateCartItemQuantity(key: string, delta: number) {
+    const target = cart.find((item) => item.key === key);
+    if (!target) return;
+    const nextQuantity = target.quantity + delta;
+
+    if (isAuthenticated && target.cartItemId !== undefined) {
+      const cartItemId = target.cartItemId;
+      startCartTransition(async () => {
+        try {
+          const updated =
+            nextQuantity <= 0
+              ? await removeCartItemAction({ cartItemId })
+              : await updateCartItemQuantityAction({
+                  cartItemId,
+                  quantity: nextQuantity,
+                });
+          setCart(toCartItems(updated));
+        } catch (err) {
+          toast.error(
+            err instanceof Error ? err.message : "Failed to update cart",
+          );
+        }
+      });
+      return;
+    }
+
     setCart((prev) =>
       prev
         .map((item) =>
-          item.key === key
-            ? { ...item, quantity: item.quantity + delta }
-            : item,
+          item.key === key ? { ...item, quantity: nextQuantity } : item,
         )
         .filter((item) => item.quantity > 0),
     );
   }
 
   function removeCartItem(key: string) {
+    const target = cart.find((item) => item.key === key);
+    if (!target) return;
+
+    if (isAuthenticated && target.cartItemId !== undefined) {
+      const cartItemId = target.cartItemId;
+      startCartTransition(async () => {
+        try {
+          const updated = await removeCartItemAction({ cartItemId });
+          setCart(toCartItems(updated));
+        } catch (err) {
+          toast.error(
+            err instanceof Error ? err.message : "Failed to remove item",
+          );
+        }
+      });
+      return;
+    }
+
     setCart((prev) => prev.filter((item) => item.key !== key));
+  }
+
+  function handleClearCart() {
+    if (isAuthenticated) {
+      startCartTransition(async () => {
+        try {
+          await clearCartAction();
+          setCart([]);
+        } catch (err) {
+          toast.error(
+            err instanceof Error ? err.message : "Failed to clear cart",
+          );
+        }
+      });
+      return;
+    }
+    setCart([]);
   }
 
   function onCheckoutSubmit(values: CheckoutFormValues) {
@@ -486,9 +635,21 @@ export function CustomerMenuClient({
                 />
                 Your Cart
               </span>
-              <span className="rounded-full bg-primary/10 px-2.5 py-0.5 font-mono text-xs font-semibold tabular-nums text-primary">
-                {cart.reduce((s, i) => s + i.quantity, 0)}
-              </span>
+              <div className="flex items-center gap-2">
+                {cart.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleClearCart}
+                    disabled={isCartMutating}
+                    className="cursor-pointer text-xs font-medium text-muted-foreground transition-colors hover:text-destructive disabled:opacity-50"
+                  >
+                    Clear
+                  </button>
+                )}
+                <span className="rounded-full bg-primary/10 px-2.5 py-0.5 font-mono text-xs font-semibold tabular-nums text-primary">
+                  {cart.reduce((s, i) => s + i.quantity, 0)}
+                </span>
+              </div>
             </CardTitle>
             <CardDescription className="text-xs">
               Final tax &amp; delivery fees are calculated server-side.
@@ -526,6 +687,11 @@ export function CustomerMenuClient({
                       {item.addonNames.length > 0 && (
                         <p className="text-xs text-muted-foreground">
                           Add-ons: {item.addonNames.join(", ")}
+                        </p>
+                      )}
+                      {item.specialInstructions && (
+                        <p className="text-xs font-medium text-foreground/80">
+                          Note: {item.specialInstructions}
                         </p>
                       )}
                       <p className="font-mono text-xs tabular-nums text-muted-foreground">

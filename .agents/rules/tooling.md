@@ -4,6 +4,11 @@ trigger: always_on
 
 # Tool & MCP Usage Rules
 
+## Database Reads (Use `database_mysql` MCP)
+- Always check the configured `<mcp_servers>` list before querying the database.
+- To inspect tables, schemas, or show row data from the database, use the **`database_mysql` MCP** tools (such as `run_select_query`, `list_tables`, or `read_table_schema`) instead of ad-hoc `npx tsx` / `PrismaClient` scripts or raw CLI commands.
+- If the `database_mysql` MCP is unavailable or fails, stop and tell the user right away instead of silently switching to a script.
+
 ## Explicit Fallback Reporting
 - Whenever a configured tool, MCP server, or integration fails (e.g., connection error, auth failure, stale config, missing binary) and you decide to fall back to another tool or workaround (e.g., `docker exec`, raw CLI, alternate command), **explicitly inform the user**.
 - State:

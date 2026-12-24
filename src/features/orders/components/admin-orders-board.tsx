@@ -7,6 +7,7 @@ import { LuClipboardList, LuEye, LuPrinter, LuSearchX } from "react-icons/lu";
 import { toast } from "sonner";
 import { transitionOrderStatusAction } from "@/features/orders/actions/order-lifecycle.actions";
 import { OrderReceipt } from "@/features/orders/components/order-receipt";
+import { getFulfillmentLabel } from "@/features/orders/utils/order-status.utils";
 import {
   issueRefundAction,
   recordCashPaymentAction,
@@ -212,7 +213,7 @@ export function AdminOrdersBoard({
               </TableCell>
               <TableCell className="text-xs">
                 <p className="font-medium text-foreground">
-                  {order.source} • {order.fulfillmentType}
+                  {order.source} • {getFulfillmentLabel(order.fulfillmentType)}
                   {order.tableNumber ? ` (Table ${order.tableNumber})` : ""}
                 </p>
                 {order.customerName && (
@@ -403,7 +404,7 @@ export function AdminOrdersBoard({
                   Order {selectedOrder.orderNumber}
                 </DialogTitle>
                 <DialogDescription>
-                  {selectedOrder.source} • {selectedOrder.fulfillmentType}
+                  {selectedOrder.source} • {getFulfillmentLabel(selectedOrder.fulfillmentType)}
                   {selectedOrder.tableNumber
                     ? ` • Table ${selectedOrder.tableNumber}`
                     : ""}{" "}
@@ -542,8 +543,8 @@ export function AdminOrdersBoard({
                   orderNumber: receiptOrder.orderNumber,
                   createdAt: receiptOrder.createdAt,
                   fulfillmentLabel: receiptOrder.tableNumber
-                    ? `${receiptOrder.fulfillmentType} • Table ${receiptOrder.tableNumber}`
-                    : receiptOrder.fulfillmentType,
+                    ? `${getFulfillmentLabel(receiptOrder.fulfillmentType)} • Table ${receiptOrder.tableNumber}`
+                    : getFulfillmentLabel(receiptOrder.fulfillmentType),
                   items: receiptOrder.items.map((item) => ({
                     key: item.id,
                     name: item.variantName

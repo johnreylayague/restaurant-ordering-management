@@ -17,6 +17,7 @@ import { PERMISSIONS } from "@/features/authentication/constants/permissions.con
 import { requirePermissionOrRedirect } from "@/features/authentication/services/access-control.service";
 import { getCustomerOrderById } from "@/features/orders/services/customer-orders.service";
 import {
+  getFulfillmentLabel,
   getOrderStatusLabel,
   getOrderStatusTone,
   getPaymentStatusLabel,
@@ -108,7 +109,7 @@ export default async function CustomerOrderDetailPage({
     notFound();
   }
 
-  const fulfillmentLabel = order.fulfillmentType.replaceAll("_", " ");
+  const fulfillmentLabel = getFulfillmentLabel(order.fulfillmentType);
   const isTerminalError =
     order.status === "CANCELLED" || order.status === "REJECTED";
   const steps =
@@ -284,12 +285,27 @@ export default async function CustomerOrderDetailPage({
                       {item.addons.map((a) => a.addonNameSnapshot).join(", ")}
                     </p>
                   )}
+                  {item.specialInstructions && (
+                    <p className="text-xs font-medium text-foreground/80">
+                      Note: {item.specialInstructions}
+                    </p>
+                  )}
                 </div>
                 <span className="shrink-0 font-mono tabular-nums text-foreground">
                   {formatPHP(Number(item.lineTotal))}
                 </span>
               </div>
             ))}
+            {order.notes && (
+              <div className="py-3">
+                <p className="rounded-md bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+                  <span className="font-semibold text-foreground">
+                    Order Note:{" "}
+                  </span>
+                  {order.notes}
+                </p>
+              </div>
+            )}
           </CardContent>
         </Card>
 

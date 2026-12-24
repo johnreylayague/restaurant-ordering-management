@@ -15,6 +15,7 @@ import {
 } from "@/features/authentication/constants/permissions.constants";
 import { requirePermissionOrRedirect } from "@/features/authentication/services/access-control.service";
 import { getStaffDashboardOrders } from "@/features/orders/services/staff-orders.service";
+import { getFulfillmentLabel } from "@/features/orders/utils/order-status.utils";
 import { getOperationsReport } from "@/features/reports/services/reports.service";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -275,7 +276,7 @@ export default async function StaffDashboardPage({
                         {order.orderNumber}
                       </TableCell>
                       <TableCell className="text-xs">
-                        {order.source} • {order.fulfillmentType}
+                        {order.source} • {getFulfillmentLabel(order.fulfillmentType)}
                       </TableCell>
                       <TableCell>{order.items.length}</TableCell>
                       <TableCell>

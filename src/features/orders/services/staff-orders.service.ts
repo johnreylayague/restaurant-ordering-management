@@ -206,7 +206,12 @@ export async function listKdsTickets({
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       skip,
       take,
-      include: { items: true },
+      include: {
+        items: { include: { addons: true } },
+        diningSession: {
+          include: { diningTable: { select: { tableNumber: true } } },
+        },
+      },
     }),
     prisma.order.count({ where }),
   ]);
@@ -216,12 +221,14 @@ export async function listKdsTickets({
     orderNumber: order.orderNumber,
     status: order.status,
     fulfillmentType: order.fulfillmentType,
+    tableNumber: order.diningSession?.diningTable.tableNumber ?? null,
     notes: order.notes,
     items: order.items.map((item) => ({
       id: item.id,
       quantity: item.quantity,
       name: item.productNameSnapshot,
       variant: item.variantNameSnapshot,
+      addons: item.addons.map((addon) => addon.addonNameSnapshot),
       specialInstructions: item.specialInstructions,
     })),
   }));

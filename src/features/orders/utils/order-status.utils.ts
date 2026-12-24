@@ -1,4 +1,8 @@
-import type { OrderStatus, PaymentStatus } from "@prisma/client";
+import type {
+  FulfillmentType,
+  OrderStatus,
+  PaymentStatus,
+} from "@prisma/client";
 
 export type StatusBadgeTone = "success" | "warning" | "danger" | "active" | "pending";
 
@@ -20,6 +24,16 @@ export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
   FAILED: "Failed",
   REFUNDED: "Refunded",
 };
+
+export const FULFILLMENT_TYPE_LABELS: Record<FulfillmentType, string> = {
+  DINE_IN: "Dine-in",
+  PICKUP: "Pickup",
+  DELIVERY: "Delivery",
+};
+
+export function getFulfillmentLabel(type: string): string {
+  return FULFILLMENT_TYPE_LABELS[type as FulfillmentType] ?? type;
+}
 
 export function getOrderStatusLabel(status: OrderStatus): string {
   return ORDER_STATUS_LABELS[status];

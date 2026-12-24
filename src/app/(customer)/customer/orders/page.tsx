@@ -14,6 +14,7 @@ import { PERMISSIONS } from "@/features/authentication/constants/permissions.con
 import { requirePermissionOrRedirect } from "@/features/authentication/services/access-control.service";
 import { listCustomerOrders } from "@/features/orders/services/customer-orders.service";
 import {
+  getFulfillmentLabel,
   getOrderStatusLabel,
   getOrderStatusTone,
   getPaymentStatusLabel,
@@ -182,7 +183,7 @@ export default async function CustomerOrdersPage({
       ) : (
         <div className="grid gap-4">
           {orders.map((order) => {
-            const fulfillmentLabel = order.fulfillmentType.replaceAll("_", " ");
+            const fulfillmentLabel = getFulfillmentLabel(order.fulfillmentType);
             const itemCount = order.items.length;
 
             return (

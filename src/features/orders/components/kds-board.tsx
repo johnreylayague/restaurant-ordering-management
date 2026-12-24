@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { LuChefHat, LuCheck, LuFlame } from "react-icons/lu";
 import { toast } from "sonner";
 import { transitionOrderStatusAction } from "@/features/orders/actions/order-lifecycle.actions";
+import { getFulfillmentLabel } from "@/features/orders/utils/order-status.utils";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -22,12 +23,14 @@ interface KdsTicket {
   orderNumber: string;
   status: string;
   fulfillmentType: string;
+  tableNumber?: string | null;
   notes: string | null;
   items: {
     id: number;
     quantity: number;
     name: string;
     variant: string | null;
+    addons: string[];
     specialInstructions: string | null;
   }[];
 }
@@ -67,7 +70,10 @@ export function KdsBoard({ tickets }: { tickets: KdsTicket[] }) {
               <CardTitle className="font-mono text-base">
                 {ticket.orderNumber}
               </CardTitle>
-              <CardDescription>{ticket.fulfillmentType}</CardDescription>
+              <CardDescription>
+                {getFulfillmentLabel(ticket.fulfillmentType)}
+                {ticket.tableNumber ? ` • Table ${ticket.tableNumber}` : ""}
+              </CardDescription>
             </div>
             <StatusBadge
               status={
@@ -87,8 +93,13 @@ export function KdsBoard({ tickets }: { tickets: KdsTicket[] }) {
                   <span className="font-semibold">{item.quantity}x</span>{" "}
                   {item.name}
                   {item.variant ? ` (${item.variant})` : ""}
-                  {item.specialInstructions && (
+                  {item.addons.length > 0 && (
                     <p className="text-xs text-muted-foreground">
+                      + {item.addons.join(", ")}
+                    </p>
+                  )}
+                  {item.specialInstructions && (
+                    <p className="text-xs font-medium text-foreground/80">
                       Note: {item.specialInstructions}
                     </p>
                   )}

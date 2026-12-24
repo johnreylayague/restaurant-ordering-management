@@ -1,12 +1,14 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   LuCheck,
+  LuExternalLink,
   LuMapPin,
   LuPencil,
   LuPlus,
@@ -25,6 +27,7 @@ import {
   addressSchema,
   type CustomerAddressInput,
 } from "@/features/customers/schemas/customer-profile.schema";
+import { PhAddressSelect } from "@/features/customers/components/ph-address-select";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -49,6 +52,21 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 
+const AddressMapPicker = dynamic(
+  () =>
+    import("./address-map-picker").then((mod) => ({
+      default: mod.AddressMapPicker,
+    })),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-64 w-full items-center justify-center rounded-lg border bg-muted/30 text-sm text-muted-foreground">
+        Loading map...
+      </div>
+    ),
+  },
+);
+
 export interface AddressItem {
   id: number;
   label: string;
@@ -58,6 +76,8 @@ export interface AddressItem {
   province: string;
   postalCode?: string | null;
   deliveryNotes?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   isDefault: boolean;
 }
 
@@ -71,9 +91,11 @@ function getInitialFormValues(hasAddresses: boolean): AddressFormValues {
     street: "",
     barangay: "",
     city: "",
-    province: "Metro Manila",
+    province: "",
     postalCode: "",
     deliveryNotes: "",
+    latitude: null,
+    longitude: null,
     isDefault: !hasAddresses,
   };
 }
@@ -99,6 +121,10 @@ export function AddressManager({
   const [defaultingId, setDefaultingId] = useState<number | null>(null);
 
   const [formOpen, setFormOpen] = useState(false);
+  const [mapCenter, setMapCenter] = useState<{
+    latitude: number;
+    longitude: number;
+  } | null>(null);
   const [editingAddress, setEditingAddress] = useState<AddressItem | null>(null);
 
   const [deletingAddress, setDeletingAddress] = useState<AddressItem | null>(null);
@@ -108,11 +134,70 @@ export function AddressManager({
     handleSubmit,
     control,
     reset,
+    setValue,
     formState: { errors },
   } = useForm<AddressFormValues>({
     resolver: zodResolver(addressSchema),
     defaultValues: getInitialFormValues(addresses.length > 0),
   });
+
+  const watchedProvince = useWatch({ control, name: "province" }) ?? "";
+  const watchedCity = useWatch({ control, name: "city" }) ?? "";
+  const watchedBarangay = useWatch({ control, name: "barangay" }) ?? "";
+  const watchedLatitude = useWatch({ control, name: "latitude" }) ?? null;
+  const watchedLongitude = useWatch({ control, name: "longitude" }) ?? null;
+  const hasCompleteAddress = Boolean(
+    watchedProvince.trim() && watchedCity.trim() && watchedBarangay.trim(),
+  );
+  const hasPin = watchedLatitude !== null && watchedLongitude !== null;
+  const showMapPicker = formOpen && (hasCompleteAddress || hasPin);
+
+  useEffect(() => {
+    if (!formOpen || !hasCompleteAddress || hasPin) {
+      return;
+    }
+
+    const controller = new AbortController();
+    const params = new URLSearchParams({
+      province: watchedProvince.trim(),
+      city: watchedCity.trim(),
+      barangay: watchedBarangay.trim(),
+    });
+
+    fetch(`/api/locations/geocode?${params.toString()}`, {
+      signal: controller.signal,
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { latitude?: number; longitude?: number } | null) => {
+        if (
+          data &&
+          typeof data.latitude === "number" &&
+          typeof data.longitude === "number"
+        ) {
+          setMapCenter({ latitude: data.latitude, longitude: data.longitude });
+        }
+      })
+      .catch(() => {});
+
+    return () => controller.abort();
+  }, [formOpen, hasCompleteAddress, hasPin, watchedProvince, watchedCity, watchedBarangay]);
+
+  function handleProvinceChange(value: string) {
+    setValue("province", value, { shouldValidate: true });
+  }
+
+  function handleCityChange(value: string) {
+    setValue("city", value, { shouldValidate: true });
+  }
+
+  function handleBarangayChange(value: string) {
+    setValue("barangay", value, { shouldValidate: true });
+  }
+
+  function handleCoordinatesChange(lat: number | null, lng: number | null) {
+    setValue("latitude", lat, { shouldValidate: true });
+    setValue("longitude", lng, { shouldValidate: true });
+  }
 
   function openAddDialog() {
     setEditingAddress(null);
@@ -130,6 +215,8 @@ export function AddressManager({
       province: addr.province,
       postalCode: addr.postalCode ?? "",
       deliveryNotes: addr.deliveryNotes ?? "",
+      latitude: addr.latitude ?? null,
+      longitude: addr.longitude ?? null,
       isDefault: addr.isDefault,
     });
     setFormOpen(true);
@@ -144,6 +231,8 @@ export function AddressManager({
       province: values.province,
       postalCode: values.postalCode?.trim() || null,
       deliveryNotes: values.deliveryNotes?.trim() || null,
+      latitude: values.latitude ?? null,
+      longitude: values.longitude ?? null,
       isDefault: Boolean(values.isDefault),
     };
 
@@ -307,6 +396,12 @@ export function AddressManager({
                           Default
                         </Badge>
                       )}
+                      {addr.latitude != null && addr.longitude != null && (
+                        <Badge variant="outline" className="gap-1">
+                          <LuMapPin className="h-3 w-3" aria-hidden="true" />
+                          Pinned
+                        </Badge>
+                      )}
                       {isSelected && (
                         <Badge variant="secondary" className="gap-1">
                           <LuCheck className="h-3 w-3" aria-hidden="true" />
@@ -321,6 +416,18 @@ export function AddressManager({
                       <p className="text-xs text-muted-foreground">
                         Notes: {addr.deliveryNotes}
                       </p>
+                    )}
+                    {addr.latitude != null && addr.longitude != null && (
+                      <a
+                        href={`https://www.google.com/maps?q=${addr.latitude},${addr.longitude}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 pt-0.5 text-xs font-medium text-primary hover:underline"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <LuExternalLink className="h-3 w-3" aria-hidden="true" />
+                        Open in Google Maps
+                      </a>
                     )}
                   </div>
 
@@ -411,6 +518,11 @@ export function AddressManager({
             <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
               {/* Address fields */}
               <div className="space-y-4 rounded-lg border bg-card/50 p-4">
+                <div className="rounded-md border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+                  <span className="font-medium text-foreground">Service Area:</span>{" "}
+                  We currently deliver to selected barangays in Cebu City, Mandaue, Lapu-Lapu, and Talisay.
+                </div>
+
                 <div className="space-y-1.5">
                   <Label htmlFor="addr-label">
                     Label{" "}
@@ -463,80 +575,17 @@ export function AddressManager({
                   )}
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-3">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="addr-barangay">
-                      Barangay{" "}
-                      <span className="text-destructive" aria-hidden="true">
-                        *
-                      </span>
-                    </Label>
-                    <Input
-                      id="addr-barangay"
-                      aria-invalid={Boolean(errors.barangay)}
-                      aria-describedby={
-                        errors.barangay ? "addr-barangay-error" : undefined
-                      }
-                      {...register("barangay")}
-                    />
-                    {errors.barangay && (
-                      <p
-                        id="addr-barangay-error"
-                        className="text-xs text-destructive"
-                      >
-                        {errors.barangay.message}
-                      </p>
-                    )}
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="addr-city">
-                      City{" "}
-                      <span className="text-destructive" aria-hidden="true">
-                        *
-                      </span>
-                    </Label>
-                    <Input
-                      id="addr-city"
-                      aria-invalid={Boolean(errors.city)}
-                      aria-describedby={
-                        errors.city ? "addr-city-error" : undefined
-                      }
-                      {...register("city")}
-                    />
-                    {errors.city && (
-                      <p
-                        id="addr-city-error"
-                        className="text-xs text-destructive"
-                      >
-                        {errors.city.message}
-                      </p>
-                    )}
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="addr-province">
-                      Province{" "}
-                      <span className="text-destructive" aria-hidden="true">
-                        *
-                      </span>
-                    </Label>
-                    <Input
-                      id="addr-province"
-                      aria-invalid={Boolean(errors.province)}
-                      aria-describedby={
-                        errors.province ? "addr-province-error" : undefined
-                      }
-                      {...register("province")}
-                    />
-                    {errors.province && (
-                      <p
-                        id="addr-province-error"
-                        className="text-xs text-destructive"
-                      >
-                        {errors.province.message}
-                      </p>
-                    )}
-                  </div>
-                </div>
+                <PhAddressSelect
+                  province={watchedProvince}
+                  city={watchedCity}
+                  barangay={watchedBarangay}
+                  onProvinceChange={handleProvinceChange}
+                  onCityChange={handleCityChange}
+                  onBarangayChange={handleBarangayChange}
+                  provinceError={errors.province?.message}
+                  cityError={errors.city?.message}
+                  barangayError={errors.barangay?.message}
+                />
 
                 <div className="space-y-1.5">
                   <Label htmlFor="addr-postal">Postal Code</Label>
@@ -603,6 +652,29 @@ export function AddressManager({
                   </Label>
                 </div>
               </div>
+
+              {showMapPicker ? (
+                <AddressMapPicker
+                  key={editingAddress?.id ?? "new-address-map"}
+                  latitude={watchedLatitude}
+                  longitude={watchedLongitude}
+                  initialCenter={mapCenter}
+                  onChange={handleCoordinatesChange}
+                />
+              ) : (
+                <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-muted/20 px-4 py-8 text-center">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
+                    <LuMapPin className="h-5 w-5" aria-hidden="true" />
+                  </div>
+                  <p className="text-sm font-medium text-foreground">
+                    Map Pin (Optional)
+                  </p>
+                  <p className="max-w-xs text-xs text-muted-foreground">
+                    Select your province, city/municipality, and barangay first
+                    to open the map and pin your exact delivery spot.
+                  </p>
+                </div>
+              )}
             </div>
 
             <DialogFooter className="mx-0 mb-0 border-t bg-muted/20 px-6 py-4 sm:items-center sm:justify-end">

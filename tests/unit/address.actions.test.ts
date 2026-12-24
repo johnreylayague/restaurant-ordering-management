@@ -54,10 +54,10 @@ const mockUserAccess = {
 const validAddressInput = {
   label: "Home",
   street: "123 Mabini Street",
-  barangay: "Barangay 1",
-  city: "Manila",
-  province: "Metro Manila",
-  postalCode: "1000",
+  barangay: "Lahug",
+  city: "Cebu City",
+  province: "Cebu",
+  postalCode: "6000",
   deliveryNotes: "Leave at the gate",
   isDefault: false,
 };
@@ -92,11 +92,13 @@ describe("address actions", () => {
           customerProfileId: 10,
           label: "Home",
           street: "123 Mabini Street",
-          barangay: "Barangay 1",
-          city: "Manila",
-          province: "Metro Manila",
-          postalCode: "1000",
+          barangay: "Lahug",
+          city: "Cebu City",
+          province: "Cebu",
+          postalCode: "6000",
           deliveryNotes: "Leave at the gate",
+          latitude: null,
+          longitude: null,
           isDefault: false,
         },
       });
@@ -131,6 +133,70 @@ describe("address actions", () => {
           street: "12",
         }),
       ).rejects.toThrow();
+
+      expect(transactionMock).not.toHaveBeenCalled();
+      expect(revalidatePathMock).not.toHaveBeenCalled();
+    });
+
+    it("saves valid latitude and longitude coordinates including boundary values", async () => {
+      await createCustomerAddressAction({
+        ...validAddressInput,
+        latitude: -90,
+        longitude: 180,
+      });
+
+      expect(txMock.address.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          latitude: -90,
+          longitude: 180,
+        }),
+      });
+
+      await createCustomerAddressAction({
+        ...validAddressInput,
+        latitude: 90,
+        longitude: -180,
+      });
+
+      expect(txMock.address.create).toHaveBeenLastCalledWith({
+        data: expect.objectContaining({
+          latitude: 90,
+          longitude: -180,
+        }),
+      });
+    });
+
+    it("accepts null latitude and longitude", async () => {
+      await createCustomerAddressAction({
+        ...validAddressInput,
+        latitude: null,
+        longitude: null,
+      });
+
+      expect(txMock.address.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          latitude: null,
+          longitude: null,
+        }),
+      });
+    });
+
+    it("rejects out-of-bounds or non-finite latitude and longitude", async () => {
+      for (const coords of [
+        { latitude: -90.0001, longitude: 0 },
+        { latitude: 90.0001, longitude: 0 },
+        { latitude: 0, longitude: -180.0001 },
+        { latitude: 0, longitude: 180.0001 },
+        { latitude: Number.NaN, longitude: 0 },
+        { latitude: 0, longitude: Number.POSITIVE_INFINITY },
+      ]) {
+        await expect(
+          createCustomerAddressAction({
+            ...validAddressInput,
+            ...coords,
+          }),
+        ).rejects.toThrow();
+      }
 
       expect(transactionMock).not.toHaveBeenCalled();
       expect(revalidatePathMock).not.toHaveBeenCalled();
@@ -173,17 +239,49 @@ describe("address actions", () => {
         data: {
           label: "Office",
           street: "123 Mabini Street",
-          barangay: "Barangay 1",
-          city: "Manila",
-          province: "Metro Manila",
+          barangay: "Lahug",
+          city: "Cebu City",
+          province: "Cebu",
           postalCode: "1200",
           deliveryNotes: "Call upon arrival",
+          latitude: null,
+          longitude: null,
           isDefault: true,
         },
       });
       expect(revalidatePathMock).toHaveBeenCalledWith("/customer/profile");
       expect(revalidatePathMock).toHaveBeenCalledWith("/menu");
       expect(result).toEqual({ id: 42 });
+    });
+
+    it("updates latitude and longitude when provided", async () => {
+      txMock.address.findFirst.mockResolvedValue({ id: 42 });
+
+      await updateCustomerAddressAction(42, {
+        ...validAddressInput,
+        latitude: 10.3157,
+        longitude: 123.8854,
+      });
+
+      expect(txMock.address.update).toHaveBeenCalledWith({
+        where: { id: 42 },
+        data: expect.objectContaining({
+          latitude: 10.3157,
+          longitude: 123.8854,
+        }),
+      });
+    });
+
+    it("rejects out-of-bounds latitude and longitude on update", async () => {
+      await expect(
+        updateCustomerAddressAction(42, {
+          ...validAddressInput,
+          latitude: 91,
+          longitude: 181,
+        }),
+      ).rejects.toThrow();
+
+      expect(transactionMock).not.toHaveBeenCalled();
     });
   });
 

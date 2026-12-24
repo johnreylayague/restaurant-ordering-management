@@ -24,15 +24,22 @@ export type UpdateCustomerProfileInput = z.infer<
   typeof updateCustomerProfileSchema
 >;
 
-export const addressSchema = z.object({
-  label: z.string().trim().min(1, "Label is required").max(50),
-  street: z.string().trim().min(5, "Street address is required").max(250),
-  barangay: z.string().trim().min(1, "Barangay is required").max(120),
-  city: z.string().trim().min(2, "City is required").max(120),
-  province: z.string().trim().min(2, "Province is required").max(120),
-  postalCode: z.string().trim().max(20).optional().nullable(),
-  deliveryNotes: z.string().trim().max(300).optional().nullable(),
-  isDefault: z.boolean().default(false),
-});
+export const addressSchema = z
+  .object({
+    label: z.string().trim().min(1, "Label is required").max(50),
+    street: z.string().trim().min(5, "Street address is required").max(250),
+    barangay: z.string().trim().min(1, "Barangay is required").max(120),
+    city: z.string().trim().min(2, "City is required").max(120),
+    province: z.string().trim().min(2, "Province is required").max(120),
+    postalCode: z.string().trim().max(20).optional().nullable(),
+    deliveryNotes: z.string().trim().max(300).optional().nullable(),
+    latitude: z.number().finite().min(-90).max(90).optional().nullable(),
+    longitude: z.number().finite().min(-180).max(180).optional().nullable(),
+    isDefault: z.boolean().default(false),
+  })
+  .refine((data) => (data.latitude == null) === (data.longitude == null), {
+    message: "Provide both latitude and longitude, or leave both empty",
+    path: ["latitude"],
+  });
 
 export type CustomerAddressInput = z.input<typeof addressSchema>;

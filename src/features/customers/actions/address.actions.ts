@@ -42,6 +42,8 @@ export async function createCustomerAddressAction(input: CustomerAddressInput) {
         province: parsed.province,
         postalCode: parsed.postalCode ?? null,
         deliveryNotes: parsed.deliveryNotes ?? null,
+        latitude: parsed.latitude ?? null,
+        longitude: parsed.longitude ?? null,
         isDefault: parsed.isDefault,
       },
     });
@@ -94,6 +96,8 @@ export async function updateCustomerAddressAction(
         province: parsed.province,
         postalCode: parsed.postalCode ?? null,
         deliveryNotes: parsed.deliveryNotes ?? null,
+        latitude: parsed.latitude ?? null,
+        longitude: parsed.longitude ?? null,
         isDefault: parsed.isDefault,
       },
     });

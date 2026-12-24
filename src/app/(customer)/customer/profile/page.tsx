@@ -76,7 +76,11 @@ export default async function CustomerProfilePage({
       />
 
       <AddressManager
-        addresses={addresses}
+        addresses={addresses.map((addr) => ({
+          ...addr,
+          latitude: addr.latitude !== null ? Number(addr.latitude) : null,
+          longitude: addr.longitude !== null ? Number(addr.longitude) : null,
+        }))}
         hasActiveFilters={Boolean(q)}
       />
 

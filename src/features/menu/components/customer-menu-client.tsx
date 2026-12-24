@@ -11,6 +11,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  LuCheck,
+  LuClock,
   LuMinus,
   LuPlus,
   LuShoppingBag,
@@ -24,6 +26,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -127,6 +130,12 @@ interface CustomerMenuClientProps {
   isSignedIn: boolean;
   savedAddresses: SavedAddressOption[];
   openSessions: OpenTableSessionOption[];
+  taxRate: number;
+  taxInclusive: boolean;
+}
+
+function roundMoney(amount: number): number {
+  return Math.round(amount * 100) / 100;
 }
 
 export function CustomerMenuClient({
@@ -135,6 +144,8 @@ export function CustomerMenuClient({
   isSignedIn,
   savedAddresses,
   openSessions,
+  taxRate,
+  taxInclusive,
 }: CustomerMenuClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -175,6 +186,18 @@ export function CustomerMenuClient({
     () => cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0),
     [cart],
   );
+
+  const estimatedTax = useMemo(() => {
+    const rate = Math.max(taxRate, 0) / 100;
+    if (taxInclusive) {
+      return rate > 0 ? roundMoney(cartSubtotal - cartSubtotal / (1 + rate)) : 0;
+    }
+    return roundMoney(cartSubtotal * rate);
+  }, [cartSubtotal, taxRate, taxInclusive]);
+
+  const estimatedTotal = taxInclusive
+    ? cartSubtotal
+    : roundMoney(cartSubtotal + estimatedTax);
 
   function openProductCustomizer(product: CustomerMenuProduct) {
     setSelectedProduct(product);
@@ -336,67 +359,110 @@ export function CustomerMenuClient({
           categories.map(
             (category) =>
               category.products.length > 0 && (
-                <section key={category.id} className="space-y-3">
-                  <div>
-                    <h2 className="text-lg font-semibold text-foreground">
-                      {category.name}
-                    </h2>
-                    {category.description && (
-                      <p className="text-sm text-muted-foreground">
-                        {category.description}
-                      </p>
-                    )}
+                <section key={category.id} className="space-y-4">
+                  {/* Category Header */}
+                  <div className="flex flex-wrap items-end justify-between gap-2 border-b pb-3">
+                    <div className="flex items-start gap-3">
+                      <span
+                        className="mt-1 h-5 w-1 shrink-0 rounded-full bg-primary"
+                        aria-hidden="true"
+                      />
+                      <div className="space-y-0.5">
+                        <h2 className="text-xl font-bold tracking-tight text-foreground">
+                          {category.name}
+                        </h2>
+                        {category.description && (
+                          <p className="text-sm text-muted-foreground">
+                            {category.description}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+                      {category.products.length}{" "}
+                      {category.products.length === 1 ? "dish" : "dishes"}
+                    </span>
                   </div>
-                  <div className="grid gap-4 sm:grid-cols-2">
+
+                  {/* Product Grid */}
+                  <div className="grid gap-5 sm:grid-cols-2">
                     {category.products.map((product) => {
                       const coverUrl =
                         product.images[0]?.imageUrl ?? product.imageUrl;
+                      const isCustomizable =
+                        product.variants.length > 0 ||
+                        product.addonGroups.length > 0;
                       return (
                         <Card
                           key={product.id}
-                          className="flex flex-col overflow-hidden pt-0"
+                          className="group flex flex-col overflow-hidden border-border/80 bg-card pt-0 transition-all hover:border-primary/40 hover:shadow-md"
                         >
-                          <div className="relative aspect-16/10 w-full bg-muted">
+                          <div className="relative aspect-16/10 w-full overflow-hidden bg-muted/40">
                             {coverUrl ? (
                               <Image
                                 src={coverUrl}
                                 alt={product.name}
                                 fill
                                 sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                                className="object-cover"
+                                className="object-cover transition-transform duration-300 group-hover:scale-105"
                               />
                             ) : (
-                              <div className="flex h-full w-full items-center justify-center text-muted-foreground">
-                                <LuUtensils
-                                  className="h-8 w-8 opacity-50"
-                                  aria-hidden="true"
-                                />
+                              <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 bg-linear-to-br from-muted/60 via-accent/30 to-muted/40 text-muted-foreground">
+                                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-background/80 text-primary/70 shadow-xs">
+                                  <LuUtensils
+                                    className="h-5 w-5"
+                                    aria-hidden="true"
+                                  />
+                                </span>
+                                <span className="text-[11px] font-medium tracking-wide uppercase">
+                                  Freshly Prepared
+                                </span>
                               </div>
                             )}
+                            {/* Floating Prep-time Pill */}
+                            <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full border border-border/60 bg-background/90 px-2.5 py-0.5 text-[11px] font-medium text-foreground backdrop-blur-xs">
+                              <LuClock
+                                className="h-3 w-3 text-primary"
+                                aria-hidden="true"
+                              />
+                              ~{product.prepTimeMinutes} min
+                            </span>
                           </div>
-                          <CardHeader className="pb-2">
-                            <CardTitle className="text-base">
-                              {product.name}
-                            </CardTitle>
+                          <CardHeader className="flex-1 space-y-1.5 pb-3">
+                            <div className="flex items-start justify-between gap-2">
+                              <CardTitle className="text-base leading-snug font-semibold text-foreground">
+                                {product.name}
+                              </CardTitle>
+                              {isCustomizable && (
+                                <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-primary uppercase">
+                                  Options
+                                </span>
+                              )}
+                            </div>
                             {product.description && (
-                              <CardDescription className="line-clamp-2">
+                              <CardDescription className="line-clamp-2 text-xs leading-relaxed">
                                 {product.description}
                               </CardDescription>
                             )}
                           </CardHeader>
-                          <CardContent className="flex-1 text-xs text-muted-foreground">
-                            Prep time: ~{product.prepTimeMinutes} mins
-                          </CardContent>
-                          <CardFooter className="flex items-center justify-between pt-2">
-                            <span className="font-mono text-base font-semibold tabular-nums text-foreground">
-                              {formatPHP(product.basePrice)}
-                            </span>
+                          <CardFooter className="flex items-center justify-between border-t bg-muted/15 px-6 py-3.5">
+                            <div className="flex flex-col">
+                              {isCustomizable && (
+                                <span className="text-[10px] font-medium text-muted-foreground">
+                                  Starts at
+                                </span>
+                              )}
+                              <span className="font-mono text-base font-bold tabular-nums text-foreground">
+                                {formatPHP(product.basePrice)}
+                              </span>
+                            </div>
                             <Button
                               size="sm"
                               onClick={() => openProductCustomizer(product)}
+                              className="gap-1.5 rounded-full px-4"
                             >
-                              <LuPlus className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                              Add
+                              <LuPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                              {isCustomizable ? "Customize" : "Add"}
                             </Button>
                           </CardFooter>
                         </Card>
@@ -410,21 +476,37 @@ export function CustomerMenuClient({
       </div>
 
       <aside className="space-y-4">
-        <Card className="sticky top-20">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <LuShoppingBag className="h-4 w-4" aria-hidden="true" />
-              Your Cart ({cart.reduce((s, i) => s + i.quantity, 0)})
+        <Card className="sticky top-20 overflow-hidden border-border/80 shadow-sm">
+          <CardHeader className="border-b bg-muted/20 pb-4">
+            <CardTitle className="flex items-center justify-between text-base">
+              <span className="flex items-center gap-2">
+                <LuShoppingBag
+                  className="h-4 w-4 text-primary"
+                  aria-hidden="true"
+                />
+                Your Cart
+              </span>
+              <span className="rounded-full bg-primary/10 px-2.5 py-0.5 font-mono text-xs font-semibold tabular-nums text-primary">
+                {cart.reduce((s, i) => s + i.quantity, 0)}
+              </span>
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-xs">
               Final tax &amp; delivery fees are calculated server-side.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-4 pt-5">
             {cart.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                Select dishes from the menu to start your order.
-              </p>
+              <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed bg-muted/15 px-4 py-6 text-center">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                  <LuShoppingBag className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <p className="text-sm font-medium text-foreground">
+                  Your cart is empty
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Select dishes from the menu to start your order.
+                </p>
+              </div>
             ) : (
               <ul className="space-y-3">
                 {cart.map((item) => (
@@ -493,11 +575,30 @@ export function CustomerMenuClient({
                 className="space-y-3 pt-2"
                 noValidate
               >
-                <div className="flex items-center justify-between text-sm font-semibold">
-                  <span>Estimated Subtotal</span>
-                  <span className="font-mono tabular-nums">
-                    {formatPHP(cartSubtotal)}
-                  </span>
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between text-sm font-semibold">
+                    <span>Estimated Subtotal</span>
+                    <span className="font-mono tabular-nums">
+                      {formatPHP(cartSubtotal)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-xs text-muted-foreground">
+                    <span>
+                      Estimated Tax (VAT {taxRate}%
+                      {taxInclusive ? " incl." : ""})
+                    </span>
+                    <span className="font-mono tabular-nums">
+                      {formatPHP(estimatedTax)}
+                    </span>
+                  </div>
+                  {!taxInclusive && (
+                    <div className="flex items-center justify-between border-t pt-1 text-sm font-semibold">
+                      <span>Estimated Total</span>
+                      <span className="font-mono tabular-nums">
+                        {formatPHP(estimatedTotal)}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 <div className="space-y-1.5">
@@ -706,7 +807,7 @@ export function CustomerMenuClient({
 
                 <div className="space-y-1.5">
                   <Label htmlFor="checkout-notes">Order Notes</Label>
-                  <Input
+                  <Textarea
                     id="checkout-notes"
                     placeholder="Cutlery, gate code, etc."
                     aria-invalid={Boolean(errors.notes)}
@@ -758,171 +859,342 @@ export function CustomerMenuClient({
             const activeUrl =
               galleryUrls[activeImageIndex] ?? galleryUrls[0] ?? null;
 
+            const selectedVariant = selectedProduct.variants.find(
+              (v) => String(v.id) === selectedVariantId,
+            );
+            const allProductAddons = selectedProduct.addonGroups.flatMap(
+              (g) => g.addons,
+            );
+            const selectedAddonsTotal = allProductAddons
+              .filter((a) => selectedAddonIds.includes(a.id))
+              .reduce((sum, a) => sum + a.price, 0);
+            const liveUnitPrice =
+              selectedProduct.basePrice +
+              (selectedVariant?.priceDelta ?? 0) +
+              selectedAddonsTotal;
+            const liveLineTotal = roundMoney(liveUnitPrice * customQty);
+
             return (
               <>
-                <DialogHeader className="border-b bg-muted/20 px-6 py-4">
+                <DialogHeader className="sr-only">
                   <DialogTitle>{selectedProduct.name}</DialogTitle>
                   <DialogDescription>
-                    Base price{" "}
-                    <span className="font-mono tabular-nums">
-                      {formatPHP(selectedProduct.basePrice)}
-                    </span>
+                    Customize {selectedProduct.name} starting at{" "}
+                    {formatPHP(selectedProduct.basePrice)}
                   </DialogDescription>
                 </DialogHeader>
-                <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
-                  {/* Product gallery */}
-                  {activeUrl && (
-                    <div className="space-y-2.5">
-                      <div className="relative aspect-16/10 w-full overflow-hidden rounded-lg border bg-muted">
-                        <Image
-                          src={activeUrl}
-                          alt={`${selectedProduct.name} photo ${activeImageIndex + 1}`}
-                          fill
-                          sizes="(max-width: 640px) 100vw, 600px"
-                          className="object-cover"
-                        />
+
+                <div className="flex-1 overflow-y-auto">
+                  {/* Hero Header */}
+                  {activeUrl ? (
+                    <div className="relative aspect-16/10 w-full overflow-hidden bg-muted">
+                      <Image
+                        src={activeUrl}
+                        alt={`${selectedProduct.name} photo ${activeImageIndex + 1}`}
+                        fill
+                        sizes="(max-width: 640px) 100vw, 672px"
+                        className="object-cover"
+                      />
+                      <div
+                        className="absolute inset-x-0 bottom-0 h-28 bg-linear-to-t from-background/95 via-background/60 to-transparent"
+                        aria-hidden="true"
+                      />
+                      <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-2 px-6 pb-4">
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-background/90 px-2.5 py-0.5 text-xs font-medium text-foreground backdrop-blur-xs">
+                              <LuClock className="h-3 w-3 text-primary" />~
+                              {selectedProduct.prepTimeMinutes} min
+                            </span>
+                            <span className="inline-flex items-center rounded-full border border-border/60 bg-background/90 px-2.5 py-0.5 font-mono text-xs font-semibold tabular-nums text-foreground backdrop-blur-xs">
+                              From {formatPHP(selectedProduct.basePrice)}
+                            </span>
+                          </div>
+                          <h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                            {selectedProduct.name}
+                          </h2>
+                        </div>
                       </div>
-                      {galleryUrls.length > 1 && (
+                    </div>
+                  ) : (
+                    <div className="border-b bg-muted/20 px-6 pt-6 pb-4">
+                      <div className="flex items-start gap-3.5">
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                          <LuUtensils className="h-5 w-5" />
+                        </div>
+                        <div className="min-w-0 space-y-1">
+                          <h2 className="text-xl font-bold tracking-tight text-foreground">
+                            {selectedProduct.name}
+                          </h2>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="inline-flex items-center gap-1 rounded-full border bg-background px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+                              <LuClock className="h-3 w-3 text-primary" />~
+                              {selectedProduct.prepTimeMinutes} min
+                            </span>
+                            <span className="font-mono text-xs font-semibold tabular-nums text-foreground">
+                              From {formatPHP(selectedProduct.basePrice)}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Gallery Thumbnails */}
+                  {galleryUrls.length > 1 && (
+                    <div
+                      className="flex gap-2 overflow-x-auto border-b bg-muted/10 px-6 py-3"
+                      role="group"
+                      aria-label={`${selectedProduct.name} gallery thumbnails`}
+                    >
+                      {galleryUrls.map((url, idx) => {
+                        const isSelected = idx === activeImageIndex;
+                        return (
+                          <button
+                            key={`${url}-${idx}`}
+                            type="button"
+                            onClick={() => setActiveImageIndex(idx)}
+                            aria-label={`View photo ${idx + 1} of ${galleryUrls.length}`}
+                            aria-pressed={isSelected}
+                            className={`relative h-14 w-20 shrink-0 cursor-pointer overflow-hidden rounded-lg border bg-muted transition-all ${
+                              isSelected
+                                ? "ring-2 ring-primary ring-offset-2 ring-offset-background"
+                                : "opacity-70 hover:opacity-100"
+                            }`}
+                          >
+                            <Image
+                              src={url}
+                              alt={`${selectedProduct.name} thumbnail ${idx + 1}`}
+                              fill
+                              sizes="80px"
+                              className="object-cover"
+                            />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  <div className="space-y-6 px-6 py-5">
+                    {selectedProduct.description && (
+                      <p className="text-sm leading-relaxed text-muted-foreground">
+                        {selectedProduct.description}
+                      </p>
+                    )}
+
+                    {/* Variant Cards */}
+                    {selectedProduct.variants.length > 0 && (
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <span
+                            id="custom-variant-label"
+                            className="text-sm font-semibold text-foreground"
+                          >
+                            Choose Variant
+                          </span>
+                          <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+                            Required
+                          </span>
+                        </div>
                         <div
-                          className="flex gap-2 overflow-x-auto p-1"
-                          role="group"
-                          aria-label={`${selectedProduct.name} gallery thumbnails`}
+                          role="radiogroup"
+                          aria-labelledby="custom-variant-label"
+                          className="grid gap-2 sm:grid-cols-2"
                         >
-                          {galleryUrls.map((url, idx) => {
-                            const isSelected = idx === activeImageIndex;
+                          {selectedProduct.variants.map((v) => {
+                            const isSelected = String(v.id) === selectedVariantId;
                             return (
                               <button
-                                key={`${url}-${idx}`}
+                                key={v.id}
                                 type="button"
-                                onClick={() => setActiveImageIndex(idx)}
-                                aria-label={`View photo ${idx + 1} of ${galleryUrls.length}`}
-                                aria-pressed={isSelected}
-                                className={`relative h-16 w-20 shrink-0 cursor-pointer overflow-hidden rounded-md border bg-muted transition-all ${
+                                role="radio"
+                                aria-checked={isSelected}
+                                onClick={() => setSelectedVariantId(String(v.id))}
+                                className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
                                   isSelected
-                                    ? "ring-2 ring-primary ring-offset-2 ring-offset-background"
-                                    : "opacity-75 hover:opacity-100"
+                                    ? "border-primary bg-primary/5 ring-1 ring-primary"
+                                    : "border-border bg-card hover:border-primary/40 hover:bg-muted/30"
                                 }`}
                               >
-                                <Image
-                                  src={url}
-                                  alt={`${selectedProduct.name} thumbnail ${idx + 1}`}
-                                  fill
-                                  sizes="80px"
-                                  className="object-cover"
-                                />
+                                <div className="flex min-w-0 items-center gap-2.5">
+                                  <span
+                                    className={`flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                                      isSelected
+                                        ? "border-primary bg-primary text-primary-foreground"
+                                        : "border-muted-foreground/40 bg-background"
+                                    }`}
+                                    aria-hidden="true"
+                                  >
+                                    {isSelected && (
+                                      <LuCheck className="h-3 w-3 stroke-[2.5]" />
+                                    )}
+                                  </span>
+                                  <span className="truncate text-sm font-medium text-foreground">
+                                    {v.name}
+                                  </span>
+                                </div>
+                                <span
+                                  className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-xs tabular-nums ${
+                                    isSelected
+                                      ? "bg-primary/10 font-semibold text-primary"
+                                      : "bg-muted text-muted-foreground"
+                                  }`}
+                                >
+                                  {v.priceDelta === 0
+                                    ? "Included"
+                                    : v.priceDelta > 0
+                                      ? `+${formatPHP(v.priceDelta)}`
+                                      : formatPHP(v.priceDelta)}
+                                </span>
                               </button>
                             );
                           })}
                         </div>
-                      )}
-                    </div>
-                  )}
+                      </div>
+                    )}
 
-                  {selectedProduct.description && (
-                    <p className="text-sm text-muted-foreground">
-                      {selectedProduct.description}
-                    </p>
-                  )}
+                    {/* Add-on Groups */}
+                    {selectedProduct.addonGroups.map((group) => {
+                      const limitLabel =
+                        group.maxSelect > 0
+                          ? group.minSelect > 0 && group.minSelect !== group.maxSelect
+                            ? `Choose ${group.minSelect}–${group.maxSelect}`
+                            : `Up to ${group.maxSelect}`
+                          : group.minSelect > 0
+                            ? `Min ${group.minSelect}`
+                            : null;
 
-                  {selectedProduct.variants.length > 0 && (
-                    <div className="space-y-1.5">
-                      <Label htmlFor="custom-variant">Variant</Label>
-                      <Select
-                        value={selectedVariantId}
-                        onValueChange={(val) => val && setSelectedVariantId(val)}
-                      >
-                        <SelectTrigger id="custom-variant" className="w-full">
-                          <SelectValue placeholder="Select variant">
-                            {(() => {
-                              const v = selectedProduct.variants.find(
-                                (item) => String(item.id) === selectedVariantId,
-                              );
-                              return v
-                                ? `${v.name} (${v.priceDelta >= 0 ? `+${formatPHP(v.priceDelta)}` : formatPHP(v.priceDelta)})`
-                                : "Select variant";
-                            })()}
-                          </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                          {selectedProduct.variants.map((v) => (
-                            <SelectItem key={v.id} value={String(v.id)}>
-                              {v.name} (
-                              {v.priceDelta >= 0
-                                ? `+${formatPHP(v.priceDelta)}`
-                                : formatPHP(v.priceDelta)}
-                              )
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  )}
-
-                  {selectedProduct.addonGroups.map((group) => (
-                    <div key={group.id} className="space-y-1.5">
-                      <Label>{group.name}</Label>
-                      <div className="space-y-1">
-                        {group.addons.map((addon) => (
-                          <div
-                            key={addon.id}
-                            className="flex items-center justify-between rounded-md border px-3 py-2 text-sm"
-                          >
+                      return (
+                        <div key={group.id} className="space-y-2.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
-                              <Checkbox
-                                id={`addon-${addon.id}`}
-                                checked={selectedAddonIds.includes(addon.id)}
-                                onCheckedChange={() => toggleAddon(addon.id)}
-                              />
-                              <Label
-                                htmlFor={`addon-${addon.id}`}
-                                className="font-normal"
-                              >
-                                {addon.name}
-                              </Label>
+                              <span className="text-sm font-semibold text-foreground">
+                                {group.name}
+                              </span>
+                              {limitLabel && (
+                                <span className="text-xs text-muted-foreground">
+                                  {limitLabel}
+                                </span>
+                              )}
                             </div>
-                            <span className="font-mono text-xs tabular-nums">
-                              +{formatPHP(addon.price)}
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                                group.isRequired
+                                  ? "bg-primary/10 text-primary"
+                                  : "bg-muted text-muted-foreground"
+                              }`}
+                            >
+                              {group.isRequired ? "Required" : "Optional"}
                             </span>
                           </div>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
+                          <div className="space-y-1.5">
+                            {group.addons.map((addon) => {
+                              const isChecked = selectedAddonIds.includes(addon.id);
+                              return (
+                                <label
+                                  key={addon.id}
+                                  htmlFor={`addon-${addon.id}`}
+                                  className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-sm transition-colors ${
+                                    isChecked
+                                      ? "border-primary/60 bg-primary/5"
+                                      : "border-border bg-card hover:border-primary/30 hover:bg-muted/30"
+                                  }`}
+                                >
+                                  <div className="flex items-center gap-2.5">
+                                    <Checkbox
+                                      id={`addon-${addon.id}`}
+                                      checked={isChecked}
+                                      onCheckedChange={() => toggleAddon(addon.id)}
+                                    />
+                                    <span className="font-medium text-foreground">
+                                      {addon.name}
+                                    </span>
+                                  </div>
+                                  <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
+                                    +{formatPHP(addon.price)}
+                                  </span>
+                                </label>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })}
 
-                  <div className="grid grid-cols-2 gap-3">
+                    {/* Special Instructions */}
                     <div className="space-y-1.5">
-                      <Label htmlFor="custom-qty">Quantity</Label>
-                      <Input
-                        id="custom-qty"
-                        type="number"
-                        min="1"
-                        max="99"
-                        value={customQty}
-                        onChange={(e) =>
-                          setCustomQty(Math.max(1, Number(e.target.value) || 1))
-                        }
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="custom-notes">Special Instructions</Label>
-                      <Input
+                      <div className="flex items-center justify-between">
+                        <Label
+                          htmlFor="custom-notes"
+                          className="text-sm font-semibold text-foreground"
+                        >
+                          Special Instructions
+                        </Label>
+                        <span className="text-[11px] text-muted-foreground">
+                          Optional
+                        </span>
+                      </div>
+                      <Textarea
                         id="custom-notes"
+                        rows={2}
                         value={customNotes}
                         onChange={(e) => setCustomNotes(e.target.value)}
-                        placeholder="No onions, less spicy..."
+                        placeholder="No onions, less spicy, extra sauce on the side..."
+                        className="min-h-16 resize-none"
                       />
                     </div>
                   </div>
                 </div>
-                <DialogFooter className="mx-0 mb-0 border-t bg-muted/20 px-6 py-4 sm:items-center sm:justify-end">
+
+                {/* Sticky Action Footer */}
+                <DialogFooter className="mx-0 mb-0 flex-row items-center justify-between gap-3 border-t bg-muted/20 px-6 py-4 sm:justify-between">
+                  <div
+                    className="inline-flex items-center rounded-lg border bg-background p-0.5 shadow-xs"
+                    role="group"
+                    aria-label="Quantity selector"
+                  >
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 rounded-md"
+                      onClick={() => setCustomQty((q) => Math.max(1, q - 1))}
+                      disabled={customQty <= 1}
+                      aria-label="Decrease quantity"
+                    >
+                      <LuMinus className="h-3.5 w-3.5" />
+                    </Button>
+                    <span
+                      className="w-8 text-center font-mono text-sm font-semibold tabular-nums"
+                      aria-live="polite"
+                    >
+                      {customQty}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 rounded-md"
+                      onClick={() => setCustomQty((q) => Math.min(99, q + 1))}
+                      disabled={customQty >= 99}
+                      aria-label="Increase quantity"
+                    >
+                      <LuPlus className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+
                   <Button
                     type="button"
-                    variant="outline"
-                    onClick={() => setSelectedProduct(null)}
+                    className="flex-1 gap-2 sm:flex-none sm:px-6"
+                    onClick={addProductToCart}
                   >
-                    Cancel
+                    <LuShoppingBag className="h-4 w-4" />
+                    <span>Add to Cart</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-mono tabular-nums">
+                      {formatPHP(liveLineTotal)}
+                    </span>
                   </Button>
-                  <Button onClick={addProductToCart}>Add to Cart</Button>
                 </DialogFooter>
               </>
             );

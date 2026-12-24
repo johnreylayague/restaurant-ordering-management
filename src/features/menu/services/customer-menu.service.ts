@@ -15,8 +15,10 @@ export interface OpenDiningSessionSummary {
 export async function getCustomerMenuContext(userId?: string): Promise<{
   openSessions: OpenDiningSessionSummary[];
   savedAddresses: SavedAddressSummary[];
+  taxRate: number;
+  taxInclusive: boolean;
 }> {
-  const [sessions, profile] = await Promise.all([
+  const [sessions, profile, settings] = await Promise.all([
     prisma.diningSession.findMany({
       where: { status: "OPEN" },
       include: { diningTable: { select: { tableNumber: true } } },
@@ -28,6 +30,10 @@ export async function getCustomerMenuContext(userId?: string): Promise<{
           include: { addresses: { orderBy: { isDefault: "desc" } } },
         })
       : Promise.resolve(null),
+    prisma.restaurantSettings.findUnique({
+      where: { id: 1 },
+      select: { taxRate: true, taxInclusive: true },
+    }),
   ]);
 
   return {
@@ -41,5 +47,7 @@ export async function getCustomerMenuContext(userId?: string): Promise<{
         label: address.label,
         summary: `${address.street}, ${address.barangay}, ${address.city}`,
       })) ?? [],
+    taxRate: settings ? Number(settings.taxRate) : 12,
+    taxInclusive: settings ? settings.taxInclusive : true,
   };
 }

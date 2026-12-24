@@ -40,9 +40,8 @@ export default async function CustomerMenuPage({
     getCurrentUserAccess(),
   ]);
 
-  const { openSessions, savedAddresses } = await getCustomerMenuContext(
-    userAccess?.userId,
-  );
+  const { openSessions, savedAddresses, taxRate, taxInclusive } =
+    await getCustomerMenuContext(userAccess?.userId);
   // Filter categories and products by search query and category filter
   const flatProducts = categories
     .filter((cat) => !categoryParam || String(cat.id) === categoryParam)
@@ -171,6 +170,8 @@ export default async function CustomerMenuPage({
         isSignedIn={Boolean(userAccess)}
         savedAddresses={savedAddresses}
         openSessions={openSessions}
+        taxRate={taxRate}
+        taxInclusive={taxInclusive}
       />
       <PaginationControls
         meta={meta}

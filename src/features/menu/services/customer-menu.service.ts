@@ -5,6 +5,8 @@ export interface SavedAddressSummary {
   id: number;
   label: string;
   summary: string;
+  latitude: number | null;
+  longitude: number | null;
 }
 
 export interface OpenDiningSessionSummary {
@@ -46,6 +48,9 @@ export async function getCustomerMenuContext(userId?: string): Promise<{
         id: address.id,
         label: address.label,
         summary: `${address.street}, ${address.barangay}, ${address.city}`,
+        latitude: address.latitude !== null ? Number(address.latitude) : null,
+        longitude:
+          address.longitude !== null ? Number(address.longitude) : null,
       })) ?? [],
     taxRate: settings ? Number(settings.taxRate) : 12,
     taxInclusive: settings ? settings.taxInclusive : true,

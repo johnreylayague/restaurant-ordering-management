@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import {
   checkoutFormSchema,
   type CheckoutFormValues,
@@ -13,6 +14,7 @@ import { useRouter } from "next/navigation";
 import {
   LuCheck,
   LuClock,
+  LuMapPin,
   LuMinus,
   LuPlus,
   LuShoppingBag,
@@ -111,6 +113,8 @@ export interface SavedAddressOption {
   id: number;
   label: string;
   summary: string;
+  latitude: number | null;
+  longitude: number | null;
 }
 
 export interface OpenTableSessionOption {
@@ -119,6 +123,21 @@ export interface OpenTableSessionOption {
 }
 
 const GUEST_CART_STORAGE_KEY = "kusina_guest_cart";
+
+const guestCartItemSchema = z.object({
+  key: z.string().min(1),
+  productId: z.number().int().positive(),
+  productName: z.string().min(1),
+  variantId: z.number().int().positive().nullable(),
+  variantName: z.string().nullable(),
+  addonIds: z.array(z.number().int().positive()),
+  addonNames: z.array(z.string()),
+  unitPrice: z.number().finite().nonnegative(),
+  quantity: z.number().int().min(1).max(99),
+  specialInstructions: z.string(),
+});
+
+const guestCartSchema = z.array(guestCartItemSchema);
 
 interface CartItem {
   key: string;
@@ -190,19 +209,20 @@ export function CustomerMenuClient({
   );
   const [hasLoadedGuestCart, setHasLoadedGuestCart] = useState(false);
 
-  // Sync guest cart with localStorage
   useEffect(() => {
     if (isAuthenticated) return;
     try {
       const raw = window.localStorage.getItem(GUEST_CART_STORAGE_KEY);
       if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          setCart(parsed);
+        const parsed = guestCartSchema.safeParse(JSON.parse(raw));
+        if (parsed.success) {
+          setCart(parsed.data);
+        } else {
+          window.localStorage.removeItem(GUEST_CART_STORAGE_KEY);
         }
       }
     } catch {
-      // Ignore invalid stored cart
+      window.localStorage.removeItem(GUEST_CART_STORAGE_KEY);
     } finally {
       setHasLoadedGuestCart(true);
     }
@@ -247,6 +267,13 @@ export function CustomerMenuClient({
 
   const fulfillmentType = watch("fulfillmentType");
   const addressId = watch("addressId");
+  const selectedSavedAddress = useMemo(
+    () =>
+      addressId
+        ? (savedAddresses.find((a) => String(a.id) === addressId) ?? null)
+        : null,
+    [addressId, savedAddresses],
+  );
 
   const cartSubtotal = useMemo(
     () => cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0),
@@ -324,7 +351,7 @@ export function CustomerMenuClient({
     const key = [
       product.id,
       variant?.id ?? "none",
-      [...selectedAddonIds].sort().join(","),
+      [...selectedAddonIds].sort((a, b) => a - b).join(","),
       notesTrimmed,
     ].join("|");
 
@@ -332,7 +359,9 @@ export function CustomerMenuClient({
       const existing = prev.find((i) => i.key === key);
       if (existing) {
         return prev.map((i) =>
-          i.key === key ? { ...i, quantity: i.quantity + customQty } : i,
+          i.key === key
+            ? { ...i, quantity: Math.min(i.quantity + customQty, 99) }
+            : i,
         );
       }
       return [
@@ -382,10 +411,11 @@ export function CustomerMenuClient({
       return;
     }
 
+    const clampedQuantity = Math.min(nextQuantity, 99);
     setCart((prev) =>
       prev
         .map((item) =>
-          item.key === key ? { ...item, quantity: nextQuantity } : item,
+          item.key === key ? { ...item, quantity: clampedQuantity } : item,
         )
         .filter((item) => item.quantity > 0),
     );
@@ -862,7 +892,7 @@ export function CustomerMenuClient({
                 )}
 
                 {fulfillmentType === "DELIVERY" && (
-                  <div className="space-y-2">
+                  <div className="space-y-2.5">
                     {savedAddresses.length > 0 && (
                       <div className="space-y-1">
                         <Label htmlFor="checkout-address">Saved Address</Label>
@@ -933,6 +963,41 @@ export function CustomerMenuClient({
                         )}
                       </div>
                     )}
+
+                    <div className="rounded-lg border bg-muted/15 p-2.5">
+                      <div className="flex items-start justify-between gap-2 text-xs">
+                        <div className="flex items-start gap-1.5 text-muted-foreground">
+                          <LuMapPin
+                            className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary"
+                            aria-hidden="true"
+                          />
+                          <div>
+                            <p className="font-medium text-foreground">
+                              {selectedSavedAddress
+                                ? selectedSavedAddress.label
+                                : "Delivery Location"}
+                            </p>
+                            {selectedSavedAddress ? (
+                              <p className="text-[11px] text-muted-foreground">
+                                {selectedSavedAddress.summary}
+                              </p>
+                            ) : (
+                              <p className="text-[11px] text-muted-foreground">
+                                Enter a delivery address above or manage your saved addresses.
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                        {isSignedIn && (
+                          <Link
+                            href="/customer/profile"
+                            className="shrink-0 text-[11px] font-medium text-primary hover:underline"
+                          >
+                            Manage
+                          </Link>
+                        )}
+                      </div>
+                    </div>
                   </div>
                 )}
 

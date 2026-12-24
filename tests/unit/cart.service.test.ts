@@ -199,22 +199,23 @@ describe("cart.service", () => {
       mockPrisma.customerProfile.findUnique.mockResolvedValue(null);
 
       const tx = {
+        $queryRaw: vi.fn().mockResolvedValue([]),
         cart: {
           upsert: vi.fn().mockResolvedValue({
             id: 50,
-            items: [
-              {
-                id: 7,
-                productId: 10,
-                variantId: null,
-                addonIdsJson: [2, 1],
-                specialInstructions: "Less salt",
-                quantity: 95,
-              },
-            ],
           }),
         },
         cartItem: {
+          findMany: vi.fn().mockResolvedValue([
+            {
+              id: 7,
+              productId: 10,
+              variantId: null,
+              addonIdsJson: [2, 1],
+              specialInstructions: "Less salt",
+              quantity: 95,
+            },
+          ]),
           update: vi.fn(),
           create: vi.fn(),
         },
@@ -246,22 +247,23 @@ describe("cart.service", () => {
       mockPrisma.customerProfile.findUnique.mockResolvedValue(null);
 
       const tx = {
+        $queryRaw: vi.fn().mockResolvedValue([]),
         cart: {
           upsert: vi.fn().mockResolvedValue({
             id: 50,
-            items: [
-              {
-                id: 7,
-                productId: 10,
-                variantId: null,
-                addonIdsJson: [],
-                specialInstructions: "No ice",
-                quantity: 1,
-              },
-            ],
           }),
         },
         cartItem: {
+          findMany: vi.fn().mockResolvedValue([
+            {
+              id: 7,
+              productId: 10,
+              variantId: null,
+              addonIdsJson: [],
+              specialInstructions: "No ice",
+              quantity: 1,
+            },
+          ]),
           update: vi.fn(),
           create: vi.fn(),
         },

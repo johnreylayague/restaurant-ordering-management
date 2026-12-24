@@ -202,22 +202,24 @@ export async function upsertCartItem(
       where: { customerProfileId },
       update: {},
       create: { customerProfileId },
+      select: { id: true },
+    });
+
+    await tx.$queryRaw`SELECT id FROM cart_cart WHERE id = ${cart.id} FOR UPDATE`;
+
+    const existingItems = await tx.cartItem.findMany({
+      where: { cartId: cart.id },
       select: {
         id: true,
-        items: {
-          select: {
-            id: true,
-            productId: true,
-            variantId: true,
-            addonIdsJson: true,
-            specialInstructions: true,
-            quantity: true,
-          },
-        },
+        productId: true,
+        variantId: true,
+        addonIdsJson: true,
+        specialInstructions: true,
+        quantity: true,
       },
     });
 
-    const existingItem = cart.items.find((item) =>
+    const existingItem = existingItems.find((item) =>
       isSameItemSelection(item, {
         productId: input.productId,
         variantId: input.variantId ?? null,

@@ -207,7 +207,11 @@ export async function listKdsTickets({
       skip,
       take,
       include: {
-        items: { include: { addons: true } },
+        items: {
+          include: {
+            addons: { select: { addonNameSnapshot: true } },
+          },
+        },
         diningSession: {
           include: { diningTable: { select: { tableNumber: true } } },
         },

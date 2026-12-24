@@ -18,3 +18,8 @@ trigger: always_on
 - Never claim something works, is fixed, passes, or exists without checking it directly in this session.
 - Always back up claims with real evidence (for example: command output, test results, file path and line numbers, or code you actually read).
 - If you did not verify something, say so plainly instead of guessing or assuming.
+
+## No Leftovers After Changes
+- Whenever you replace, narrow, or change existing behavior, remove unused code, dead entries, and obsolete config in the same turn instead of leaving them behind.
+- Update any affected unit tests, E2E tests, and mocks right away so nothing is left out of sync.
+- Run related unit tests, typecheck (`npx tsc --noEmit`), and check `git status` before finishing a task.

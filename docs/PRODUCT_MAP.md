@@ -17,6 +17,7 @@ Concise map of actual portals, routes, feature modules, and shared utilities. Ke
 | Module | Subfolders | Responsibility |
 |---|---|---|
 | `authentication` | `actions`, `components`, `constants`, `schemas`, `services`, `utils` | Sign-in/sign-up, session & RBAC access guards, permissions, audit logging |
+| `cart` | `actions`, `schemas`, `services` | Persistent customer cart storage with server-side price hydration |
 | `cms` | `actions`, `components`, `schemas`, `services` | Dynamic CMS pages and content management |
 | `customers` | `actions`, `components`, `services` | Customer profiles and saved delivery addresses |
 | `inventory` | `actions`, `components`, `services` | Ingredients, recipes, stock reservations, movements, low-stock alerts |
